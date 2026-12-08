@@ -22,5 +22,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Deterministic file route manifests with static, index, dynamic and catch-all pages; dependency-free SEO head, canonical, JSON-LD, sitemap and robots helpers.
 - Experimental static site generation with explicit route expansion, bounded parallel rendering, complete HTML/SEO output, sitemap, robots and new-directory Node writer.
 - Experimental incremental regeneration with bounded memory cache, freshness intervals, single-flight rendering, host-managed stale revalidation, namespace isolation, explicit path/tag invalidation and stale fallback.
+- Experimental Fetch-compatible server framework with method routing, request-local middleware, bounded JSON parsing, cookie reading, SSR/ISR adapters and Node HTTP streaming bridge.
 
 No public package release has been made.
