@@ -1,0 +1,20 @@
+{
+  "name": "rivunex-monorepo",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "node --experimental-strip-types --test packages/reactivity/test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p packages/reactivity/tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "~5.8.3",
+    "@types/node": "^22.0.0"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}
