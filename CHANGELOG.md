@@ -14,5 +14,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Initial TSX compiler, fragment mounting, source maps, syntactic component metadata and accessibility diagnostics.
 - Experimental server HTML runtime, server compiler target, escaped state serialization, asynchronous data loading and buffered Web Stream output.
 - Experimental strict static-shape hydration, versioned server markers, reactive/event attachment and validated state decoding.
+- Conditional and keyed list hydration with versioned range markers and local DOM reconciliation.
 
 No public package release has been made.

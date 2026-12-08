@@ -35,3 +35,7 @@ Server compilation selects a DOM-free runtime with the same initial instruction 
 ## Hydration foundation
 
 Opt-in renderHydratable emits versioned root and text boundaries. The hydration compiler target emits cursor-based instructions that attach to existing server DOM without a virtual tree. Strict mismatches abort attachment and release owned subscriptions. Static shape is supported initially; conditional/list boundaries, islands and parser normalization remain follow-up work. Root package now declares a private development version for npm SBOM package identifiers.
+
+## Structural hydration
+
+Conditional branches use explicit branch markers and keyed lists use comment-safe typed key encodings. Matching server ranges are reused, new ranges are created directly in the DOM, and existing ranges move without a general-purpose virtual DOM. Structural keys are restricted to strings and finite numbers. Selective hydration and islands remain separate follow-up work.
