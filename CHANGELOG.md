@@ -23,5 +23,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Experimental static site generation with explicit route expansion, bounded parallel rendering, complete HTML/SEO output, sitemap, robots and new-directory Node writer.
 - Experimental incremental regeneration with bounded memory cache, freshness intervals, single-flight rendering, host-managed stale revalidation, namespace isolation, explicit path/tag invalidation and stale fallback.
 - Experimental Fetch-compatible server framework with method routing, request-local middleware, bounded JSON parsing, cookie reading, SSR/ISR adapters and Node HTTP streaming bridge.
+- Explicit typed server actions, shared validation contracts, same-origin POST and authorization policy checks, browser-safe action client and validated JSON API handlers.
 
 No public package release has been made.
