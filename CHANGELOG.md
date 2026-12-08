@@ -16,5 +16,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Experimental strict static-shape hydration, versioned server markers, reactive/event attachment and validated state decoding.
 - Conditional and keyed list hydration with versioned range markers and local DOM reconciliation.
 - Explicit independent hydration islands with asynchronous loaders and immediate, idle, visible, interaction and manual activation.
+- Experimental Vite integration with three compiler targets, diagnostics, source maps, conservative reload and counter example.
 
 No public package release has been made.

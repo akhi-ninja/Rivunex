@@ -18,6 +18,10 @@ Development is at the foundation stage; no production release or performance cla
 
 These are roadmap goals, not claims of existing functionality.
 
+## Development example
+
+Run `npm install`, `npm run build`, and `npm run dev:example` to start the experimental Vite counter. See [Vite integration](packages/vite/README.md). Packages remain private development workspaces.
+
 ## Community
 
 Contributions of code, tests, documentation, accessibility feedback and architecture proposals are welcome. Read the [contributor guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), [governance](GOVERNANCE.md) and [security policy](SECURITY.md).
