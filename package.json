@@ -8,7 +8,9 @@
   "scripts": {
     "test": "npm run build && node --experimental-strip-types --test packages/*/test/*.test.ts",
     "typecheck": "npm run build && tsc --noEmit",
-    "build": "tsc -p packages/reactivity/tsconfig.json && tsc -p packages/store/tsconfig.json && tsc -p packages/react/tsconfig.json && tsc -p packages/vue/tsconfig.json && tsc -p packages/svelte/tsconfig.json && tsc -p packages/angular/tsconfig.json && tsc -p packages/core/tsconfig.json && tsc -p packages/renderer/tsconfig.json && tsc -p packages/runtime-dom/tsconfig.json && tsc -p packages/compiler/tsconfig.json && tsc -p packages/runtime-server/tsconfig.json && tsc -p packages/hydration/tsconfig.json"
+    "build": "tsc -p packages/reactivity/tsconfig.json && tsc -p packages/store/tsconfig.json && tsc -p packages/react/tsconfig.json && tsc -p packages/vue/tsconfig.json && tsc -p packages/svelte/tsconfig.json && tsc -p packages/angular/tsconfig.json && tsc -p packages/core/tsconfig.json && tsc -p packages/renderer/tsconfig.json && tsc -p packages/runtime-dom/tsconfig.json && tsc -p packages/compiler/tsconfig.json && tsc -p packages/runtime-server/tsconfig.json && tsc -p packages/hydration/tsconfig.json && tsc -p packages/vite/tsconfig.json",
+    "dev:example": "vite --config examples/vite-counter/vite.config.mjs",
+    "build:example": "vite build --config examples/vite-counter/vite.config.mjs"
   },
   "devDependencies": {
     "typescript": "~5.8.3",
@@ -23,7 +25,8 @@
     "rxjs": "^7.8.0",
     "zone.js": "~0.15.0",
     "jsdom": "^26.1.0",
-    "@types/jsdom": "^21.1.7"
+    "@types/jsdom": "^21.1.7",
+    "vite": "^7.0.0"
   },
   "engines": {
     "node": ">=22.13"
