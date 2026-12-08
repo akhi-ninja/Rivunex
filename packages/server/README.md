@@ -12,4 +12,28 @@ const app=createServer({routes:[
 createNodeServer(app,{origin:"http://localhost:3000"}).listen(3000,"127.0.0.1");
 ```
 
-Use app.fetch(request) in compatible Fetch hosts. Explicit routes support named parameters, wildcard matches, HEAD fallback, OPTIONS/Allow, 404/405 and middleware composition. Request state is a new Map for each request. HTTPError messages are deliberately public; unexpected errors return a generic 500. JSON reading enforces a byte limit and strict UTF-8; validate the parsed value with application schemas. Cookie reading returns raw values (first duplicate wins). Responses default to no-store, nosniff and strict-origin-when-cross-origin. pageHandler composes server rendering with SEO; publicPageHandler adapts request-independent ISR pages without enabling HTTP caching by default. Node adapter uses an explicitly configured trusted origin, not forwarded host headers, and pipes Fetch response streams, preserving multiple Set-Cookie headers. Deploy behind a trusted HTTPS reverse proxy with request/header/time limits. No automatic auth, CSRF protection, CORS policy, cookie signing, schema validation, file-based API discovery, server actions, multipart handling, WebSockets or provider-specific deployment adapters yet. Fetch compatibility does not certify individual edge hosts. Do not cache personalized HTML. SSR remains buffered. Invalid Node request targets currently produce generic 500. No production readiness claim.
+Use app.fetch(request) in compatible Fetch hosts. Explicit routes support named parameters, wildcard matches, HEAD fallback, OPTIONS/Allow, 404/405 and middleware composition. Request state is a new Map for each request. HTTPError messages are deliberately public; unexpected errors return a generic 500. JSON reading enforces a byte limit and strict UTF-8; validate the parsed value with application schemas. Cookie reading returns raw values (first duplicate wins). Responses default to no-store, nosniff and strict-origin-when-cross-origin. pageHandler composes server rendering with SEO; publicPageHandler adapts request-independent ISR pages without enabling HTTP caching by default. Node adapter uses an explicitly configured trusted origin, not forwarded host headers, and pipes Fetch response streams, preserving multiple Set-Cookie headers. Deploy behind a trusted HTTPS reverse proxy with request/header/time limits. No automatic authentication, general API CSRF middleware, CORS policy, cookie signing, file-based API discovery, multipart handling, WebSockets or provider-specific deployment adapters yet. Fetch compatibility does not certify individual edge hosts. Do not cache personalized HTML. SSR remains buffered. Invalid Node request targets currently produce generic 500. No production readiness claim.
+
+
+## Explicit server actions
+
+Use a shared contract module containing only pure validation functions (not server imports or secrets). Input and output validators must return validated JSON-compatible values or throw. Server actions require an explicit authorize callback, POST, exact configured Origin and same-origin Fetch Metadata when present. Missing Origin is rejected by design. These protections mitigate cross-origin browser requests but are not authentication; never use Origin as proof of identity. The application must authenticate and authorize each operation and protect any other mutation endpoints separately.
+
+```ts
+// shared.ts
+import {defineContract} from "@rivunex/server/contracts";
+export const contract=defineContract({
+  input(value){if(typeof value!=="number")throw Error("Expected number");return value;},
+  output(value){if(typeof value!=="number")throw Error("Expected number");return value;}
+});
+// server-only.ts
+import {defineAction,actionRoutes} from "@rivunex/server/actions";
+const action=defineAction({name:"double",contract,authorize:()=>true,run:n=>n*2},"https://example.com");
+const routes=actionRoutes([action]); // pass to createServer
+// browser.ts
+import {createActionClient} from "@rivunex/server/client";
+const double=createActionClient("double",contract);
+await double(21);
+```
+
+The public example is intentionally non-sensitive. Client uses relative POST, same-origin credentials and rejects redirects. Server validates independently of client. Unexpected failures and invalid output are generic 500s; input errors are generic 400s. Client errors expose status, not arbitrary server error bodies. Use validatedJSON for explicit JSON API routes; it does not enforce authorization or Origin itself. Browser entry imports only the shared contract module. No automatic RPC generation, compiler-enforced server-only imports, CSRF tokens, form actions, OpenAPI schema generation or file route discovery yet. Limit request sizes, authenticate, authorize and rate limit on the server. Validators are trusted application code; no schema library dependency.
