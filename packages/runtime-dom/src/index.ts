@@ -194,3 +194,8 @@ export function each<T,K>(read:()=>readonly T[],key:(item:T)=>K,render:(item:()=
     });
   };
 }
+
+/** Mount a group of instructions without adding a wrapper element. */
+export function fragment(children: readonly DOMMount[]): DOMMount {
+  return (parent,owner,before)=>{for(const mountChild of children)mountChild(parent,owner,before);};
+}
