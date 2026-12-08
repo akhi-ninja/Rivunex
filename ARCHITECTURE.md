@@ -15,3 +15,7 @@ Computed values are lazy and memoized. Dependency invalidation propagates synchr
 ## Remaining limitations
 
 Proxy-based collections, async effects/resources, concurrent scheduling, advanced error semantics and memory/bundle benchmarks remain future work. Packages are private until release readiness and namespace verification.
+
+## Component and renderer contracts
+
+Core setup is synchronous and runs once per instance, with explicit component owners and inherited typed context. Renderer contracts use generic host handles and direct reactive bindings rather than a reconciled runtime tree. Component owners dispose subscriptions and mounted text nodes. Browser, server and native implementations remain future work. The compiler will target these contracts; JSX syntax is not implemented yet.
