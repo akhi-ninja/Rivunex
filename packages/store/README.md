@@ -31,4 +31,4 @@ cart.destroy();
 - Listener notifications are synchronous and reentrant notifications are coalesced into further rounds. They are not transaction events and are not coalesced by reactivity batch.
 - reset calls the initial-state factory and applies middleware; destroy releases subscriptions and invalidates the store.
 
-React/Vue adapters, history, optimistic updates, asynchronous persistence and benchmarks are follow-up work. Package remains private until release readiness.
+Optional React, Vue, Angular and Svelte adapters are available in the workspace. See [advanced utilities](ADVANCED.md) for transactions, history, optimistic updates, registry snapshots and async persistence. Benchmarks remain future work. Package remains private until release readiness.
