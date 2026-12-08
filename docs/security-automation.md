@@ -21,3 +21,7 @@ Review findings before merge and release. High/critical actionable findings bloc
 ## Remaining work
 
 The repository has no committed npm lockfile yet. Dependency audit and SBOM reflect the resolution performed by each run and are not reproducible release inventories. Commit a reviewed lockfile and switch CI to npm ci before a release. Actions are version-tagged rather than SHA-pinned; pin and review them before release. Coverage thresholds, real-browser tests, threat modeling, provenance, Scorecard and comprehensive license policy remain follow-up tasks.
+
+## Dependency compatibility policy
+
+Keep Node typings aligned with the Node 22 CI baseline, Angular within the supported adapter peer range, and TypeScript, jsdom and zone.js major/API transitions in dedicated compatibility PRs. Dependabot groups only minor/patch development updates and ignores selected incompatible major transitions (including zone.js minor transitions while pre-1.0). Review security advisories independently; these settings are not vulnerability suppressions. Do not use forced dependency resolution to bypass peer constraints.
