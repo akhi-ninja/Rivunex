@@ -1,8 +1,8 @@
-import { instantiate, createComponentOwner, effect, onDispose, type Component, type ComponentOwner, type ComponentInstance } from "@rivunex/core";
+import { instantiate, createComponentOwner, effect, onDispose, signal, untrack, batch, type Component, type ComponentOwner, type ComponentInstance } from "@rivunex/core";
 import { setDOMProperty, type ElementOptions } from "@rivunex/runtime-dom";
 
 /** A forward-only cursor over existing server nodes. No virtual tree or DOM cloning. */
-interface Cursor { parent: Element | DocumentFragment; next: Node | null; }
+interface Cursor { parent: Element | DocumentFragment; next: Node | null; creating?: boolean; }
 export type HydrationMount = (cursor: Cursor, owner: ComponentOwner) => void;
 export class HydrationMismatch extends Error {
   constructor(message: string) { super(message); this.name = "HydrationMismatch"; }
@@ -13,9 +13,10 @@ function take(cursor: Cursor): Node {
   cursor.next = node.nextSibling;
   return node;
 }
-function marker(cursor: Cursor, expected: string): void {
+function marker(cursor: Cursor, expected: string): Comment {
   const node = take(cursor);
   if (node.nodeType !== 8 || node.nodeValue !== expected) throw new HydrationMismatch("Expected marker: " + expected);
+  return node as Comment;
 }
 function complete(cursor: Cursor): void {
   if (cursor.next) throw new HydrationMismatch("Unexpected extra server node");
@@ -23,9 +24,18 @@ function complete(cursor: Cursor): void {
 /** Text markers separate adjacent and empty text values after HTML parsing. */
 export function text(value: string | number | (() => string | number | null | undefined)): HydrationMount {
   return (cursor, owner) => {
-    marker(cursor, "rv:t");
     const read = () => String((typeof value === "function" ? value() : value) ?? "");
     const expected = read();
+    if(cursor.creating){
+      const doc=cursor.parent.ownerDocument!;
+      cursor.parent.insertBefore(doc.createComment("rv:t"),cursor.next);
+      const node=doc.createTextNode(expected);
+      cursor.parent.insertBefore(node,cursor.next);
+      cursor.parent.insertBefore(doc.createComment("/rv:t"),cursor.next);
+      if(typeof value==="function")owner.run(()=>effect(()=>{node.data=read();}));
+      return;
+    }
+    marker(cursor, "rv:t");
     let node: Text;
     if (cursor.next?.nodeType === 3) {
       node = take(cursor) as Text;
@@ -48,10 +58,24 @@ const html = "http://www.w3.org/1999/xhtml";
 const blocked = new Set(["script","iframe","object","embed","base","link","meta","style","plaintext","xmp","noscript","textarea","title","select","option","template"]);
 export function element(tag: string, options: ElementOptions = {}, children: readonly HydrationMount[] = []): HydrationMount {
   return (cursor, owner) => {
-    const node = take(cursor);
     const inherited = cursor.parent.nodeType === 1 && (cursor.parent as Element).namespaceURI === svg && (cursor.parent as Element).localName !== "foreignObject";
     const ns = options.namespace === "svg" || inherited || tag === "svg" ? svg : html;
-    if (blocked.has(tag.toLowerCase()) || node.nodeType !== 1 || (node as Element).namespaceURI !== ns ||
+    if(blocked.has(tag.toLowerCase())||!/^[a-zA-Z][a-zA-Z0-9-]*$/.test(tag))throw new HydrationMismatch("Unsupported element: "+tag);
+    if(cursor.creating){
+      const el=cursor.parent.ownerDocument!.createElementNS(ns,tag);
+      const owned=createComponentOwner(owner);
+      owned.run(()=>{
+        if(Object.keys(options.styles??{}).length)throw new HydrationMismatch("Style bindings are not supported during hydration");
+        for(const [name,value] of Object.entries(options.attrs??{}))setDOMProperty(el,name,value);
+        for(const [name,read] of Object.entries(options.bindings??{}))effect(()=>setDOMProperty(el,name,read()));
+        for(const [event,handler] of Object.entries(options.events??{})){el.addEventListener(event,handler);onDispose(()=>el.removeEventListener(event,handler));}
+        cursor.parent.insertBefore(el,cursor.next);
+        for(const mount of children)mount({parent:el,next:null,creating:true},owned);
+      });
+      return;
+    }
+    const node=take(cursor);
+    if (node.nodeType !== 1 || (node as Element).namespaceURI !== ns ||
       (node as Element).localName !== (ns === html ? tag.toLowerCase() : tag)) throw new HydrationMismatch("Expected element: " + tag);
     const el = node as Element;
     const owned = createComponentOwner(owner);
@@ -91,12 +115,130 @@ export function child<P>(setup: Component<P, HydrationMount>, props: Readonly<P>
     instance.owner.run(() => instance.output(cursor,instance.owner));
   };
 }
-/** Initial subset intentionally rejects dynamic structural boundaries. */
-export function when(_condition: () => boolean, _yes: HydrationMount, _no?: HydrationMount): HydrationMount {
-  return () => { throw new HydrationMismatch("Conditional hydration is not supported yet"); };
+/** Boundaries retain their server nodes until the first structural update. */
+function removeBetween(start: Comment, end: Comment): void {
+  let node = start.nextSibling;
+  while (node && node !== end) { const next = node.nextSibling; node.parentNode!.removeChild(node); node = next; }
 }
-export function each<T,K>(_read: () => readonly T[], _key: (item:T)=>K, _render:(item:()=>T,index:()=>number)=>HydrationMount): HydrationMount {
-  return () => { throw new HydrationMismatch("List hydration is not supported yet"); };
+function moveRange(parent: Element | DocumentFragment, start: Comment, end: Comment, before: Node): void {
+  if (end.nextSibling === before) return;
+  const fragment = parent.ownerDocument!.createDocumentFragment();
+  let node: Node | null = start;
+  while (node) {
+    const next: Node | null = node.nextSibling;
+    fragment.appendChild(node);
+    if (node === end) break;
+    node = next;
+  }
+  parent.insertBefore(fragment,before);
+}
+function createRange(parent: Element | DocumentFragment, before: Node | null, label: string): [Comment,Comment] {
+  const start = parent.ownerDocument!.createComment(label);
+  const end = parent.ownerDocument!.createComment("/"+label);
+  parent.insertBefore(start,before); parent.insertBefore(end,before);
+  return [start,end];
+}
+function keyLabel(key: unknown): string {
+  if (typeof key !== "string" && (typeof key !== "number" || !Number.isFinite(key))) throw new TypeError("Hydration list keys must be strings or finite numbers");
+  // UTF-16 hex encoding avoids comment syntax and preserves lone surrogates.
+  const raw = typeof key + ":" + String(key);
+  return Array.from({length:raw.length},(_,i)=>raw.charCodeAt(i).toString(16).padStart(4,"0")).join("");
+}
+/** A fresh branch is created in a temporary range with the same marker protocol.
+ * New client nodes are mounted using hydration instructions in creation mode.
+ */
+function freshCursor(parent: Element | DocumentFragment, before: Node): Cursor {
+  return {parent,next:before,creating:true};
+}
+export function when(condition: () => boolean, yes: HydrationMount, no?: HydrationMount): HydrationMount {
+  return (cursor,owner) => {
+    const parent=cursor.parent;
+    const initial=Boolean(condition());
+    const label="rv:when:"+(initial?"1":"0");
+    let start:Comment,end:Comment;
+    let branch=createComponentOwner(owner);
+    if(cursor.creating){
+      [start,end]=createRange(parent,cursor.next!,label);
+      (initial?yes:no)?.(freshCursor(parent,end),branch);
+    }else{
+      start=marker(cursor,label);
+      (initial?yes:no)?.(cursor,branch);
+      end=marker(cursor,"/"+label);
+    }
+    let previous=initial;
+    owner.run(()=>effect(()=>{
+      const next=Boolean(condition());
+      if(next===previous)return;
+      untrack(()=>{
+        const candidate=createComponentOwner(owner);
+        const temp=parent.ownerDocument!.createComment("rv:pending");
+        parent.insertBefore(temp,end);
+        try{
+          (next?yes:no)?.(freshCursor(parent,end),candidate);
+        }catch(error){
+          candidate.dispose();removeBetween(temp,end);temp.remove();throw error;
+        }
+        branch.dispose();removeBetween(start,temp);temp.remove();
+        branch=candidate;previous=next;
+        start.data="rv:when:"+(next?"1":"0");end.data="/"+start.data;
+      });
+    }));
+  };
+}
+export function each<T,K>(read: () => readonly T[], key: (item:T)=>K, render:(item:()=>T,index:()=>number)=>HydrationMount): HydrationMount {
+  return (cursor,owner)=>{
+    const parent=cursor.parent;
+    type Entry={owner:ComponentOwner;start:Comment;end:Comment;item:ReturnType<typeof signal<T>>;index:ReturnType<typeof signal<number>>};
+    const entries=new Map<K,Entry>();
+    const snapshot=()=>{
+      const seen=new Set<K>();
+      return read().map((item,index)=>{
+        const id=key(item),label="rv:item:"+keyLabel(id);
+        if(seen.has(id))throw new Error("Duplicate list key");
+        seen.add(id);return {item,index,id,label};
+      });
+    };
+    const initial=snapshot();
+    let end:Comment;
+    if(cursor.creating){
+      [,end]=createRange(parent,cursor.next!,"rv:each");
+    }else marker(cursor,"rv:each");
+    const create=(data:ReturnType<typeof snapshot>[number],before:Node):Entry=>{
+      const owned=createComponentOwner(owner),item=signal(data.item),index=signal(data.index);
+      const [start,end]=createRange(parent,before,data.label);
+      try{owned.run(()=>render(item,index)(freshCursor(parent,end),owned));}
+      catch(error){owned.dispose();removeBetween(start,end);start.remove();end.remove();throw error;}
+      return {owner:owned,start,end,item,index};
+    };
+    for(const data of initial){
+      if(cursor.creating){entries.set(data.id,create(data,end!));continue;}
+      const owned=createComponentOwner(owner),item=signal(data.item),index=signal(data.index);
+      const start=marker(cursor,data.label);
+      owned.run(()=>render(item,index)(cursor,owned));
+      const finish=marker(cursor,"/"+data.label);
+      entries.set(data.id,{owner:owned,start,end:finish,item,index});
+    }
+    if(!cursor.creating)end=marker(cursor,"/rv:each");
+    let first=true;
+    owner.run(()=>effect(()=>{
+      const next=snapshot();
+      if(first){first=false;return;}
+      untrack(()=>batch(()=>{
+        const wanted=new Set(next.map(x=>x.id));
+        // Prepare new entries before removing existing entries.
+        const added=new Map<K,Entry>();
+        try{for(const data of next)if(!entries.has(data.id))added.set(data.id,create(data,end));}
+        catch(error){for(const entry of added.values()){entry.owner.dispose();removeBetween(entry.start,entry.end);entry.start.remove();entry.end.remove();}throw error;}
+        for(const [id,entry] of entries)if(!wanted.has(id)){
+          entry.owner.dispose();removeBetween(entry.start,entry.end);entry.start.remove();entry.end.remove();entries.delete(id);
+        }
+        for(const [id,entry] of added)entries.set(id,entry);
+        for(const data of next){const entry=entries.get(data.id)!;entry.item.set(data.item);entry.index.set(data.index);}
+        let anchor:Node=end;
+        for(let i=next.length-1;i>=0;i--){const entry=entries.get(next[i].id)!;moveRange(parent,entry.start,entry.end,anchor);anchor=entry.start;}
+      }));
+    }));
+  };
 }
 const active = new WeakSet<Element | DocumentFragment>();
 /** Strict attachment: preserve server DOM on failure and detach all owned listeners/effects. */

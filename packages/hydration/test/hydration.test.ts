@@ -49,8 +49,41 @@ test("validated JSON data",()=>{
   const node=doc.createElement("script");node.type="application/json";node.textContent=s.serializeState({n:3});
   assert.equal(h.readState(node,v=>{if(typeof v!=="object"||v===null||!("n" in v)||typeof v.n!=="number")throw Error("invalid");return v.n;}),3);
 });
-test("structural boundaries fail explicitly",()=>{
-  assert.throws(()=>s.renderHydratable(()=>s.when(()=>true,s.text("x")),{}),/not supported/);
+test("compiler targets hydration",()=>{
   const r=compile("export default ()=> <p>Hello</p>",{target:"hydration"});
   assert.ok(r.code);assert.match(r.code,/@rivunex\/hydration/);assert.equal(r.metadata.target,"hydration");
+});
+
+test("conditional hydration preserves initial node and switches branches",()=>{
+  const parent=root(s.renderHydratable(()=>s.when(()=>true,s.element("b",{},[s.text("yes")]),s.text("no")),{}));
+  const before=parent.querySelector("b"),visible=signal(true);
+  const stop=h.hydrate(parent,()=>h.when(visible,h.element("b",{},[h.text("yes")]),h.text("no")),{});
+  assert.equal(parent.querySelector("b"),before);visible.set(false);assert.equal(parent.textContent,"no");visible.set(true);assert.equal(parent.textContent,"yes");stop();
+});
+test("keyed hydration reuses and moves server nodes, adds and removes entries",()=>{
+  const initial=[{id:"a",name:"A"},{id:"b",name:"B"}];
+  const parent=root(s.renderHydratable(()=>s.element("ul",{},[s.each(()=>initial,x=>x.id,x=>s.element("li",{},[s.text(()=>x().name)]))]),{}));
+  const nodes=parent.querySelectorAll("li"),items=signal(initial);
+  const stop=h.hydrate(parent,()=>h.element("ul",{},[h.each(items,x=>x.id,(x,i)=>h.element("li",{},[h.text(()=>x().name)]))]),{});
+  assert.equal(parent.querySelectorAll("li")[0],nodes[0]);
+  items.set([{id:"b",name:"B2"},{id:"a",name:"A2"},{id:"c",name:"C"}]);
+  assert.equal(parent.querySelectorAll("li")[0],nodes[1]);assert.equal(parent.textContent,"B2A2C");
+  items.set([{id:"a",name:"A3"}]);assert.equal(parent.querySelector("li"),nodes[0]);assert.equal(parent.textContent,"A3");stop();
+});
+test("branch and list key mismatches fail before attaching",()=>{
+  const parent=root(s.renderHydratable(()=>s.when(()=>true,s.text("yes")),{}));
+  assert.throws(()=>h.hydrate(parent,()=>h.when(()=>false,h.text("yes")),{}),h.HydrationMismatch);
+  const list=root(s.renderHydratable(()=>s.each(()=>["a"],x=>x,x=>s.text(x)),{}));
+  assert.throws(()=>h.hydrate(list,()=>h.each(()=>["b"],x=>x,x=>h.text(x)),{}),h.HydrationMismatch);
+});
+test("duplicate keys rejected without replacing existing DOM",()=>{
+  const parent=root(s.renderHydratable(()=>s.each(()=>["a"],x=>x,x=>s.text(x)),{}));
+  const items=signal(["a"]);const stop=h.hydrate(parent,()=>h.each(items,x=>x,x=>h.text(x)),{});
+  assert.throws(()=>items.set(["a","a"]),/Duplicate/);assert.equal(parent.textContent,"a");stop();
+});
+test("marker encoding supports hostile string keys without injecting markup",()=>{
+  const keys=["--><script>","\ud800",1,"1"];
+  const parent=root(s.renderHydratable(()=>s.each(()=>keys,x=>x,()=>s.text("item")),{}));
+  assert.equal(parent.querySelector("script"),null);
+  const stop=h.hydrate(parent,()=>h.each(()=>keys,x=>x,()=>h.text("item")),{});stop();
 });

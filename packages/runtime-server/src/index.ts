@@ -68,19 +68,32 @@ export function child<P>(setup:Component<P,ServerMount>,props:Readonly<P>):Serve
     return instance.owner.run(()=>instance.output(instance.owner));
   };
 }
+function keyLabel(key:unknown):string {
+  if(typeof key!=="string"&&(typeof key!=="number"||!Number.isFinite(key)))throw new TypeError("Hydration list keys must be strings or finite numbers");
+  const raw=typeof key+":"+String(key);
+  return Array.from({length:raw.length},(_,i)=>raw.charCodeAt(i).toString(16).padStart(4,"0")).join("");
+}
 export function when(condition:()=>boolean,yes:ServerMount,no?:ServerMount):ServerMount {
-  return owner=>{if(hydrationOwners.has(owner))throw new Error("Conditional hydration is not supported yet");return condition()?yes(owner):no?.(owner)??"";};
+  return owner=>{
+    const active=Boolean(condition());
+    const body=(active?yes:no)?.(owner)??"";
+    const label="rv:when:"+(active?"1":"0");
+    return hydrationOwners.has(owner)?"<!--"+label+"-->"+body+"<!--/"+label+"-->":body;
+  };
 }
 export function each<T,K>(read:()=>readonly T[],key:(item:T)=>K,render:(item:()=>T,index:()=>number)=>ServerMount):ServerMount {
   return owner=>{
-    if(hydrationOwners.has(owner))throw new Error("List hydration is not supported yet");
+    const marked=hydrationOwners.has(owner);
     const seen=new Set<K>();
-    return read().map((item,index)=>{
+    const body=read().map((item,index)=>{
       const id=key(item);
       if(seen.has(id))throw new Error("Duplicate list key");
       seen.add(id);
-      return render(()=>item,()=>index)(owner);
+      const label=marked?"rv:item:"+keyLabel(id):"";
+      const body=render(()=>item,()=>index)(owner);
+      return marked?"<!--"+label+"-->"+body+"<!--/"+label+"-->":body;
     }).join("");
+    return marked?"<!--rv:each-->"+body+"<!--/rv:each-->":body;
   };
 }
 /** Setup and rendering are synchronous; every invocation owns a fresh root. */
