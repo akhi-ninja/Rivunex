@@ -6,13 +6,22 @@
     "packages/*"
   ],
   "scripts": {
-    "test": "npm run build && node --experimental-strip-types --test packages/reactivity/test/*.test.ts packages/store/test/*.test.ts",
+    "test": "npm run build && node --experimental-strip-types --test packages/*/test/*.test.ts",
     "typecheck": "npm run build && tsc --noEmit",
-    "build": "tsc -p packages/reactivity/tsconfig.json && tsc -p packages/store/tsconfig.json"
+    "build": "tsc -p packages/reactivity/tsconfig.json && tsc -p packages/store/tsconfig.json && tsc -p packages/react/tsconfig.json && tsc -p packages/vue/tsconfig.json && tsc -p packages/svelte/tsconfig.json && tsc -p packages/angular/tsconfig.json"
   },
   "devDependencies": {
     "typescript": "~5.8.3",
-    "@types/node": "^22.0.0"
+    "@types/node": "^22.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "vue": "^3.5.0",
+    "svelte": "^5.0.0",
+    "@angular/core": "~20.0.0",
+    "rxjs": "^7.8.0",
+    "zone.js": "~0.15.0"
   },
   "engines": {
     "node": ">=22.13"
