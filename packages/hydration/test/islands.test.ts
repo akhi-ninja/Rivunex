@@ -29,7 +29,7 @@ test("interaction starts loading once without replay",async()=>{
 test("disposing pending load prevents late attachment",async()=>{
   const root=page().querySelector("[data-rivunex-island]")!;
   let resolve!:(value:typeof setup)=>void;
-  const island=registerIsland(root,{strategy:"manual",props:{},load:()=>new Promise(r=>{resolve=r;})});
+  const island=registerIsland(root,{strategy:"manual",props:{},load:()=>new Promise<typeof setup>(r=>{resolve=r;})});
   const task=island.activate();await Promise.resolve();island.dispose();resolve(setup);await task;
   root.querySelector("button")!.click();assert.equal(root.textContent,"0");assert.equal(island.status,"disposed");
 });
