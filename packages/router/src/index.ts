@@ -6,6 +6,8 @@ export interface RouteRecord {
   readonly children?: readonly RouteRecord[];
   readonly load?: (context: NavigationContext) => unknown | Promise<unknown>;
   readonly guard?: Guard;
+  readonly redirect?: string | ((match:RouteMatch)=>string);
+  readonly meta?: Readonly<Record<string,unknown>>;
 }
 export interface RouteMatch {
   readonly url: string;
@@ -122,7 +124,16 @@ export function createRouter(options:RouterOptions){
   const pending=signal(false);let controller:AbortController|undefined;let disposed=false;
   async function navigate(input:string,mode:"push"|"replace"|"pop"|"initial"="push"):Promise<NavigationResult>{
     if(disposed)throw new Error("Router disposed");
-    const to=matcher.match(input),from=state().match;
+    const from=state().match;
+    let to=matcher.match(input);
+    const visited=new Set<string>();
+    while(true){
+      const redirect=to.matched.at(-1)?.redirect;
+      if(redirect===undefined)break;
+      if(visited.has(to.url)||visited.size>=16)throw new Error("Route redirect loop");
+      visited.add(to.url);
+      to=matcher.match(typeof redirect==="function"?redirect(to):redirect);
+    }
     controller?.abort();const current=new AbortController();controller=current;pending.set(true);
     const context:NavigationContext={to,from,signal:current.signal};
     const stale=()=>disposed||current.signal.aborted||controller!==current;
@@ -138,7 +149,7 @@ export function createRouter(options:RouterOptions){
         if(stale())return {status:"superseded",match:to};
       }
       if(stale())return {status:"superseded",match:to};
-      if(mode==="push")history.push(to.url);else if(mode==="replace")history.replace(to.url);
+      if(mode==="push")history.push(to.url);else if(mode==="replace"||to.url!==matcher.match(input).url)history.replace(to.url);
       state.set(Object.freeze({match:to,data:Object.freeze(data)}));
       return {status:"committed",match:to};
     }catch(error){
@@ -157,4 +168,11 @@ export function createRouter(options:RouterOptions){
     start:()=>navigate(history.read(),"initial"),
     dispose(){if(disposed)return;disposed=true;controller?.abort();controller=undefined;stop();pending.set(false);}
   };
+}
+
+export type Router = ReturnType<typeof createRouter>;
+export function routeMeta(match:RouteMatch):Readonly<Record<string,unknown>> {
+  const meta:Record<string,unknown>=Object.create(null);
+  for(const route of match.matched)Object.assign(meta,route.meta??{});
+  return Object.freeze(meta);
 }

@@ -9,12 +9,22 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./dom": {
+      "types": "./dist/dom.d.ts",
+      "import": "./dist/dom.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
     }
   },
   "files": [
     "dist"
   ],
   "dependencies": {
-    "@rivunex/core": "0.0.1"
+    "@rivunex/core": "0.0.1",
+    "@rivunex/runtime-dom": "0.0.1",
+    "@rivunex/runtime-server": "0.0.1"
   }
 }
