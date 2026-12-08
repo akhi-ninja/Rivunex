@@ -129,3 +129,9 @@ export function renderHydratable<P>(setup:Component<P,ServerMount>,props:Readonl
   try{return "<!--rv:root:1-->"+instance.owner.run(()=>instance.output(instance.owner))+"<!--/rv:root:1-->";}
   finally{instance.dispose();}
 }
+
+/** Independent island container; identifiers are caller-owned and unique per page. */
+export function renderIsland<P>(id:string,setup:Component<P,ServerMount>,props:Readonly<P>):string {
+  if(!/^[A-Za-z][A-Za-z0-9_-]{0,127}$/.test(id))throw new TypeError("Invalid island identifier");
+  return '<div data-rivunex-island="'+escapeHTML(id)+'">'+renderHydratable(setup,props)+'</div>';
+}

@@ -272,3 +272,6 @@ export function readState<T>(node: HTMLScriptElement, decode: (value:unknown)=>T
   if (node.type !== "application/json") throw new TypeError("Expected JSON script data");
   return decode(JSON.parse(node.textContent ?? ""));
 }
+
+export { registerIsland } from "./islands.js";
+export type { IslandStrategy, IslandStatus, IslandDefinition, IslandHandle } from "./islands.js";

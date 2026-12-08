@@ -39,3 +39,7 @@ Opt-in renderHydratable emits versioned root and text boundaries. The hydration 
 ## Structural hydration
 
 Conditional branches use explicit branch markers and keyed lists use comment-safe typed key encodings. Matching server ranges are reused, new ranges are created directly in the DOM, and existing ranges move without a general-purpose virtual DOM. Structural keys are restricted to strings and finite numbers. Selective hydration and islands remain separate follow-up work.
+
+## Independent islands
+
+Server renderIsland emits an independent root and browser registerIsland attaches an asynchronous hydration entry on demand. Scheduling and lifecycle are separate from rendering instructions. Non-overlapping islands avoid competing ownership. Static surrounding content needs no hydration. Automatic discovery, event replay, bundler manifests and cross-island coordination remain future work.
