@@ -176,3 +176,5 @@ export function routeMeta(match:RouteMatch):Readonly<Record<string,unknown>> {
   for(const route of match.matched)Object.assign(meta,route.meta??{});
   return Object.freeze(meta);
 }
+
+export {fileRoutes,createFileRouteRecords,type FileRoute} from "./files.js";
