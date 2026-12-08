@@ -6,9 +6,9 @@
     "packages/*"
   ],
   "scripts": {
-    "test": "node --experimental-strip-types --test packages/reactivity/test/*.test.ts",
-    "typecheck": "tsc --noEmit",
-    "build": "tsc -p packages/reactivity/tsconfig.json"
+    "test": "npm run build && node --experimental-strip-types --test packages/reactivity/test/*.test.ts packages/store/test/*.test.ts",
+    "typecheck": "npm run build && tsc --noEmit",
+    "build": "tsc -p packages/reactivity/tsconfig.json && tsc -p packages/store/tsconfig.json"
   },
   "devDependencies": {
     "typescript": "~5.8.3",
