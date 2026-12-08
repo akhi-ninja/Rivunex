@@ -11,7 +11,7 @@
     "build": "tsc -p packages/reactivity/tsconfig.json && tsc -p packages/store/tsconfig.json && tsc -p packages/react/tsconfig.json && tsc -p packages/vue/tsconfig.json && tsc -p packages/svelte/tsconfig.json && tsc -p packages/angular/tsconfig.json && tsc -p packages/core/tsconfig.json && tsc -p packages/renderer/tsconfig.json && tsc -p packages/runtime-dom/tsconfig.json && tsc -p packages/compiler/tsconfig.json && tsc -p packages/runtime-server/tsconfig.json && tsc -p packages/hydration/tsconfig.json"
   },
   "devDependencies": {
-    "typescript": "~7.0.2",
+    "typescript": "~5.8.3",
     "@types/node": "^22.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
