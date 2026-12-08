@@ -1,4 +1,4 @@
-import { instantiate, createComponentOwner, effect, onDispose, type Component, type ComponentOwner } from "@rivunex/core";
+import { instantiate, createComponentOwner, effect, onDispose, type Component, type ComponentOwner, type ComponentInstance } from "@rivunex/core";
 import { setDOMProperty, type ElementOptions } from "@rivunex/runtime-dom";
 
 /** A forward-only cursor over existing server nodes. No virtual tree or DOM cloning. */
@@ -103,12 +103,13 @@ const active = new WeakSet<Element | DocumentFragment>();
 export function hydrate<P>(parent: Element | DocumentFragment, setup: Component<P,HydrationMount>, props: Readonly<P>): () => void {
   if (active.has(parent)) throw new Error("Root is already hydrated");
   active.add(parent);
-  let instance;
+  let instance: ComponentInstance<HydrationMount> | undefined;
   try {
-    instance = instantiate(setup,props);
+    const attached = instantiate(setup,props);
+    instance = attached;
     const cursor: Cursor = {parent,next:parent.firstChild};
     marker(cursor,"rv:root:1");
-    instance.owner.run(() => instance.output(cursor,instance.owner));
+    attached.owner.run(() => attached.output(cursor,attached.owner));
     marker(cursor,"/rv:root:1");
     complete(cursor);
   } catch (error) {
