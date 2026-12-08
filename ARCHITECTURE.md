@@ -18,7 +18,7 @@ Proxy-based collections, async effects/resources, concurrent scheduling, advance
 
 ## Component and renderer contracts
 
-Core setup is synchronous and runs once per instance, with explicit component owners and inherited typed context. Renderer contracts use generic host handles and direct reactive bindings rather than a reconciled runtime tree. Component owners dispose subscriptions and mounted text nodes. Server and native implementations remain future work. The initial compiler targets DOM mounting contracts; universal code generation remains future work.
+Core setup is synchronous and runs once per instance, with explicit component owners and inherited typed context. Renderer contracts use generic host handles and direct reactive bindings rather than a reconciled runtime tree. Component owners dispose subscriptions and mounted text nodes. Native implementations remain future work. The initial compiler targets DOM mounting and server HTML instructions; universal IR remains future work.
 
 ## Browser runtime
 
@@ -26,4 +26,8 @@ The DOM package mounts explicit instructions into real DOM nodes with owner-scop
 
 ## Compiler foundation
 
-The TypeScript AST transformer lowers a restricted JSX subset into explicit DOM mount instructions, preserving lazy reactive readers. It produces versioned syntactic metadata and initial accessibility diagnostics. No general-purpose virtual DOM is created. A portable rendering IR, server/native targets, static template extraction and semantic analysis are follow-up work.
+The TypeScript AST transformer lowers a restricted JSX subset into explicit DOM mount instructions, preserving lazy reactive readers. It produces versioned syntactic metadata and initial accessibility diagnostics. No general-purpose virtual DOM is created. A portable rendering IR, native target, static template extraction and semantic analysis are follow-up work.
+
+## Server runtime
+
+Server compilation selects a DOM-free runtime with the same initial instruction vocabulary. HTML is evaluated synchronously in a fresh component owner and escaped at output boundaries. Asynchronous data loading occurs before rendering; the Web Stream adapter buffers the complete HTML. Hydration, incremental streaming, form parity and server/client module enforcement remain follow-up work.
