@@ -7,9 +7,9 @@ export interface ElementMetadata extends SourceSpan {
 }
 export interface CompileResult {
   code: string | null; map: string | undefined; diagnostics: CompilerDiagnostic[];
-  metadata: { version: 1; fileName: string; target: "dom" | "server"; elements: ElementMetadata[] };
+  metadata: { version: 1; fileName: string; target: "dom" | "server" | "hydration"; elements: ElementMetadata[] };
 }
-export interface CompileOptions { fileName?: string; sourceMap?: boolean; target?: "dom" | "server"; }
+export interface CompileOptions { fileName?: string; sourceMap?: boolean; target?: "dom" | "server" | "hydration"; }
 
 /** Compile a deliberately restricted TSX subset into direct mount instructions.
  * No expression evaluation or application code execution occurs at compile time.
@@ -131,7 +131,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
       return sf=>{
         const transformed=ts.visitNode(sf,visit) as ts.SourceFile;
         if(!elements.length&&!hasJSX(sf))return transformed;
-        const imp=f.createImportDeclaration(undefined,f.createImportClause(false,undefined,f.createNamespaceImport(f.createIdentifier(alias))),f.createStringLiteral(target === "server" ? "@rivunex/runtime-server" : "@rivunex/runtime-dom"));
+        const imp=f.createImportDeclaration(undefined,f.createImportClause(false,undefined,f.createNamespaceImport(f.createIdentifier(alias))),f.createStringLiteral(target === "server" ? "@rivunex/runtime-server" : target === "hydration" ? "@rivunex/hydration" : "@rivunex/runtime-dom"));
         // Keep directive prologue intact.
         const statements=[...transformed.statements];let i=0;
         while(i<statements.length&&ts.isExpressionStatement(statements[i])&&ts.isStringLiteral((statements[i] as ts.ExpressionStatement).expression))i++;
