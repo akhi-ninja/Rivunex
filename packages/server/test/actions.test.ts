@@ -16,7 +16,8 @@ test("authorized action validates input and returns typed envelope",async()=>{
 });
 test("origin, fetch metadata and authorization fail before mutation",async()=>{
   let runs=0;const app=setup(()=>true,n=>{runs++;return n;});
-  for(const headers of [{origin:"https://evil.test"},{origin:"null"},{"sec-fetch-site":"cross-site"}])assert.equal((await app.fetch(call("2",headers))).status,403);
+  const deniedHeaders:Record<string,string>[]=[{origin:"https://evil.test"},{origin:"null"},{"sec-fetch-site":"cross-site"}];
+  for(const headers of deniedHeaders)assert.equal((await app.fetch(call("2",headers))).status,403);
   const noOrigin=new Request(origin+"/_rivunex/actions/double",{method:"POST",headers:{"content-type":"application/json"},body:"2"});
   assert.equal((await app.fetch(noOrigin)).status,403);
   assert.equal((await setup(()=>false).fetch(call("2"))).status,403);
