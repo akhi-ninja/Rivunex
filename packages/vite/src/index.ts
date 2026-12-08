@@ -1,5 +1,6 @@
 import { compile, type CompileOptions } from "@rivunex/compiler";
 import type { Plugin } from "vite";
+export {runtimeBoundaries,boundaryViolation,type BoundaryOptions} from "./boundaries.js";
 
 export type RivunexTarget = NonNullable<CompileOptions["target"]>;
 export interface RivunexOptions {
