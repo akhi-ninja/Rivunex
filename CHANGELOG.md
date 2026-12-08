@@ -5,6 +5,7 @@ All notable changes will be recorded here. The project intends to use Semantic V
 ## Unreleased
 
 - Initial project setup and open-source community documentation.
-- Reactive runtime development is tracked separately in pull requests.
+- Reactive signals, memoized computed values, effects, batching, scopes and watch.
+- Experimental standalone store with immutable snapshots, typed actions, selectors, middleware, subscriptions, request-isolated factories and versioned persistence adapters.
 
 No public package release has been made.
