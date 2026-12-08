@@ -35,8 +35,9 @@ function attribute(name:string,value:unknown):string {
   if(urlNames.has(lower))safeURL(string);
   return " "+attr+'="'+escapeHTML(value===true&&!lower.startsWith("aria-")&&!lower.startsWith("data-")?"":string)+'"';
 }
+const hydrationOwners = new WeakSet<ComponentOwner>();
 export function text(value:string|number|(()=>string|number|null|undefined)):ServerMount {
-  return ()=>escapeHTML(String((typeof value==="function"?value():value)??""));
+  return owner=>{ const content=escapeHTML(String((typeof value==="function"?value():value)??"")); return hydrationOwners.has(owner)?"<!--rv:t-->"+content+"<!--/rv:t-->":content; };
 }
 export function fragment(children:readonly ServerMount[]):ServerMount {
   return owner=>children.map(render=>render(owner)).join("");
@@ -44,6 +45,7 @@ export function fragment(children:readonly ServerMount[]):ServerMount {
 export function element(tag:string,options:ElementOptions={},children:readonly ServerMount[]=[]):ServerMount {
   return owner=>{
     if(!/^[a-zA-Z][a-zA-Z0-9-]*$/.test(tag)||blockedTags.has(tag.toLowerCase()))throw new Error("Unsupported HTML element: "+tag);
+    if(hydrationOwners.has(owner)&&/^(textarea|title|select|option|template)$/i.test(tag))throw new Error("Unsupported hydration element: "+tag);
     const attributes=new Map<string,unknown>(Object.entries(options.attrs??{}));
     for(const [key,read] of Object.entries(options.bindings??{}))attributes.set(key,read());
     let output="<"+tag;
@@ -62,14 +64,16 @@ export function element(tag:string,options:ElementOptions={},children:readonly S
 export function child<P>(setup:Component<P,ServerMount>,props:Readonly<P>):ServerMount {
   return owner=>{
     const instance=instantiate(setup,props,owner);
+    if(hydrationOwners.has(owner)) hydrationOwners.add(instance.owner);
     return instance.owner.run(()=>instance.output(instance.owner));
   };
 }
 export function when(condition:()=>boolean,yes:ServerMount,no?:ServerMount):ServerMount {
-  return owner=>condition()?yes(owner):no?.(owner)??"";
+  return owner=>{if(hydrationOwners.has(owner))throw new Error("Conditional hydration is not supported yet");return condition()?yes(owner):no?.(owner)??"";};
 }
 export function each<T,K>(read:()=>readonly T[],key:(item:T)=>K,render:(item:()=>T,index:()=>number)=>ServerMount):ServerMount {
   return owner=>{
+    if(hydrationOwners.has(owner))throw new Error("List hydration is not supported yet");
     const seen=new Set<K>();
     return read().map((item,index)=>{
       const id=key(item);
@@ -103,4 +107,12 @@ export function serializeState(value:unknown):string {
   const json=JSON.stringify(value);
   if(json===undefined)throw new TypeError("State must be JSON serializable");
   return json.replace(/[<>&\u2028\u2029]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+}
+
+/** Opt-in versioned HTML markers for the initial hydration subset. */
+export function renderHydratable<P>(setup:Component<P,ServerMount>,props:Readonly<P>):string {
+  const instance=instantiate(setup,props);
+  hydrationOwners.add(instance.owner);
+  try{return "<!--rv:root:1-->"+instance.owner.run(()=>instance.output(instance.owner))+"<!--/rv:root:1-->";}
+  finally{instance.dispose();}
 }

@@ -31,3 +31,7 @@ The TypeScript AST transformer lowers a restricted JSX subset into explicit DOM 
 ## Server runtime
 
 Server compilation selects a DOM-free runtime with the same initial instruction vocabulary. HTML is evaluated synchronously in a fresh component owner and escaped at output boundaries. Asynchronous data loading occurs before rendering; the Web Stream adapter buffers the complete HTML. Hydration, incremental streaming, form parity and server/client module enforcement remain follow-up work.
+
+## Hydration foundation
+
+Opt-in renderHydratable emits versioned root and text boundaries. The hydration compiler target emits cursor-based instructions that attach to existing server DOM without a virtual tree. Strict mismatches abort attachment and release owned subscriptions. Static shape is supported initially; conditional/list boundaries, islands and parser normalization remain follow-up work. Root package now declares a private development version for npm SBOM package identifiers.
