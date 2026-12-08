@@ -26,5 +26,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Explicit typed server actions, shared validation contracts, same-origin POST and authorization policy checks, browser-safe action client and validated JSON API handlers.
 - Optional server security middleware for identity resolution, role checks, authorization, strict origin policy, explicit CORS, secure cookie serialization, response headers and bounded fixed-window rate limiting.
 - Opt-in Vite runtime boundary checks for server-only packages, Node builtins, client/server filename conventions and transitive resolved imports.
+- Opt-in target-specific JSX type namespaces, curated HTML/SVG attributes, event and component prop checking, and semantic TypeScript regression fixtures.
 
 No public package release has been made.
