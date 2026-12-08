@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { component, instantiate, createComponentOwner, createContext, provide, inject, onDispose, signal, effect } from "../src/index.ts";
+import { component, instantiate, createComponentOwner, createContext, provide, inject, onDispose, signal, effect } from "@rivunex/core";
 test("component setup runs once with owned reactive effects",()=>{
   const count=signal(0); let setups=0; const seen:number[]=[];
   const Counter=component((p:{factor:number})=>{

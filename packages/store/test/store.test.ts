@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createStore, defineStore, persistStore } from "../src/index.ts";
+import { createStore, defineStore, persistStore } from "@rivunex/store";
 import { effect } from "@rivunex/reactivity";
 
 test("immutable snapshot identity and unsubscribe", () => {

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { effectScope } from "vue";
 import { createStore } from "@rivunex/store";
-import { useRivunexSelector } from "../src/index.ts";
+import { useRivunexSelector } from "@rivunex/vue";
 test("Vue binding updates and stops with scope", () => {
   const store = createStore(() => ({ n: 0, other: 0 }));
   const scope = effectScope();

@@ -27,3 +27,7 @@ Thank you for helping build an independent, lightweight universal application fr
 CI runs type checking, unit tests and builds once the foundation workflow is merged. The project policy is to require passing applicable checks and at least one non-author human approval before merging code into main. Maintainers should configure branch protection to enforce this policy; documentation alone does not enforce it.
 
 Contributions must be your own work or appropriately licensed for inclusion. By submitting a contribution you agree to license it under the project's MIT terms. Retain applicable third-party notices. Follow the [code of conduct](CODE_OF_CONDUCT.md) and use the [security policy](SECURITY.md) for private vulnerability reports.
+
+## Package integration tests
+
+Tests of public APIs import the workspace package name rather than TypeScript source files. The root test command builds packages first, so Node exercises the actual compiled ESM entry points and relative JavaScript imports. Do not remove failing tests or bypass CI. Source-only tests may be added when needed for internal implementation details, using a compatible compilation strategy.
