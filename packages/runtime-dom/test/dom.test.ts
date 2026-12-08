@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {JSDOM} from "jsdom";
 import {signal,onDispose} from "@rivunex/core";
-import {mount,element,text,when,each,child,setDOMProperty,createDOMHost} from "../src/index.ts";
+import {mount,element,text,when,each,child,setDOMProperty,createDOMHost} from "@rivunex/runtime-dom";
 const root=()=>new JSDOM("<main></main>",{url:"https://example.test/"}).window.document.querySelector("main")!;
 test("counter uses existing DOM nodes and cleans event listeners",()=>{
   const parent=root(), count=signal(0);let setups=0;

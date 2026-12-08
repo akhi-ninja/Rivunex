@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createContext,provide,inject,onDispose,signal} from "@rivunex/core";
 import {compile} from "@rivunex/compiler";
-import * as server from "../src/index.ts";
+import * as server from "@rivunex/runtime-server";
 const {element,text,fragment,child,when,each,renderToString,renderWithData,renderToStream,serializeState}=server;
 test("HTML escaping and primitive attributes",()=>{
   const html=renderToString(()=>element("p",{attrs:{title:'"><img>',className:"a","aria-hidden":false}},[text("<script>&")]),{});

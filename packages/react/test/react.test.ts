@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { createStore } from "@rivunex/store";
-import { useRivunexStore, useRivunexSelector } from "../src/index.ts";
+import { useRivunexStore, useRivunexSelector } from "@rivunex/react";
 test("SSR uses supplied snapshot for whole store and selector", () => {
   const store = createStore(() => ({ n: 9 }));
   const snapshot = { n: 2 };

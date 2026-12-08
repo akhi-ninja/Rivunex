@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createComponentOwner, signal } from "@rivunex/core";
-import { mountText,bindProperty,bindEvent,type HostRenderer } from "../src/index.ts";
+import { mountText,bindProperty,bindEvent,type HostRenderer } from "@rivunex/renderer";
 type Node={text:string;props:Record<string,unknown>;events:Map<string,(event:unknown)=>void>};
 const node=(text=""):Node=>({text,props:{},events:new Map()});
 function host():HostRenderer<Node,Node[]> {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { signal, effect, computed, batch, untrack } from "../src/index.ts";
+import { signal, effect, computed, batch, untrack } from "@rivunex/reactivity";
 test("signal updates and disposal", () => {
   const count = signal(0); const values: number[] = [];
   const stop = effect(() => { values.push(count()); });

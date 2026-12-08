@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createStore, transaction, createHistory, optimisticUpdate, createStoreRegistry, persistStoreAsync } from "../src/index.ts";
+import { createStore, transaction, createHistory, optimisticUpdate, createStoreRegistry, persistStoreAsync } from "@rivunex/store";
 test("transaction commits once and aborts on exception", () => {
   const s = createStore(() => 0); let calls = 0;
   s.subscribe(() => calls++);

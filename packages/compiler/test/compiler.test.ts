@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {compile} from "../src/index.ts";
+import {compile} from "@rivunex/compiler";
 import {JSDOM} from "jsdom";
 import * as runtime from "@rivunex/runtime-dom";
 import {signal} from "@rivunex/core";

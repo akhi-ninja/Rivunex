@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createStore } from "@rivunex/store";
-import { toReadable } from "../src/index.ts";
+import { toReadable } from "@rivunex/svelte";
 test("Svelte readable emits initial and selected changes", () => {
   const store = createStore(() => ({ n: 0, other: 0 }));
   const values: number[] = [];

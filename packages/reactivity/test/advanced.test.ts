@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { signal, computed, effect, batch, createScope, onCleanup, watch } from "../src/index.ts";
+import { signal, computed, effect, batch, createScope, onCleanup, watch } from "@rivunex/reactivity";
 
 test("computed is lazy and memoized", () => {
   const n = signal(2); let runs = 0;
