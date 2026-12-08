@@ -8,5 +8,10 @@ SSR stores must be request scoped. Hydration must preserve state safely and isol
 
 Initial targets (not measurements): reactivity <2 KB gzip, browser core <10 KB gzip, store <5 KB gzip. Establish reproducible benchmarks before comparative claims.
 
-## Foundation limitations
-Computed reads are not memoized yet. Scheduler is synchronous; async effects, ownership scopes, error isolation, cycle diagnostics, and advanced scheduler guarantees require further work. Packages are private until release readiness and namespace verification.
+## Reactivity foundation
+
+Computed values are lazy and memoized. Dependency invalidation propagates synchronously before queued effects run; ownership scopes dispose nested effects and computed subscriptions. Watch supports equality filtering. The synchronous scheduler isolates queued effect errors and bounds repeated flush rounds.
+
+## Remaining limitations
+
+Proxy-based collections, async effects/resources, concurrent scheduling, advanced error semantics and memory/bundle benchmarks remain future work. Packages are private until release readiness and namespace verification.
