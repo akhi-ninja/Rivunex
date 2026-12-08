@@ -168,3 +168,6 @@ export function persistStore<S>(store: Store<S>, options: PersistenceOptions<S>)
     } catch (error) { if (onError) onError(error); else throw error; }
   });
 }
+
+export { createHistory, transaction, optimisticUpdate, createStoreRegistry, persistStoreAsync } from "./advanced.js";
+export type { History, AsyncStorageAdapter, AsyncPersistenceOptions, StoreRegistry, OptimisticResult } from "./advanced.js";
