@@ -11,5 +11,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Optional advanced store utilities: staged transactions, bounded history, conservative optimistic rollback, request-local registries and asynchronous persistence.
 - Platform-neutral component ownership, typed context and host renderer contracts with direct reactive text, property and event bindings.
 - Experimental direct DOM runtime, conditional and keyed list mounting, SVG and reactive bindings, plus a browser counter example.
+- Initial TSX compiler, fragment mounting, source maps, syntactic component metadata and accessibility diagnostics.
 
 No public package release has been made.
