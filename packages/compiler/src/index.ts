@@ -7,15 +7,16 @@ export interface ElementMetadata extends SourceSpan {
 }
 export interface CompileResult {
   code: string | null; map: string | undefined; diagnostics: CompilerDiagnostic[];
-  metadata: { version: 1; fileName: string; target: "dom"; elements: ElementMetadata[] };
+  metadata: { version: 1; fileName: string; target: "dom" | "server"; elements: ElementMetadata[] };
 }
-export interface CompileOptions { fileName?: string; sourceMap?: boolean; }
+export interface CompileOptions { fileName?: string; sourceMap?: boolean; target?: "dom" | "server"; }
 
 /** Compile a deliberately restricted TSX subset into direct mount instructions.
  * No expression evaluation or application code execution occurs at compile time.
  */
 export function compile(source: string, options: CompileOptions = {}): CompileResult {
   const fileName = options.fileName ?? "component.tsx";
+  const target = options.target ?? "dom";
   const diagnostics: CompilerDiagnostic[] = [];
   const elements: ElementMetadata[] = [];
   const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -99,7 +100,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
             if(!dynamic){report(attr,"RIV-COMP-006","Event handlers require an expression.");continue;}
             const event=name.slice(2).toLowerCase();
             // Explicit callable wrapper resolves the handler at event time.
-            const e=f.createIdentifier("event");
+            const e=f.createUniqueName("__event");
             events.push(prop(event,f.createArrowFunction(undefined,undefined,[f.createParameterDeclaration(undefined,undefined,e)],undefined,f.createToken(ts.SyntaxKind.EqualsGreaterThanToken),f.createCallExpression(f.createParenthesizedExpression(expression),undefined,[e]))));
             meta.events.push(event);
           }else if(name.toLowerCase().startsWith("on")||name==="style"||name==="ref"||name==="key"){
@@ -130,7 +131,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
       return sf=>{
         const transformed=ts.visitNode(sf,visit) as ts.SourceFile;
         if(!elements.length&&!hasJSX(sf))return transformed;
-        const imp=f.createImportDeclaration(undefined,f.createImportClause(false,undefined,f.createNamespaceImport(f.createIdentifier(alias))),f.createStringLiteral("@rivunex/runtime-dom"));
+        const imp=f.createImportDeclaration(undefined,f.createImportClause(false,undefined,f.createNamespaceImport(f.createIdentifier(alias))),f.createStringLiteral(target === "server" ? "@rivunex/runtime-server" : "@rivunex/runtime-dom"));
         // Keep directive prologue intact.
         const statements=[...transformed.statements];let i=0;
         while(i<statements.length&&ts.isExpressionStatement(statements[i])&&ts.isStringLiteral((statements[i] as ts.ExpressionStatement).expression))i++;
@@ -142,5 +143,5 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
   for(const d of result.diagnostics??[]){
     diagnostics.push({code:"TS"+d.code,severity:d.category===ts.DiagnosticCategory.Error?"error":"warning",message:ts.flattenDiagnosticMessageText(d.messageText,"\n"),start:d.start??0,end:(d.start??0)+(d.length??0)});
   }
-  return {code:diagnostics.some(d=>d.severity==="error")?null:result.outputText,map:result.sourceMapText,diagnostics,metadata:{version:1,fileName,target:"dom",elements}};
+  return {code:diagnostics.some(d=>d.severity==="error")?null:result.outputText,map:result.sourceMapText,diagnostics,metadata:{version:1,fileName,target,elements}};
 }
