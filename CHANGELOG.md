@@ -18,5 +18,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Explicit independent hydration islands with asynchronous loaders and immediate, idle, visible, interaction and manual activation.
 - Experimental Vite integration with three compiler targets, diagnostics, source maps, conservative reload and counter example.
 - Experimental universal route matcher, nested routes, named URLs, reactive navigation, guards, loaders and browser/memory history adapters.
+- Optional router DOM and server views, nested layout composition, lazy route modules, links, redirects, metadata and explicit module prefetch.
 
 No public package release has been made.
