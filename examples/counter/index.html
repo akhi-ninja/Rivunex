@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rivunex Counter</title>
+<script type="importmap">{"imports":{"@rivunex/reactivity":"../../packages/reactivity/dist/index.js","@rivunex/core":"../../packages/core/dist/index.js","@rivunex/runtime-dom":"../../packages/runtime-dom/dist/index.js","@rivunex/renderer":"../../packages/renderer/dist/index.js"}}</script>
+</head><body><main id="app"></main><script type="module">
+import {signal} from "@rivunex/core";
+import {mount,element,text} from "@rivunex/runtime-dom";
+mount(document.querySelector("#app"),()=>{
+  const count=signal(0);
+  return element("section",{},[
+    element("h1",{},[text("Rivunex Counter")]),
+    element("p",{attrs:{"aria-live":"polite"}},[text(()=>`Count: ${count()}`)]),
+    element("button",{attrs:{type:"button"},events:{click:()=>count.update(n=>n+1)}},[text("Increment")]),
+    element("button",{attrs:{type:"button"},events:{click:()=>count.set(0)}},[text("Reset")])
+  ]);
+},{});
+</script></body></html>

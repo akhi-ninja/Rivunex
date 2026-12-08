@@ -18,4 +18,8 @@ Proxy-based collections, async effects/resources, concurrent scheduling, advance
 
 ## Component and renderer contracts
 
-Core setup is synchronous and runs once per instance, with explicit component owners and inherited typed context. Renderer contracts use generic host handles and direct reactive bindings rather than a reconciled runtime tree. Component owners dispose subscriptions and mounted text nodes. Browser, server and native implementations remain future work. The compiler will target these contracts; JSX syntax is not implemented yet.
+Core setup is synchronous and runs once per instance, with explicit component owners and inherited typed context. Renderer contracts use generic host handles and direct reactive bindings rather than a reconciled runtime tree. Component owners dispose subscriptions and mounted text nodes. Server and native implementations remain future work. The compiler will target these contracts; JSX syntax is not implemented yet.
+
+## Browser runtime
+
+The DOM package mounts explicit instructions into real DOM nodes with owner-scoped cleanup, reactive property/text bindings, conditionals and keyed local node ranges. No general-purpose virtual DOM is used. The compiler will emit these instructions or optimized equivalents. The initial implementation uses conservative property handling; it is not an arbitrary HTML sanitizer. jsdom tests precede real browser and hydration testing.
