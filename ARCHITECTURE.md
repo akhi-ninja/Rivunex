@@ -43,3 +43,7 @@ Conditional branches use explicit branch markers and keyed lists use comment-saf
 ## Independent islands
 
 Server renderIsland emits an independent root and browser registerIsland attaches an asynchronous hydration entry on demand. Scheduling and lifecycle are separate from rendering instructions. Non-overlapping islands avoid competing ownership. Static surrounding content needs no hydration. Automatic discovery, event replay, bundler manifests and cross-island coordination remain future work.
+
+## Universal routing
+
+Route matching and navigation state are independent of rendering and browser globals; browser history is supplied explicitly. Per-request memory history isolates server routing. Navigation uses guards, sequential loaders and AbortController to prevent stale commits. Rendering integration, file routing, SEO and native navigation are subsequent phases.

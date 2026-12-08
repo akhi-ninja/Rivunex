@@ -17,5 +17,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Conditional and keyed list hydration with versioned range markers and local DOM reconciliation.
 - Explicit independent hydration islands with asynchronous loaders and immediate, idle, visible, interaction and manual activation.
 - Experimental Vite integration with three compiler targets, diagnostics, source maps, conservative reload and counter example.
+- Experimental universal route matcher, nested routes, named URLs, reactive navigation, guards, loaders and browser/memory history adapters.
 
 No public package release has been made.
