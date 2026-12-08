@@ -21,5 +21,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Optional router DOM and server views, nested layout composition, lazy route modules, links, redirects, metadata and explicit module prefetch.
 - Deterministic file route manifests with static, index, dynamic and catch-all pages; dependency-free SEO head, canonical, JSON-LD, sitemap and robots helpers.
 - Experimental static site generation with explicit route expansion, bounded parallel rendering, complete HTML/SEO output, sitemap, robots and new-directory Node writer.
+- Experimental incremental regeneration with bounded memory cache, freshness intervals, single-flight rendering, host-managed stale revalidation, namespace isolation, explicit path/tag invalidation and stale fallback.
 
 No public package release has been made.
