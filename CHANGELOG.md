@@ -9,5 +9,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Experimental standalone store with immutable snapshots, typed actions, selectors, middleware, subscriptions, request-isolated factories and versioned persistence adapters.
 - Optional React, Vue, Svelte and Angular store adapters with framework-specific subscription and disposal APIs.
 - Optional advanced store utilities: staged transactions, bounded history, conservative optimistic rollback, request-local registries and asynchronous persistence.
+- Platform-neutral component ownership, typed context and host renderer contracts with direct reactive text, property and event bindings.
 
 No public package release has been made.
