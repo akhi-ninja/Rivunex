@@ -10,11 +10,11 @@ async function diagnostics(source:string){
   try{
     const path=join(root,"fixture.tsx");
     await writeFile(path,source);
-    const program=ts.createProgram([path],{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.NodeNext,moduleResolution:ts.ModuleResolutionKind.NodeNext,jsx:ts.JsxEmit.Preserve,strict:true,noEmit:true,skipLibCheck:true,types:[]});
+    const program=ts.createProgram([path],{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.NodeNext,moduleResolution:ts.ModuleResolutionKind.NodeNext,jsx:ts.JsxEmit.ReactJSX,jsxImportSource:"@rivunex/compiler",strict:true,noEmit:true,skipLibCheck:true,types:[]});
     return ts.getPreEmitDiagnostics(program).map(d=>({code:d.code,message:ts.flattenDiagnosticMessageText(d.messageText," ")}));
   }finally{await rm(root,{recursive:true,force:true});}
 }
-const prefix='import type {JSX} from "@rivunex/compiler/jsx-runtime";\n';
+const prefix='export {};\n';
 test("typed JSX accepts HTML, SVG, component props and contextual events",async()=>{
   const errors=await diagnostics(prefix+`
     const Card=(props:{name:string})=><div>{props.name}</div>;
@@ -32,7 +32,7 @@ test("typed JSX rejects invalid props, event handlers and unknown tags",async()=
 });
 test("server and hydration namespaces type their own mount outputs",async()=>{
   for(const [subpath,runtime,type] of [["jsx-server","runtime-server","ServerMount"],["jsx-hydration","hydration","HydrationMount"]]){
-    const errors=await diagnostics('import type {JSX} from "@rivunex/compiler/'+subpath+'";\nimport type {'+type+'} from "@rivunex/'+runtime+'";\nconst view:'+type+'=<div>test</div>;');
+    const errors=await diagnostics('/** @jsxImportSource @rivunex/compiler/'+subpath+' */\nimport type {'+type+'} from "@rivunex/'+runtime+'";\nconst view:'+type+'=<div>test</div>;');
     assert.deepEqual(errors,[]);
   }
 });

@@ -23,12 +23,11 @@ The compiler uses the TypeScript 5.8 JavaScript AST and transformer API. Keep bo
 
 ## Opt-in TypeScript JSX types
 
-Use `"jsx": "preserve"` in tsconfig and import the target-specific JSX namespace as a type in each TSX module:
+For semantic type checking only, configure TypeScript with `"jsx": "react-jsx", "jsxImportSource": "@rivunex/compiler", "noEmit": true`. The name of the TypeScript JSX mode does not require React. For server and hydration projects use jsxImportSource @rivunex/compiler/jsx-server or @rivunex/compiler/jsx-hydration, or a per-file @jsxImportSource pragma. Run tsc --noEmit; use the Rivunex compiler or Vite plugin for actual emission. Do not emit JavaScript with tsc in this mode: these entry points export types only, not jsx/jsxs functions.
 
 ```tsx
-import type {JSX} from "@rivunex/compiler/jsx-runtime";
 const Button = (props:{label:string}) =>
   <button type="button" onClick={event=>console.log(event.clientX)}>{props.label}</button>;
 ```
 
-For server or hydration entry graphs use @rivunex/compiler/jsx-server or @rivunex/compiler/jsx-hydration respectively. TypeScript checks component props, a curated HTML/SVG attribute subset, common event handlers, data/ARIA attributes and known intrinsic names. Run tsc --noEmit separately: compile() and the Vite plugin still transpile rather than perform semantic checking. These are type namespaces, not automatic JSX execution runtimes. Do not use react-jsx emit or expect jsx/jsxs functions. Preserve JSX for Rivunex lowering. No global JSX namespace is installed, avoiding conflicts with other frameworks. Children are intentionally permissive because source JSX and compiled mount instructions have different shapes. The compiler still rejects spreads, style/ref/key and unsupported expressions. Not all HTML/SVG attributes or event types are covered; runtime restrictions may differ by target. This is an initial opt-in typing layer, not complete DOM typing or IDE plugin.
+TypeScript checks component props, curated HTML/SVG attributes, common event handlers and data/ARIA attributes. No global JSX namespace is installed. Children are intentionally permissive. The compiler still rejects spreads, style/ref/key and unsupported expressions. Not all attributes or event types are covered. The compiler and Vite transpile independently of semantic checking.

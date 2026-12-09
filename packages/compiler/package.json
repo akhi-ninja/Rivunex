@@ -25,6 +25,22 @@
     "./jsx-hydration": {
       "types": "./dist/jsx-hydration.d.ts",
       "import": "./dist/jsx-hydration.js"
+    },
+    "./jsx-server/jsx-runtime": {
+      "types": "./dist/jsx-server.d.ts",
+      "import": "./dist/jsx-server.js"
+    },
+    "./jsx-server/jsx-dev-runtime": {
+      "types": "./dist/jsx-server.d.ts",
+      "import": "./dist/jsx-server.js"
+    },
+    "./jsx-hydration/jsx-runtime": {
+      "types": "./dist/jsx-hydration.d.ts",
+      "import": "./dist/jsx-hydration.js"
+    },
+    "./jsx-hydration/jsx-dev-runtime": {
+      "types": "./dist/jsx-hydration.d.ts",
+      "import": "./dist/jsx-hydration.js"
     }
   },
   "files": [

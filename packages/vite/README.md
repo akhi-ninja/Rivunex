@@ -24,4 +24,4 @@ The opt-in plugin checks bare imports, resolved module IDs and transformed modul
 
 This is a defensive build-time convention, not a sandbox or comprehensive secret scanner. Externalized dependencies, opaque dynamic imports, custom virtual modules, other build tools, alternate aliases and dependencies that bypass normal resolution may evade checks. Do not place secrets in shared code or Vite public environment variables. Keep server credentials in server-only runtime configuration. The plugin does not inspect emitted bundles for secret values, automatically split server actions, or change Vite environment-variable semantics. Production and development integrations require review; enforcement is opt-in to preserve compatibility.
 
-For opt-in JSX semantic types use the target-specific JSX type namespace from @rivunex/compiler and run tsc --noEmit with jsx: preserve. Vite still transpiles without semantic checking.
+For opt-in JSX semantic types run tsc --noEmit with jsx: react-jsx and jsxImportSource: @rivunex/compiler (or its jsx-server / jsx-hydration subpath). Use Rivunex for actual emission. Vite still transpiles without semantic checking.
