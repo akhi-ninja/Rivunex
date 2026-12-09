@@ -9,12 +9,47 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./jsx-runtime": {
+      "types": "./dist/jsx-runtime.d.ts",
+      "import": "./dist/jsx-runtime.js"
+    },
+    "./jsx-dev-runtime": {
+      "types": "./dist/jsx-dev-runtime.d.ts",
+      "import": "./dist/jsx-dev-runtime.js"
+    },
+    "./jsx-server": {
+      "types": "./dist/jsx-server.d.ts",
+      "import": "./dist/jsx-server.js"
+    },
+    "./jsx-hydration": {
+      "types": "./dist/jsx-hydration.d.ts",
+      "import": "./dist/jsx-hydration.js"
+    },
+    "./jsx-server/jsx-runtime": {
+      "types": "./dist/jsx-server.d.ts",
+      "import": "./dist/jsx-server.js"
+    },
+    "./jsx-server/jsx-dev-runtime": {
+      "types": "./dist/jsx-server.d.ts",
+      "import": "./dist/jsx-server.js"
+    },
+    "./jsx-hydration/jsx-runtime": {
+      "types": "./dist/jsx-hydration.d.ts",
+      "import": "./dist/jsx-hydration.js"
+    },
+    "./jsx-hydration/jsx-dev-runtime": {
+      "types": "./dist/jsx-hydration.d.ts",
+      "import": "./dist/jsx-hydration.js"
     }
   },
   "files": [
     "dist"
   ],
   "dependencies": {
-    "typescript": "~5.8.3"
+    "typescript": "~5.8.3",
+    "@rivunex/runtime-dom": "0.0.1",
+    "@rivunex/runtime-server": "0.0.1",
+    "@rivunex/hydration": "0.0.1"
   }
 }

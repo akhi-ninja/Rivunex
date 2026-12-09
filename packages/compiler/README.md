@@ -19,3 +19,15 @@ Use `compile(source, { target: "server" })` to emit server runtime imports; the 
 ## Compiler dependency compatibility
 
 The compiler uses the TypeScript 5.8 JavaScript AST and transformer API. Keep both the root build dependency and compiler package dependency on the verified 5.8 line. TypeScript 7 does not expose the required API in the tested package, so upgrading requires an explicit compiler migration with integration tests, not a routine version bump.
+
+
+## Opt-in TypeScript JSX types
+
+For semantic type checking only, configure TypeScript with `"jsx": "react-jsx", "jsxImportSource": "@rivunex/compiler", "noEmit": true`. The name of the TypeScript JSX mode does not require React. For server and hydration projects use jsxImportSource @rivunex/compiler/jsx-server or @rivunex/compiler/jsx-hydration, or a per-file @jsxImportSource pragma. Run tsc --noEmit; use the Rivunex compiler or Vite plugin for actual emission. Do not emit JavaScript with tsc in this mode: these entry points export types only, not jsx/jsxs functions.
+
+```tsx
+const Button = (props:{label:string}) =>
+  <button type="button" onClick={event=>console.log(event.clientX)}>{props.label}</button>;
+```
+
+TypeScript checks component props, curated HTML/SVG attributes, common event handlers and data/ARIA attributes. No global JSX namespace is installed. Children are intentionally permissive. The compiler still rejects spreads, style/ref/key and unsupported expressions. Not all attributes or event types are covered. The compiler and Vite transpile independently of semantic checking.
