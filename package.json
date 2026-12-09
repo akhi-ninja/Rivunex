@@ -12,7 +12,9 @@
     "dev:example": "vite --config examples/vite-counter/vite.config.mjs",
     "build:example": "vite build --config examples/vite-counter/vite.config.mjs",
     "build:static-example": "node examples/static-site/build.mjs",
-    "rivunex": "node packages/cli/dist/bin.js"
+    "rivunex": "node packages/cli/dist/bin.js",
+    "dev:hot-example": "vite --config examples/vite-hot/vite.config.mjs",
+    "build:hot-example": "vite build --config examples/vite-hot/vite.config.mjs"
   },
   "devDependencies": {
     "typescript": "~5.8.3",

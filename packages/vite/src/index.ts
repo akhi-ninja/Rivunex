@@ -6,6 +6,8 @@ export type RivunexTarget = NonNullable<CompileOptions["target"]>;
 export interface RivunexOptions {
   /** Browser modules default to direct DOM rendering. */
   clientTarget?: "dom" | "hydration";
+  /** Opt into native Vite HMR propagation for explicit hot boundaries. */
+  hmr?: "reload" | "explicit";
   /** Override per-module target, e.g. separate hydration entry graphs. */
   targetFor?: (id:string, ssr:boolean)=>RivunexTarget | undefined;
   include?: (id:string)=>boolean;
@@ -39,6 +41,7 @@ export function rivunex(options:RivunexOptions={}):Plugin {
     },
     handleHotUpdate(context){
       if(!matches(context.file,options))return;
+      if(options.hmr==="explicit")return;
       // Conservative reload: component ownership/state migration is not implemented.
       context.server.ws.send({type:"full-reload",path:"*"});
       return [];
