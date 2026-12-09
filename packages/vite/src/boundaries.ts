@@ -5,7 +5,7 @@ export interface BoundaryOptions {
   /** Additional resolved module IDs or bare specifiers to deny in SSR graphs. */
   clientOnly?:(id:string)=>boolean;
 }
-const serverPackages=/^@rivunex\/(?:server(?:\/(?!client$|contracts$).*)?|runtime-server(?:\/.*)?|ssg(?:\/.*)?|router\/server|ai\/server)$/;
+const serverPackages=/^@rivunex\/(?:server(?:\/(?!client$|contracts$).*)?|runtime-server(?:\/.*)?|ssg(?:\/.*)?|router\/server|ai\/server|agents(?:\/.*)?)$/;
 const builtins=new Set("assert async_hooks buffer child_process cluster console constants crypto dgram diagnostics_channel dns domain events fs http http2 https inspector module net os path perf_hooks process punycode querystring readline repl stream string_decoder sys timers tls trace_events tty url util v8 vm wasi worker_threads zlib test sqlite".split(" "));
 function normalize(id:string){return id.replace(/\\/g,"/").split(/[?#]/,1)[0];}
 function packagePath(id:string):string{
@@ -22,7 +22,7 @@ export function boundaryViolation(id:string,ssr:boolean,options:BoundaryOptions=
     if(path.startsWith("node:")||builtins.has(path.split("/")[0]))return "Node-only module";
     if(serverPackages.test(pkg)||/(?:^|\/)[^/]+\.server\.[cm]?[jt]sx?$/.test(path)||/(?:^|\/)server-only(?:\/|$)/.test(path)||options.serverOnly?.(path))return "Server-only module";
     // Workspace symlinks resolve to packages rather than node_modules.
-    if(/\/packages\/(?:runtime-server|ssg)\/(?:src|dist)\//.test(path)||/\/packages\/server\/(?:src|dist)\/(?!client\.|contracts\.)/.test(path)||/\/packages\/(?:router|ai)\/(?:src|dist)\/server\./.test(path))return "Server-only workspace module";
+    if(/\/packages\/(?:runtime-server|ssg|agents)\/(?:src|dist)\//.test(path)||/\/packages\/server\/(?:src|dist)\/(?!client\.|contracts\.)/.test(path)||/\/packages\/(?:router|ai)\/(?:src|dist)\/server\./.test(path))return "Server-only workspace module";
   }else if(/(?:^|\/)[^/]+\.client\.[cm]?[jt]sx?$/.test(path)||/(?:^|\/)client-only(?:\/|$)/.test(path)||options.clientOnly?.(path))return "Client-only module";
 }
 export function runtimeBoundaries(options:BoundaryOptions={}):Plugin{
