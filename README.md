@@ -22,6 +22,10 @@ These are roadmap goals, not claims of existing functionality.
 
 Run `npm install`, `npm run build`, and `npm run dev:example` to start the experimental Vite counter. See [Vite integration](packages/vite/README.md). Packages remain private development workspaces.
 
+## Experimental project CLI
+
+After building the workspace, run `npm run rivunex -- create my-app --template basic`. See [CLI documentation](packages/cli/README.md) for basic, SSR, SSG and full-stack starters and local package setup. Packages are not yet publicly published.
+
 ## Community
 
 Contributions of code, tests, documentation, accessibility feedback and architecture proposals are welcome. Read the [contributor guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), [governance](GOVERNANCE.md) and [security policy](SECURITY.md).
