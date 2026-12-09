@@ -29,5 +29,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Opt-in target-specific JSX type namespaces, curated HTML/SVG attributes, event and component prop checking, and semantic TypeScript regression fixtures.
 - Experimental project CLI with four TypeScript starters, non-overwriting scaffolding, local script dispatch and environment/dependency diagnostics.
 - Opt-in explicit root HMR with keyed signal value preservation, owned remount cleanup, Vite dependency acceptance and reload fallback.
+- Optional provider-neutral AI SDK with text generation, custom streaming, structured JSON validation, cooperative cancellation, token usage metadata, reactive request state and a server-only buffered Chat Completions adapter.
 
 No public package release has been made.
