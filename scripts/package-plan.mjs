@@ -1,5 +1,5 @@
 import {readFile,readdir,stat,mkdtemp,copyFile,cp,writeFile,mkdir,rm} from "node:fs/promises";
-import {join,resolve,dirname,relative,isAbsolute} from "node:path";
+import {join,resolve,relative,isAbsolute,sep} from "node:path";
 import {fileURLToPath} from "node:url";
 import {tmpdir} from "node:os";
 import {spawnSync} from "node:child_process";
@@ -13,7 +13,10 @@ if(args.length&&(!pack||args.length!==2))throw Error("Usage: package-plan.mjs [-
 const packages=new Map();
 for(const entry of (await readdir(join(root,"packages"),{withFileTypes:true})).filter(e=>e.isDirectory()).sort((a,b)=>a.name.localeCompare(b.name))){
  const dir=join(root,"packages",entry.name),manifest=await read(join(dir,"package.json"));
- if(manifest.name!=="@rivunex/"+entry.name||manifest.private!==true||manifest.license!=="MIT"||manifest.type!=="module"||packages.has(manifest.name))throw Error("Invalid development package: "+entry.name);
+ if(manifest.name!=="@rivunex/"+entry.name||packages.has(manifest.name))throw Error("Invalid or duplicate package name: "+entry.name);
+ if(manifest.private!==true)throw Error("Development package must remain private: "+entry.name);
+ if(manifest.license!=="MIT")throw Error("Expected MIT license metadata: "+entry.name);
+ if(manifest.type!=="module")throw Error("Expected ESM package: "+entry.name);
  packages.set(manifest.name,{dir,manifest});
 }
 const done=new Set(),visiting=new Set(),order=[];
@@ -48,7 +51,8 @@ for(const name of order){
 }
 if(pack){
  const destination=resolve(args[1]);
- if(destination===root||!relative(root,destination).startsWith(".."))throw Error("Use a new output directory outside repository");
+ const rel=relative(root,destination);
+ if(!isAbsolute(rel)&&rel!==".."&&!rel.startsWith(".."+sep))throw Error("Use a new output directory outside repository");
  await mkdir(destination);
  const temp=await mkdtemp(join(tmpdir(),"rivunex-pack-"));
  try{
