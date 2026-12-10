@@ -1,0 +1,25 @@
+# Release security gate
+
+All public npm publishing remains disabled until explicitly approved. For each release candidate record the exact commit, reviewer, date and links to evidence. A checked item must have evidence; this checklist is not evidence of compliance.
+
+- [ ] Commit a reviewed npm lockfile from a real dependency resolution; switch CI and audit to npm ci and verify clean installs.
+- [ ] Verify every GitHub Actions reference against the upstream repository and pin immutable commit SHAs; retain readable version comments.
+- [ ] Require non-author human approval, up-to-date foundation checks, dependency audit, dependency review and applicable code scanning merge protection on main.
+- [ ] Enable and verify dependency graph, private vulnerability reporting, secret scanning/push protection and alerts where available.
+- [ ] Review npm audit, dependency licenses and CodeQL findings; resolve blocking findings under SECURITY.md.
+- [ ] Generate an SBOM from the actual locked release dependencies; inventory optional native dependencies separately.
+- [ ] Review threat model and attack surfaces changed since last release; attach regression and manual test evidence.
+- [ ] Verify package names, ownership, versions, dependency closure, exports, license/readme, types and tarball contents with npm pack --dry-run; exclude credentials and private files.
+- [ ] Test packed packages in clean consumer projects outside the monorepo.
+- [ ] Review release workflow permissions and protected environment; configure npm trusted publishing and provenance for each approved package.
+- [ ] Verify release artifact digests and provenance after publishing; document rollback/deprecation and vulnerability response.
+- [ ] Review OpenSSF Scorecard and Best Practices evidence; do not claim a badge or certification before confirmation.
+- [ ] Document known limitations and explicitly exclude unverified native/AI capabilities from production claims.
+
+## Findings and exceptions
+
+Maintain a review record containing finding identifier, source, affected component/version, severity, applicability, evidence, owner, remediation target and approval. High/critical exploitable dependency or SAST findings block merge/release. Unknown applicability is not evidence of non-exploitability. Incompatible licenses block release until resolved or reviewed with documented legal basis. Non-exploitable findings may be documented in VEX with justification and evidence, but existing automated audit gates do not consume VEX; never suppress a finding simply to pass CI. Lower severity findings require triage and tracked remediation. No blanket exceptions.
+
+## Current blockers
+
+No committed lockfile, no verified immutable action pins, dependency review repository configuration failing, no confirmed enforced human approval, no public npm release/provenance, and no verified native SDK builds. Do not publish on the basis of this checklist alone.
