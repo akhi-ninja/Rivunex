@@ -16,7 +16,8 @@
     "dev:hot-example": "vite --config examples/vite-hot/vite.config.mjs",
     "build:hot-example": "vite build --config examples/vite-hot/vite.config.mjs",
     "build:ios-example": "vite build --config examples/native-ios/vite.config.mjs",
-    "build:android-example": "vite build --config examples/native-android/vite.config.mjs"
+    "build:android-example": "vite build --config examples/native-android/vite.config.mjs",
+    "benchmark": "npm run build && npm run build:example && node benchmarks/run.mjs"
   },
   "devDependencies": {
     "typescript": "~5.8.3",
