@@ -31,3 +31,19 @@ const Button = (props:{label:string}) =>
 ```
 
 TypeScript checks component props, curated HTML/SVG attributes, common event handlers and data/ARIA attributes. No global JSX namespace is installed. Children are intentionally permissive. The compiler still rejects spreads, style/ref/key and unsupported expressions. Not all attributes or event types are covered. The compiler and Vite transpile independently of semantic checking.
+
+
+## Machine-readable application analysis
+
+Import analyzeModule and analyzeApplication from @rivunex/compiler/analysis. They produce versioned JSON-compatible inventories for IDEs, static analysis and AI coding assistants without making model calls or executing source.
+
+```ts
+import {analyzeApplication} from "@rivunex/compiler/analysis";
+const manifest=analyzeApplication([
+  {fileName:"src/App.tsx",source:'export const App=()=> <main>Hello</main>'}
+]);
+```
+
+The manifest includes source offsets and one-based line/column coordinates, JSX nesting, attribute/event names, PascalCase function/arrow component candidates, syntactic component references, recognized named/namespace reactive API calls, branch counts, compiler diagnostics and local literal import/export/dynamic-import edges. Type-only imports are excluded from runtime edges. Unresolved entries include external packages and missing local modules; they are not necessarily errors. Input order is normalized; paths must be portable project-relative names. The explicit source list is limited to 1000 modules and five million UTF-16 code units. No source contents or literal attribute values are deliberately included, but names, paths, import specifiers and diagnostic messages can reveal private information; review before sending to external AI services.
+
+This is a syntactic inventory, not semantic type analysis, scope-aware symbol binding, a reactive dependency graph, complete call graph, complexity score, security audit or automatic code generation. Shadowed imports and nested functions may cause misleading reactive/component associations. Local resolution is a small extension/index heuristic, not TypeScript/Vite resolution; aliases, package exports and computed dynamic imports are not resolved. Existing compile() metadata and output remain unchanged. No runtime dependencies or automatic AI integration are added.
