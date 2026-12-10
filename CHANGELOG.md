@@ -34,5 +34,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Experimental server-side MCP client foundation with explicit protocol initialization, bounded tool discovery, JSON-RPC response validation, tool invocation and authorized agent tool mapping over a caller-supplied transport.
 - Versioned compiler analysis subpath with syntactic component/JSX inventories, reactive API references, source locations, diagnostics and explicit application module manifests for developer and AI tooling.
 - Optional universal UI contracts with light/dark design tokens, direct DOM and SSR adapters, accessible basic controls, layout primitives and explicit stylesheet.
+- Optional accessibility audit utilities for rendered DOM, limited TSX source checks, machine-readable findings, WCAG-related remediation, opaque RGB contrast calculation and configurable CI assertions.
 
 No public package release has been made.
