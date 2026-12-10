@@ -22,5 +22,6 @@ jobs:
       - run: npm run build:example
       - run: npm run build:static-example -- "$RUNNER_TEMP/rivunex-static-site"
       - run: npm run build:ios-example
+      - run: npm run build:android-example
       - name: Test coverage report
         run: node --experimental-strip-types --experimental-test-coverage --test packages/*/test/*.test.ts

@@ -37,5 +37,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Optional accessibility audit utilities for rendered DOM, limited TSX source checks, machine-readable findings, WCAG-related remediation, opaque RGB contrast calculation and configurable CI assertions.
 - Experimental native renderer host contract with direct reactive property binding, component ownership, view/event cleanup and universal UI adapter tested against an in-memory host.
 - Experimental iOS UIKit/JavaScriptCore host Swift package, versioned native view bridge, press/change events, explicit resource cleanup, simulator test fixtures and bundled reactive counter example.
+- Experimental Android Kotlin/Rhino native host, versioned view bridge, native controls and event cleanup, Gradle library configuration, instrumentation fixtures and reactive counter bundle.
 
 No public package release has been made.
