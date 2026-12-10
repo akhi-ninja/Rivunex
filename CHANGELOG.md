@@ -39,5 +39,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Experimental iOS UIKit/JavaScriptCore host Swift package, versioned native view bridge, press/change events, explicit resource cleanup, simulator test fixtures and bundled reactive counter example.
 - Experimental Android Kotlin/Rhino native host, versioned view bridge, native controls and event cleanup, Gradle library configuration, instrumentation fixtures and reactive counter bundle.
 - Experimental native screen stack and owned active-screen rendering, explicit deep-link mapping, capability detection and policy-gated device permission/clipboard/haptic contracts over caller-supplied hosts.
+- Experimental offline mutation queue with async storage contracts, memory and IndexedDB adapters, persisted FIFO delivery/attempts, explicit conflict recovery, cooperative cancellation and reactive synchronization status.
 
 No public package release has been made.
