@@ -1,0 +1,18 @@
+.rv-theme{--rv-surface:#fff;--rv-text:#172033;--rv-primary:#174eb6;--rv-on-primary:#fff;--rv-danger:#b42318;--rv-on-danger:#fff;--rv-border:#667085;--rv-focus:#174eb6;color:var(--rv-text);background:var(--rv-surface);color-scheme:light;font:inherit}
+.rv-theme[data-rv-theme="dark"]{--rv-surface:#172033;--rv-text:#f4f6fa;--rv-primary:#91b8ff;--rv-on-primary:#101828;--rv-danger:#fda29b;--rv-on-danger:#301010;--rv-border:#aab4c6;--rv-focus:#91b8ff;color-scheme:dark}
+.rv-container{box-sizing:border-box;width:100%;margin-inline:auto;padding-inline:1rem}
+.rv-container--narrow{max-width:48rem}.rv-container--wide{max-width:80rem}
+.rv-stack{display:flex;flex-direction:column;min-width:0}.rv-stack--horizontal{flex-direction:row;align-items:center}.rv-stack--wrap{flex-wrap:wrap}
+.rv-gap--none{gap:0}.rv-gap--xs{gap:.25rem}.rv-gap--sm{gap:.5rem}.rv-gap--md{gap:1rem}.rv-gap--lg{gap:1.5rem}.rv-gap--xl{gap:2rem}
+.rv-card{box-sizing:border-box;border:1px solid var(--rv-border,#667085);border-radius:.75rem;padding:1rem;background:var(--rv-surface,#fff);color:var(--rv-text,#172033)}
+.rv-text{margin:0;overflow-wrap:anywhere}.rv-text--caption{font-size:.875rem}.rv-text--heading{line-height:1.25;font-weight:700}
+.rv-button,.rv-input{box-sizing:border-box;font:inherit;min-height:44px;border-radius:.375rem;border:1px solid var(--rv-border,#667085);padding:.625rem .875rem}
+.rv-button{cursor:pointer;background:var(--rv-primary,#174eb6);color:var(--rv-on-primary,#fff);border-color:transparent}
+.rv-button--neutral{background:var(--rv-surface,#fff);color:var(--rv-text,#172033);border-color:var(--rv-border,#667085)}
+.rv-button--danger{background:var(--rv-danger,#b42318);color:var(--rv-on-danger,#fff)}
+.rv-button:disabled,.rv-input:disabled{opacity:.65;cursor:not-allowed}
+.rv-button:focus-visible,.rv-input:focus-visible{outline:3px solid var(--rv-focus,#174eb6);outline-offset:3px}
+.rv-field{display:flex;flex-direction:column;gap:.375rem;min-width:0}.rv-label{font-weight:600}
+.rv-input{width:100%;background:var(--rv-surface,#fff);color:var(--rv-text,#172033)}
+.rv-input[aria-invalid="true"]{border-color:var(--rv-danger,#b42318)}.rv-error{margin:0;color:var(--rv-danger,#b42318);font-size:.875rem}
+@media(max-width:40rem){.rv-stack--horizontal.rv-stack--wrap{align-items:stretch}.rv-stack--horizontal.rv-stack--wrap>*{flex-basis:100%}}
