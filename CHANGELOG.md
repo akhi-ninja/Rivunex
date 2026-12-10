@@ -44,5 +44,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Preliminary cross-platform threat model, release security evidence checklist, clarified SCA/SAST remediation policies and informational static release-readiness inventory with opt-in strict mode.
 - Private npm developer-preview packaging preparation with dependency-ordered release plan, staged alpha manifests, export/bin checks, tarball inventory and integrity reports; no publishing enabled.
 - Framework-powered static documentation portal with responsive homepage, 14 guides/reference pages, generated package inventory, preview indexing controls and CI link/SEO/accessibility smoke checks.
+- Release hardening: reject ambiguous normalized navigation and unsafe static/wildcard route definitions, sanitize invalid HTTP handler responses, and add isolated private-tarball consumer installation/runtime/type smoke checks.
 
 No public package release has been made.
