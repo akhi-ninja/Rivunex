@@ -31,3 +31,7 @@ After building the workspace, run `npm run rivunex -- create my-app --template b
 Contributions of code, tests, documentation, accessibility feedback and architecture proposals are welcome. Read the [contributor guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), [governance](GOVERNANCE.md) and [security policy](SECURITY.md).
 
 Licensed under the [MIT License](LICENSE).
+
+## Developer-preview packaging
+
+See [npm release preparation](docs/npm-release-plan.md) for the proposed 0.1.0-alpha.1 candidate, private tarball inspection and public release prerequisites. No npm packages are published by the preparation commands.

@@ -20,6 +20,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npm run release:pack -- --pack "$RUNNER_TEMP/rivunex-candidate"
       - run: npm run build:example
       - run: npm run build:static-example -- "$RUNNER_TEMP/rivunex-static-site"
       - run: npm run build:ios-example
