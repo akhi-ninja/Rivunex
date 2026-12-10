@@ -1,0 +1,49 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {signal,onDispose} from "@rivunex/core";
+import {mountNative,nativeElement,nativeFragment,nativeChild,type NativeHost,type NativeValue,type NativeEvent,type ViewKind} from "@rivunex/native";
+import {createNativeUI} from "@rivunex/native/ui";
+type Handle={kind:ViewKind;props:Map<string,NativeValue>;children:Handle[];listeners:Map<string,(event:NativeEvent)=>void>;destroyed:boolean};
+function fixture(){
+ const log:string[]=[];
+ const node=(kind:ViewKind):Handle=>({kind,props:new Map(),children:[],listeners:new Map(),destroyed:false});
+ const root=node("view");
+ const host:NativeHost<Handle>={protocolVersion:1,platform:"test",create(kind){log.push("create:"+kind);return node(kind);},set(h,k,v){assert.equal(h.destroyed,false);h.props.set(k,v);},insert(p,c,b){p.children.splice(b?p.children.indexOf(b):p.children.length,0,c);},remove(p,c){const i=p.children.indexOf(c);assert.ok(i>=0);p.children.splice(i,1);},destroy(h){assert.equal(h.children.length,0);assert.equal(h.listeners.size,0);h.destroyed=true;log.push("destroy:"+h.kind);},listen(h,e,fn){h.listeners.set(e,fn);return()=>{h.listeners.delete(e);};}};
+ return {host,root,log};
+}
+test("native host receives direct reactive property updates and releases owned views",()=>{
+ const {host,root,log}=fixture(),value=signal("one");
+ const dispose=mountNative(host,root,()=>nativeElement<Handle>("view",{},[nativeElement<Handle>("text",{bindings:{text:value}})]),{});
+ const view=root.children[0],text=view.children[0];assert.equal(text.props.get("text"),"one");value.set("two");assert.equal(text.props.get("text"),"two");
+ dispose();dispose();value.set("three");assert.equal(root.children.length,0);assert.equal(text.props.get("text"),"two");assert.deepEqual(log.filter(e=>e.startsWith("destroy")),["destroy:text","destroy:view"]);
+});
+test("universal button and input handle native events and disabled state",()=>{
+ const {host,root}=fixture(),ui=createNativeUI<Handle>(),disabled=signal(false),value=signal("");let clicks=0;
+ const stop=mountNative(host,root,()=>ui.Stack({children:[ui.Button({label:"Go",disabled,onPress:()=>clicks++}),ui.Input({id:"email",label:"Email",value,onChange:v=>value.set(v)})]}),{});
+ const [button,input]=root.children[0].children;const press=button.listeners.get("press")!;
+ press({type:"press"});assert.equal(clicks,1);disabled.set(true);press({type:"press"});assert.equal(clicks,1);
+ input.listeners.get("change")!({type:"change",value:"hello"});assert.equal(value(),"hello");assert.equal(input.props.get("value"),"hello");assert.equal(input.props.get("accessibilityLabel"),"Email");
+ stop();disabled.set(false);press({type:"press"});assert.equal(clicks,1);
+});
+test("native component ownership and fragments preserve hierarchy",()=>{
+ const {host,root}=fixture();let cleaned=0;
+ const stop=mountNative(host,root,()=>nativeFragment<Handle>([nativeChild(()=>{onDispose(()=>cleaned++);return nativeElement<Handle>("text",{props:{text:"a"}});},{}),nativeElement<Handle>("text",{props:{text:"b"}})]),{});
+ assert.deepEqual(root.children.map(c=>c.props.get("text")),["a","b"]);stop();assert.equal(cleaned,1);
+});
+test("invalid native property and failed mount release prior resources",()=>{
+ const {host,root,log}=fixture();
+ assert.throws(()=>mountNative(host,root,()=>nativeElement<Handle>("view",{},[nativeElement<Handle>("text",{props:{text:"ok"}}),nativeElement<Handle>("text",{props:{unknown:"bad"}})]),{}),/Unsupported native property/);
+ assert.equal(root.children.length,0);assert.equal(log.filter(e=>e.startsWith("create")).length,log.filter(e=>e.startsWith("destroy")).length);
+});
+test("native protocol compatibility and unsupported controls fail explicitly",()=>{
+ const {host,root}=fixture();
+ assert.throws(()=>mountNative({...host,protocolVersion:2 as 1},root,()=>nativeElement<Handle>("view"),{}),/protocol/);
+ assert.throws(()=>createNativeUI<Handle>().Button({label:"Submit",type:"submit"}),/explicit submit/);
+ assert.throws(()=>nativeElement<Handle>("text",{},[nativeElement<Handle>("view")]),/containers/);
+});
+test("theme, layout and accessibility properties are expressed without DOM",()=>{
+ const {host,root}=fixture(),ui=createNativeUI<Handle>(),mode=signal<"light"|"dark">("light");
+ const stop=mountNative(host,root,()=>ui.Theme({mode,children:[ui.Stack({direction:"horizontal",gap:"lg",wrap:true,children:[ui.Text({value:"Title",variant:"heading",level:1})]})]}),{});
+ const theme=root.children[0],stack=theme.children[0];assert.equal(stack.props.get("gap"),24);assert.equal(stack.props.get("wrap"),true);assert.equal(stack.children[0].props.get("headingLevel"),1);
+ mode.set("dark");assert.equal(theme.props.get("theme"),"dark");stop();
+});

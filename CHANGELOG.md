@@ -35,5 +35,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Versioned compiler analysis subpath with syntactic component/JSX inventories, reactive API references, source locations, diagnostics and explicit application module manifests for developer and AI tooling.
 - Optional universal UI contracts with light/dark design tokens, direct DOM and SSR adapters, accessible basic controls, layout primitives and explicit stylesheet.
 - Optional accessibility audit utilities for rendered DOM, limited TSX source checks, machine-readable findings, WCAG-related remediation, opaque RGB contrast calculation and configurable CI assertions.
+- Experimental native renderer host contract with direct reactive property binding, component ownership, view/event cleanup and universal UI adapter tested against an in-memory host.
 
 No public package release has been made.
