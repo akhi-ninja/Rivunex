@@ -62,7 +62,7 @@ export function createServer(options:ServerOptions){
       const dispatch=async(index:number):Promise<Response>=>{
         if(index<=last)throw new Error("next() called more than once");last=index;
         const result=await (index===middleware.length?terminal():middleware[index](context,()=>dispatch(index+1)));
-        if(!(result instanceof Response))throw new TypeError("Handler must return a Response");
+        if(!(result instanceof Response)||result.status<200||result.status>599||result.bodyUsed||result.body?.locked)throw new TypeError("Handler must return a usable HTTP Response");
         return result;
       };
       response=await dispatch(0);

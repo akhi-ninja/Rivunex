@@ -30,14 +30,14 @@ const base="https://rivunex.invalid";
 function localURL(input:string):URL {
   if(typeof input!=="string"||!input.startsWith("/")||input.startsWith("//")||/[\\\u0000-\u001f\u007f]/.test(input))throw new TypeError("Expected a local absolute path");
   const url=new URL(input,base);
-  if(url.origin!==base)throw new TypeError("External navigation is not allowed");
+  if(url.origin!==base||url.pathname.startsWith("//"))throw new TypeError("External or ambiguous local navigation is not allowed");
   return url;
 }
 function pathOf(url:URL):string {return url.pathname+url.search+url.hash;}
 type Segment={kind:"static"|"param"|"wild";value:string};
 interface Entry {segments:Segment[];chain:RouteRecord[];order:number;}
 function segments(path:string):Segment[]{
-  if(!path.startsWith("/")||/[?#\\]/.test(path))throw new TypeError("Invalid route path: "+path);
+  if(!path.startsWith("/")||path.startsWith("//")||/[?#\\]/.test(path))throw new TypeError("Invalid route path: "+path);
   return path.split("/").filter(Boolean).map(part=>{
     if(part.startsWith(":")||part.startsWith("*")){
       const value=part.slice(1);
@@ -45,7 +45,9 @@ function segments(path:string):Segment[]{
       return {kind:part[0]===":"?"param":"wild",value};
     }
     if(part.includes("*")||part.includes(":")||part==="."||part==="..")throw new TypeError("Invalid static segment");
-    return {kind:"static",value:decodeURIComponent(part)};
+    const decoded=decodeURIComponent(part);
+    if(decoded==="."||decoded===".."||/[\/\\\u0000-\u001f\u007f]/.test(decoded))throw new TypeError("Invalid static segment");
+    return {kind:"static",value:decoded};
   });
 }
 function rank(a:Entry,b:Entry):number {
@@ -99,11 +101,11 @@ export function createMatcher(routes:readonly RouteRecord[]){
         if(p.kind==="static")return [encodeURIComponent(p.value)];
         if(!Object.hasOwn(params,p.value))throw new Error("Missing route parameter: "+p.value);
         const value=params[p.value];
-        if((p.kind==="param"&&!value)||value==="."||value===".."||p.kind==="wild"&&value.split("/").some(v=>v==="."||v===".."))throw new TypeError("Invalid route parameter");
-        return p.kind==="wild"?value.split("/").map(encodeURIComponent):[encodeURIComponent(value)];
+        if(typeof value!=="string"||/[\\\u0000-\u001f\u007f]/.test(value)||(p.kind==="param"&&!value)||value==="."||value===".."||p.kind==="wild"&&value!==""&&value.split("/").some(v=>!v||v==="."||v===".."))throw new TypeError("Invalid route parameter");
+        return p.kind==="wild"?(value===""?[]:value.split("/").map(encodeURIComponent)):[encodeURIComponent(value)];
       });
       const search=query?.toString();
-      return "/"+parts.join("/")+(search?"?"+search:"");
+      return pathOf(localURL("/"+parts.join("/")+(search?"?"+search:"")));
     }
   };
 }

@@ -1,0 +1,56 @@
+import {readFile,writeFile,mkdtemp,rm,realpath} from "node:fs/promises";
+import {resolve,join,relative,sep,isAbsolute} from "node:path";
+import {tmpdir} from "node:os";
+import {spawnSync} from "node:child_process";
+import {createHash} from "node:crypto";
+import {fileURLToPath} from "node:url";
+const root=await realpath(fileURLToPath(new URL("../",import.meta.url)));
+if(process.argv.length!==3)throw Error("Usage: test-packed-consumer.mjs CANDIDATE_DIR");
+const candidate=await realpath(resolve(process.argv[2]));
+const rel=relative(root,candidate);
+if(!isAbsolute(rel)&&rel!==".."&&!rel.startsWith(".."+sep))throw Error("Candidate must be outside repository");
+const report=JSON.parse(await readFile(join(candidate,"release-plan.json"),"utf8"));
+if(report.version!==1||report.publicationAuthorized!==false||report.mode!=="private-pack-validation"||!Array.isArray(report.packages))throw Error("Expected private candidate report");
+const deps={};
+for(const item of report.packages){
+ if(!/^@rivunex\/[a-z][a-z0-9-]*$/.test(item.name)||!/^rivunex-[a-z0-9-]+-0\.1\.0-alpha\.1\.tgz$/.test(item.filename)||Object.hasOwn(deps,item.name))throw Error("Invalid candidate entry");
+ const file=join(candidate,item.filename);
+ if(createHash("sha256").update(await readFile(file)).digest("hex")!==item.sha256)throw Error("Candidate integrity mismatch: "+item.name);
+ deps[item.name]="file:"+file;
+}
+if(Object.keys(deps).length!==25)throw Error("Expected all 25 candidate packages");
+const dir=await mkdtemp(join(tmpdir(),"rivunex-consumer-"));
+function run(command,args){
+ const r=spawnSync(command,args,{cwd:dir,encoding:"utf8",shell:false,timeout:240000,maxBuffer:8*1024*1024});
+ if(r.status!==0)throw Error(command+" failed: "+(r.stderr||r.stdout||String(r.error??r.signal)));
+ console.log(r.stdout);
+}
+try{
+ const workspace=JSON.parse(await readFile(join(root,"package.json"),"utf8"));
+ await writeFile(join(dir,"package.json"),JSON.stringify({name:"rivunex-consumer-smoke",version:"0.0.0",private:true,type:"module",dependencies:{...deps,...workspace.devDependencies}},null,2));
+ run("npm",["install","--ignore-scripts","--no-audit","--no-fund"]);
+ await writeFile(join(dir,"smoke.mjs"),`import assert from "node:assert/strict";
+import {signal,computed} from "@rivunex/core";
+import {createStore} from "@rivunex/store";
+import {createMatcher} from "@rivunex/router";
+import {compile} from "@rivunex/compiler";
+import {renderToString,text} from "@rivunex/runtime-server";
+import {createServer,json} from "@rivunex/server";
+import {createOfflineQueue,memoryStorage} from "@rivunex/offline";
+import {templates} from "@rivunex/cli";
+const n=signal(2),d=computed(()=>n()*2);assert.equal(d(),4);n.set(3);assert.equal(d(),6);d.dispose();
+const store=createStore(()=>({n:0}));store.setState({n:1});assert.equal(store.getState().n,1);store.destroy();
+assert.equal(createMatcher([{name:"home",path:"/"}]).match("/").name,"home");
+assert.ok(compile("const App=()=> <main>Hello</main>").code);
+assert.equal(renderToString(()=>text("<hello>"),{}),"&lt;hello&gt;");
+const app=createServer({routes:[{method:"GET",path:"/",handler:()=>json({ok:true})}]});
+assert.deepEqual(await (await app.fetch(new Request("https://example.test/"))).json(),{ok:true});
+const q=await createOfflineQueue({storage:memoryStorage(),key:"test",send:async()=>({status:"applied"})});
+await q.enqueue({id:"one",operation:"add",payload:1});await q.sync();assert.equal(q.items().length,0);q.dispose();
+assert.ok(templates.includes("basic"));
+console.log("Packed consumer runtime smoke checks passed");`);
+ run(process.execPath,["smoke.mjs"]);
+ await writeFile(join(dir,"types.ts"),'import {signal} from "@rivunex/core";\nimport {createStore} from "@rivunex/store";\nconst n=signal(1);n.set(2);\nconst store=createStore(()=>({n:1}));store.setState({n:2});\n');
+ run(process.execPath,["node_modules/typescript/bin/tsc","--noEmit","--strict","--target","ES2022","--module","NodeNext","--skipLibCheck","types.ts"]);
+ console.log("Clean packed consumer installation and selected API checks passed");
+}finally{await rm(dir,{recursive:true,force:true});}

@@ -22,3 +22,5 @@ Import RouterView and Link from @rivunex/router/dom; provide an explicit name-to
 ## File route manifests
 
 Call fileRoutes with trusted page paths relative to a pages directory, or createFileRouteRecords for matcher-ready records. Example: index.tsx -> /, products/[id].tsx -> /products/:id, docs/[...rest].tsx -> /docs/*rest. Private underscore/dot files are ignored; ambiguous patterns fail. This is a deterministic manifest helper, not automatic filesystem scanning or Vite virtual modules. Explicit layouts and module loading remain separate.
+
+Local navigation rejects paths that normalize to a protocol-relative URL, encoded dot/separator/control characters in static route definitions, and empty interior wildcard segments in generated hrefs. An entirely empty wildcard is supported. Encoded slash in a named dynamic parameter remains supported by the router; the HTTP server intentionally rejects encoded path separators. Do not treat router guards or URL checks as server authorization.

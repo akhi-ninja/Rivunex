@@ -22,7 +22,8 @@
     "release:plan": "node scripts/package-plan.mjs",
     "release:pack": "node scripts/package-plan.mjs",
     "docs:build": "node website/build.mjs",
-    "docs:check": "node website/check.mjs"
+    "docs:check": "node website/check.mjs",
+    "release:consumer": "node scripts/test-packed-consumer.mjs"
   },
   "devDependencies": {
     "typescript": "~5.8.3",
