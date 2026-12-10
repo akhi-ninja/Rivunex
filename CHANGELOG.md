@@ -45,5 +45,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Private npm developer-preview packaging preparation with dependency-ordered release plan, staged alpha manifests, export/bin checks, tarball inventory and integrity reports; no publishing enabled.
 - Framework-powered static documentation portal with responsive homepage, 14 guides/reference pages, generated package inventory, preview indexing controls and CI link/SEO/accessibility smoke checks.
 - Release hardening: reject ambiguous normalized navigation and unsafe static/wildcard route definitions, sanitize invalid HTTP handler responses, and add isolated private-tarball consumer installation/runtime/type smoke checks.
+- Lockfile bootstrap with real CI-generated candidate artifact, workspace/registry/integrity metadata validation and conditional locked installation in CI and security workflows; committing the reviewed lockfile remains required.
 
 No public package release has been made.

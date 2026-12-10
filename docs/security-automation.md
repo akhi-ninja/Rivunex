@@ -29,3 +29,7 @@ Keep Node typings aligned with the Node 22 CI baseline, Angular within the suppo
 ## Readiness inventory
 
 Run npm run security:readiness for a JSON inventory of obvious repository-local blockers (missing lockfile, tag-based Actions references, unlocked installs and accidentally public workspaces). Use -- --strict to fail on detected blockers. This is a conservative static inventory, not a YAML parser, dependency scan, lockfile consistency check or verification of GitHub settings. The current workflow runs it informationally; it does not bypass existing checks. See the threat model and release security gate for manual evidence. Scorecard integration, trusted publishing and immutable pins remain pending until upstream references and repository prerequisites are verified.
+
+## Lockfile bootstrap
+
+CI now emits a validated npm-lockfile-candidate artifact and uses npm ci if a committed lockfile is present. The security workflow also selects locked installation when available. See [bootstrap instructions](lockfile-bootstrap.md). The missing-lockfile fallback is temporary and must be removed once an actual reviewed lockfile is committed. This does not yet satisfy the release gate.

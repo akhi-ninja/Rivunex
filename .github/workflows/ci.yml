@@ -15,7 +15,23 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
-      - run: npm install --ignore-scripts
+      - name: Install dependencies
+        run: |
+          if test -f package-lock.json; then
+            node scripts/verify-lockfile.mjs
+            npm ci --ignore-scripts
+          else
+            npm install --ignore-scripts
+          fi
+      - name: Validate resolved lockfile
+        run: |
+          node scripts/verify-lockfile.mjs
+          sha256sum package-lock.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-lockfile-candidate
+          path: package-lock.json
+          retention-days: 14
       - run: npm run security:readiness
       - run: npm run typecheck
       - run: npm test
