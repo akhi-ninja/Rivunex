@@ -18,7 +18,9 @@
     "build:ios-example": "vite build --config examples/native-ios/vite.config.mjs",
     "build:android-example": "vite build --config examples/native-android/vite.config.mjs",
     "benchmark": "npm run build && npm run build:example && node benchmarks/run.mjs",
-    "security:readiness": "node scripts/check-release-readiness.mjs"
+    "security:readiness": "node scripts/check-release-readiness.mjs",
+    "release:plan": "node scripts/package-plan.mjs",
+    "release:pack": "node scripts/package-plan.mjs"
   },
   "devDependencies": {
     "typescript": "~5.8.3",

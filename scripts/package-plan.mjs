@@ -1,0 +1,84 @@
+import {readFile,readdir,stat,mkdtemp,copyFile,cp,writeFile,mkdir,rm} from "node:fs/promises";
+import {join,resolve,relative,isAbsolute,sep} from "node:path";
+import {fileURLToPath} from "node:url";
+import {tmpdir} from "node:os";
+import {spawnSync} from "node:child_process";
+import {createHash} from "node:crypto";
+const root=fileURLToPath(new URL("../",import.meta.url));
+const read=async p=>JSON.parse(await readFile(p,"utf8"));
+const version="0.1.0-alpha.1";
+const args=process.argv.slice(2);
+const pack=args[0]==="--pack";
+if(args.length&&(!pack||args.length!==2))throw Error("Usage: package-plan.mjs [--pack NEW_OUTPUT_DIR]");
+const packages=new Map();
+for(const entry of (await readdir(join(root,"packages"),{withFileTypes:true})).filter(e=>e.isDirectory()).sort((a,b)=>a.name.localeCompare(b.name))){
+ const dir=join(root,"packages",entry.name),manifest=await read(join(dir,"package.json"));
+ if(manifest.name!=="@rivunex/"+entry.name||packages.has(manifest.name))throw Error("Invalid or duplicate package name: "+entry.name);
+ if(manifest.private!==true)throw Error("Development package must remain private: "+entry.name);
+ if(manifest.license!=="MIT")throw Error("Expected MIT license metadata: "+entry.name);
+ if(manifest.type!=="module")throw Error("Expected ESM package: "+entry.name);
+ packages.set(manifest.name,{dir,manifest});
+}
+const done=new Set(),visiting=new Set(),order=[];
+function visit(name){
+ if(done.has(name))return;
+ if(visiting.has(name))throw Error("Circular release dependency: "+name);
+ const p=packages.get(name);if(!p)throw Error("Missing workspace dependency: "+name);
+ visiting.add(name);
+ for(const section of ["dependencies","optionalDependencies","peerDependencies"])for(const [dep,range] of Object.entries(p.manifest[section]??{})){
+   if(dep.startsWith("@rivunex/")){
+     if(!packages.has(dep)||range!==packages.get(dep).manifest.version)throw Error("Internal version mismatch: "+name+" -> "+dep);
+     visit(dep);
+   }
+ }
+ visiting.delete(name);done.add(name);order.push(name);
+}
+for(const name of packages.keys())visit(name);
+function targets(value){
+ if(typeof value==="string")return [value];
+ if(value&&typeof value==="object")return Object.values(value).flatMap(targets);
+ throw Error("Unsupported package export target");
+}
+const report={version:1,proposedVersion:version,mode:pack?"private-pack-validation":"plan",publicationAuthorized:false,packages:[]};
+for(const name of order){
+ const {manifest:m,dir}=packages.get(name);
+ const paths=[...targets(m.exports),...Object.values(m.bin??{})];
+ for(const path of paths){
+   if(typeof path!=="string"||!path.startsWith("./dist/")||path.includes("\\")||path.split("/").includes("..")||!(await stat(join(dir,path))).isFile())throw Error("Missing or unsafe export: "+name+" "+path);
+ }
+ await stat(join(dir,"README.md"));
+ report.packages.push({name,currentVersion:m.version,proposedVersion:version,internalDependencies:Object.keys({...m.dependencies,...m.optionalDependencies,...m.peerDependencies}).filter(n=>n.startsWith("@rivunex/")),externalPeers:m.peerDependencies??{},exports:paths});
+}
+if(pack){
+ const destination=resolve(args[1]);
+ const rel=relative(root,destination);
+ if(!isAbsolute(rel)&&rel!==".."&&!rel.startsWith(".."+sep))throw Error("Use a new output directory outside repository");
+ await mkdir(destination);
+ const temp=await mkdtemp(join(tmpdir(),"rivunex-pack-"));
+ try{
+   for(const item of report.packages){
+     const {dir,manifest}=packages.get(item.name);
+     const stage=join(temp,item.name.split("/")[1]);await mkdir(stage);
+     const m=structuredClone(manifest);m.version=version;
+     // Staged packages remain private. This command cannot publish.
+     for(const section of ["dependencies","optionalDependencies","peerDependencies"])for(const dep of Object.keys(m[section]??{}))if(packages.has(dep))m[section][dep]=version;
+     m.repository={type:"git",url:"git+https://github.com/akhi-ninja/Rivunex.git",directory:"packages/"+item.name.split("/")[1]};
+     await writeFile(join(stage,"package.json"),JSON.stringify(m,null,2)+"\n");
+     await cp(join(dir,"dist"),join(stage,"dist"),{recursive:true});
+     await copyFile(join(dir,"README.md"),join(stage,"README.md"));
+     await copyFile(join(root,"LICENSE"),join(stage,"LICENSE"));
+     const result=spawnSync("npm",["pack","--ignore-scripts","--json","--pack-destination",destination],{cwd:stage,encoding:"utf8",shell:false});
+     if(result.status!==0)throw Error("npm pack failed for "+item.name+": "+result.stderr);
+     const [packed]=JSON.parse(result.stdout);
+     const entries=packed.files.map(f=>f.path);
+     for(const path of [...item.exports.map(p=>p.slice(2)),"package.json","README.md","LICENSE"])if(!entries.includes(path))throw Error("Missing packed entry: "+item.name+" "+path);
+     if(entries.some(p=>!p.startsWith("dist/")&&!["package.json","README.md","LICENSE"].includes(p)))throw Error("Unexpected packed entry: "+item.name);
+     if(entries.some(p=>/(^|\/)(\.env[^/]*|\.npmrc|[^/]+\.pem|[^/]+\.key)$/i.test(p)))throw Error("Sensitive-looking packed entry: "+item.name);
+     const tarball=await readFile(join(destination,packed.filename));
+     Object.assign(item,{filename:packed.filename,bytes:tarball.length,sha256:createHash("sha256").update(tarball).digest("hex"),integrity:packed.integrity,fileCount:entries.length});
+   }
+   await writeFile(join(destination,"release-plan.json"),JSON.stringify(report,null,2)+"\n",{flag:"wx"});
+ }catch(error){await rm(destination,{recursive:true,force:true});throw error;}
+ finally{await rm(temp,{recursive:true,force:true});}
+}
+console.log(JSON.stringify(report,null,2));
