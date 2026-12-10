@@ -14,7 +14,8 @@
     "build:static-example": "node examples/static-site/build.mjs",
     "rivunex": "node packages/cli/dist/bin.js",
     "dev:hot-example": "vite --config examples/vite-hot/vite.config.mjs",
-    "build:hot-example": "vite build --config examples/vite-hot/vite.config.mjs"
+    "build:hot-example": "vite build --config examples/vite-hot/vite.config.mjs",
+    "build:ios-example": "vite build --config examples/native-ios/vite.config.mjs"
   },
   "devDependencies": {
     "typescript": "~5.8.3",
