@@ -41,5 +41,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Experimental native screen stack and owned active-screen rendering, explicit deep-link mapping, capability detection and policy-gated device permission/clipboard/haptic contracts over caller-supplied hosts.
 - Experimental offline mutation queue with async storage contracts, memory and IndexedDB adapters, persisted FIFO delivery/attempts, explicit conflict recovery, cooperative cancellation and reactive synchronization status.
 - Reproducible performance baseline harness with ten correctness-checked workloads, sample statistics, approximate heap deltas, production example compression sizes, report comparison and informational CI artifacts.
+- Preliminary cross-platform threat model, release security evidence checklist, clarified SCA/SAST remediation policies and informational static release-readiness inventory with opt-in strict mode.
 
 No public package release has been made.

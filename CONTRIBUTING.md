@@ -6,7 +6,7 @@ Thank you for helping build an independent, lightweight universal application fr
 
 1. Search existing issues before opening a new issue. Report bugs with a minimal reproduction; discuss substantial features and breaking changes before implementation.
 2. Fork the repository, clone your fork and create a focused branch from main.
-3. Once the TypeScript foundation is merged, use Node.js 22.13 or newer and npm. Run `npm install`, `npm run typecheck`, `npm test` and `npm run build` from the repository root. Until those scripts exist on main, documentation contributions do not require them.
+3. Use Node.js 22.13 or newer and npm. Run `npm install --ignore-scripts`, `npm run typecheck`, `npm test` and `npm run build` from the repository root. A reviewed lockfile and npm ci migration are required before public release.
 4. Add or update automated tests for every major behavioral change, and regression tests for fixes. Update documentation and public API examples.
 5. Open a pull request describing the problem, solution, test evidence, compatibility and performance implications. Keep unrelated changes separate.
 
@@ -24,7 +24,7 @@ Thank you for helping build an independent, lightweight universal application fr
 
 ## Review and tests
 
-CI runs type checking, unit tests and builds once the foundation workflow is merged. The project policy is to require passing applicable checks and at least one non-author human approval before merging code into main. Maintainers should configure branch protection to enforce this policy; documentation alone does not enforce it.
+CI runs type checking, unit tests, builds, benchmark correctness checks and informational coverage on pushes and pull requests. Security workflows run dependency audit and CodeQL on main and PRs to main; dependency review requires repository configuration. The project policy is to require passing applicable checks and at least one non-author human approval before merging code into main. Maintainers should configure branch protection to enforce this policy; documentation alone does not enforce it.
 
 Contributions must be your own work or appropriately licensed for inclusion. By submitting a contribution you agree to license it under the project's MIT terms. Retain applicable third-party notices. Follow the [code of conduct](CODE_OF_CONDUCT.md) and use the [security policy](SECURITY.md) for private vulnerability reports.
 
