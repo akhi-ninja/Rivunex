@@ -20,7 +20,9 @@
     "benchmark": "npm run build && npm run build:example && node benchmarks/run.mjs",
     "security:readiness": "node scripts/check-release-readiness.mjs",
     "release:plan": "node scripts/package-plan.mjs",
-    "release:pack": "node scripts/package-plan.mjs"
+    "release:pack": "node scripts/package-plan.mjs",
+    "docs:build": "node website/build.mjs",
+    "docs:check": "node website/check.mjs"
   },
   "devDependencies": {
     "typescript": "~5.8.3",

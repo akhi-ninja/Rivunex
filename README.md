@@ -6,7 +6,7 @@
 
 Rivunex is an experimental TypeScript framework targeting fine-grained reactive web, server and native mobile applications, with standalone state management and optional AI tooling. No traditional virtual DOM or dependency on React or Vue is planned.
 
-Development is at the foundation stage; no production release or performance claims yet.
+Development remains experimental; no public npm or production release and no comparative performance claims yet.
 
 ## Vision
 
@@ -16,7 +16,7 @@ Development is at the foundation stage; no production release or performance cla
 - Platform-neutral component contracts for native iOS and Android.
 - Optional AI SDK and AI-aware compiler tooling.
 
-These are roadmap goals, not claims of existing functionality.
+Experimental implementations now exist for these areas; see the guides and package documentation for supported subsets and limitations.
 
 ## Development example
 
@@ -35,3 +35,7 @@ Licensed under the [MIT License](LICENSE).
 ## Developer-preview packaging
 
 See [npm release preparation](docs/npm-release-plan.md) for the proposed 0.1.0-alpha.1 candidate, private tarball inspection and public release prerequisites. No npm packages are published by the preparation commands.
+
+## Documentation portal
+
+Build the framework-powered documentation site with `npm run build` and `npm run docs:build`. See [website instructions](website/README.md). The portal is not deployed publicly yet.

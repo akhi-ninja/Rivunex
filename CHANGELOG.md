@@ -43,5 +43,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Reproducible performance baseline harness with ten correctness-checked workloads, sample statistics, approximate heap deltas, production example compression sizes, report comparison and informational CI artifacts.
 - Preliminary cross-platform threat model, release security evidence checklist, clarified SCA/SAST remediation policies and informational static release-readiness inventory with opt-in strict mode.
 - Private npm developer-preview packaging preparation with dependency-ordered release plan, staged alpha manifests, export/bin checks, tarball inventory and integrity reports; no publishing enabled.
+- Framework-powered static documentation portal with responsive homepage, 14 guides/reference pages, generated package inventory, preview indexing controls and CI link/SEO/accessibility smoke checks.
 
 No public package release has been made.
