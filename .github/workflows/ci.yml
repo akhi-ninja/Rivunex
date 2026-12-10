@@ -23,5 +23,12 @@ jobs:
       - run: npm run build:static-example -- "$RUNNER_TEMP/rivunex-static-site"
       - run: npm run build:ios-example
       - run: npm run build:android-example
+      - run: node --test benchmarks/statistics.test.mjs
+      - run: node benchmarks/run.mjs --samples 3 --warmups 1 --output "$RUNNER_TEMP/rivunex-benchmark.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rivunex-benchmark
+          path: ${{ runner.temp }}/rivunex-benchmark.json
+          retention-days: 14
       - name: Test coverage report
         run: node --experimental-strip-types --experimental-test-coverage --test packages/*/test/*.test.ts

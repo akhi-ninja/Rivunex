@@ -40,5 +40,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Experimental Android Kotlin/Rhino native host, versioned view bridge, native controls and event cleanup, Gradle library configuration, instrumentation fixtures and reactive counter bundle.
 - Experimental native screen stack and owned active-screen rendering, explicit deep-link mapping, capability detection and policy-gated device permission/clipboard/haptic contracts over caller-supplied hosts.
 - Experimental offline mutation queue with async storage contracts, memory and IndexedDB adapters, persisted FIFO delivery/attempts, explicit conflict recovery, cooperative cancellation and reactive synchronization status.
+- Reproducible performance baseline harness with ten correctness-checked workloads, sample statistics, approximate heap deltas, production example compression sizes, report comparison and informational CI artifacts.
 
 No public package release has been made.
