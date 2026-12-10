@@ -23,12 +23,8 @@ jobs:
           node-version: '22'
       - name: Resolve dependencies without lifecycle scripts
         run: |
-          if test -f package-lock.json; then
-            node scripts/verify-lockfile.mjs
-            npm ci --ignore-scripts --no-audit --no-fund
-          else
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          fi
+          node scripts/verify-lockfile.mjs
+          npm ci --ignore-scripts --no-audit --no-fund
           node scripts/verify-lockfile.mjs
       - name: Block high and critical vulnerabilities
         run: npm audit --audit-level=high

@@ -20,7 +20,7 @@ Review findings before merge and release. High/critical actionable findings bloc
 
 ## Remaining work
 
-The repository has no committed npm lockfile yet. Dependency audit and SBOM reflect the resolution performed by each run and are not reproducible release inventories. Commit a reviewed lockfile and switch CI to npm ci before a release. Actions are version-tagged rather than SHA-pinned; pin and review them before release. Coverage thresholds, real-browser tests, threat modeling, provenance, Scorecard and comprehensive license policy remain follow-up tasks.
+The npm lockfile is included in the Phase 43B change. CI and Security require npm ci and validate lockfile metadata; successful locked runs and human dependency review are required before release. Actions are version-tagged rather than SHA-pinned; pin and review them before release. Coverage thresholds, real-browser tests, threat modeling, provenance, Scorecard and comprehensive license policy remain follow-up tasks.
 
 ## Dependency compatibility policy
 
@@ -32,4 +32,4 @@ Run npm run security:readiness for a JSON inventory of obvious repository-local 
 
 ## Lockfile bootstrap
 
-CI now emits a validated npm-lockfile-candidate artifact and uses npm ci if a committed lockfile is present. The security workflow also selects locked installation when available. See [bootstrap instructions](lockfile-bootstrap.md). The missing-lockfile fallback is temporary and must be removed once an actual reviewed lockfile is committed. This does not yet satisfy the release gate.
+The original bootstrap generated a validated candidate artifact. Phase 43B commits the exact candidate and removes the fallback; CI emits an npm-lockfile-verified artifact. See [bootstrap and provenance instructions](lockfile-bootstrap.md). Locked CI results and human review remain required.
