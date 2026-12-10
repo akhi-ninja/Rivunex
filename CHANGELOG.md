@@ -32,5 +32,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Optional provider-neutral AI SDK with text generation, custom streaming, structured JSON validation, cooperative cancellation, token usage metadata, reactive request state and a server-only buffered Chat Completions adapter.
 - Optional server-side agent orchestration with typed tool registration, explicit authorization and default approval, sequential planning, execution limits, bounded JSON observations, cancellation, traces and AI SDK JSON planner.
 - Experimental server-side MCP client foundation with explicit protocol initialization, bounded tool discovery, JSON-RPC response validation, tool invocation and authorized agent tool mapping over a caller-supplied transport.
+- Versioned compiler analysis subpath with syntactic component/JSX inventories, reactive API references, source locations, diagnostics and explicit application module manifests for developer and AI tooling.
 
 No public package release has been made.

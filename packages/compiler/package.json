@@ -41,6 +41,10 @@
     "./jsx-hydration/jsx-dev-runtime": {
       "types": "./dist/jsx-hydration.d.ts",
       "import": "./dist/jsx-hydration.js"
+    },
+    "./analysis": {
+      "types": "./dist/analysis.d.ts",
+      "import": "./dist/analysis.js"
     }
   },
   "files": [
