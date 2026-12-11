@@ -1,0 +1,106 @@
+name: Native SDK integration
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    name: iOS simulator
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm run build && npm run build:ios-example
+      - name: Prepare bundled fixture
+        run: cp examples/native-ios/dist/app.js native/ios/Tests/RivunexIOSTests/Fixtures/app.js
+      - name: Select installed iPhone simulator
+        working-directory: native/ios
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/rivunex-simulators.json"
+          python3 - <<'PY'
+          import json, os
+          with open(os.path.join(os.environ["RUNNER_TEMP"],"rivunex-simulators.json")) as f:
+              devices=json.load(f)["devices"]
+          choices=[d for runtime,items in devices.items() if "iOS" in runtime for d in items if d.get("isAvailable") and d["name"].startswith("iPhone")]
+          if not choices:
+              raise SystemExit("No installed iPhone simulator")
+          device=choices[0]
+          print("Selected",device["name"],device["udid"])
+          with open(os.environ["GITHUB_ENV"],"a") as f:
+              f.write("RIVUNEX_SIMULATOR="+device["udid"]+"\n")
+          PY
+      - name: Build and test Swift package
+        working-directory: native/ios
+        run: |
+          set -o pipefail
+          xcodebuild -scheme RivunexIOS -destination "platform=iOS Simulator,id=$RIVUNEX_SIMULATOR" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/RivunexIOS.xcresult" test CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/rivunex-ios.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-test-evidence
+          path: |
+            ${{ runner.temp }}/rivunex-ios.log
+            ${{ runner.temp }}/RivunexIOS.xcresult
+          retention-days: 14
+  android:
+    name: Android emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - run: npm ci --ignore-scripts
+      - run: npm run build && npm run build:android-example
+      - name: Prepare bundled fixture
+        run: |
+          mkdir -p native/android/host/src/androidTest/assets
+          cp examples/native-android/dist/app.js native/android/host/src/androidTest/assets/app.js
+      - name: Compile native library and instrumentation tests
+        working-directory: native/android
+        run: gradle --no-daemon :host:assembleDebug :host:assembleDebugAndroidTest
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run Android instrumentation tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          working-directory: native/android
+          script: gradle --no-daemon :host:connectedDebugAndroidTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-test-evidence
+          path: |
+            examples/native-android/dist/app.js
+            native/android/host/build/reports/androidTests/
+            native/android/host/build/outputs/androidTest-results/
+          retention-days: 14
