@@ -12,7 +12,7 @@ npm run build
 npm run build:android-example
 ```
 
-The Vite IIFE bundle targets ES2015; this is a syntax transformation, not a guarantee of Rhino compatibility. The host installs a minimal globalThis/Object.hasOwn compatibility shim. Actual execution of the full bundle on Rhino is unverified. Native tests exercise direct bridge scripts, not the bundled framework.
+The Vite IIFE bundle targets ES2015, then the example build applies a TypeScript ES5 downlevel pass with iterable support to the final JavaScript chunks. This is syntax lowering, not a guarantee of Rhino runtime API compatibility. The host installs a minimal globalThis/Object.hasOwn compatibility shim. Actual execution of the full bundle on Rhino is unverified. Native tests exercise direct bridge scripts, not the bundled framework.
 
 Open native/android in Android Studio with JDK 17, SDK 35 and a compatible Gradle 8.9 installation (no wrapper committed). Build :host:assembleDebug, then run :host:connectedDebugAndroidTest with an emulator or device. In a separate Android app, add the host library, copy examples/native-android/dist/app.js into the app assets, and retain NativeHost(root) on the main thread. Example Activity setup:
 

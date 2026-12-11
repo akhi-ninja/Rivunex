@@ -76,4 +76,24 @@ final class NativeHostTests: XCTestCase {
         button.sendActions(for: .touchUpInside)
         XCTAssertEqual(count.text, "Count: 1")
     }
+    @MainActor func testListenerRegistrationAndDispatchRegistry() {
+        let root = UIStackView()
+        let host = NativeHost(root: root)
+        defer { host.close() }
+        host.evaluate("""
+        const id = rivunexHost.create("button");
+        rivunexHost.insert(0, id);
+        globalThis.calls = 0;
+        const stop = rivunexHost.listen(id, "press", () => calls++);
+        """)
+        XCTAssertNil(host.context.exception)
+        host.evaluate("__rvDispatch(1, {type: 'press'});")
+        XCTAssertEqual(host.context.objectForKeyedSubscript("calls").toInt32(), 1)
+        let button = root.arrangedSubviews[0] as! UIButton
+        button.sendActions(for: .touchUpInside)
+        XCTAssertEqual(host.context.objectForKeyedSubscript("calls").toInt32(), 2)
+        host.evaluate("stop(); __rvDispatch(1, {type: 'press'});")
+        button.sendActions(for: .touchUpInside)
+        XCTAssertEqual(host.context.objectForKeyedSubscript("calls").toInt32(), 2)
+    }
 }
