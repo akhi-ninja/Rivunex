@@ -48,5 +48,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Lockfile bootstrap with real CI-generated candidate artifact, workspace/registry/integrity metadata validation and conditional locked installation in CI and security workflows; committing the reviewed lockfile remains required.
 - Commit the CI-generated npm v3 lockfile with verified byte identity and require locked installs in CI and Security workflows.
 - Real-browser integration fixture and separate Chromium/Firefox/WebKit CI workflow covering direct rendering, keyed identity, controlled inputs, routing, SSR hydration, IndexedDB and preliminary accessibility.
+- Native SDK integration workflows for iOS simulator and Android emulator, including freshly bundled framework counter tests exercising actual native controls, reactive updates and disposal; execution verification pending.
 
 No public package release has been made.

@@ -5,7 +5,7 @@ Swift package targeting iOS 16+, using UIKit and JavaScriptCore, not WebView or 
 Build the workspace and example bundle on Node 22.13+:
 
 ```sh
-npm install --ignore-scripts
+npm ci --ignore-scripts
 npm run build
 npm run build:ios-example
 ```
@@ -44,3 +44,7 @@ final class DemoViewController: UIViewController {
 ```
 
 The host and JS context must be created, used and closed on the main thread. The caller owns the root and must explicitly close the host. The example is a bundle plus integration instructions, not a complete signed Xcode app. Swift XCTest fixtures are provided for an iOS simulator; open the Swift package in Xcode and select an iOS simulator, or use xcodebuild with an installed simulator destination and the RivunexIOS scheme. Linux CI cannot compile UIKit/JavaScriptCore. No simulator build or runtime test has been verified in this implementation. Width modes currently fill available width, wrapping is rejected, error hints are not visible validation labels, and accessibility requires device review. No navigation, app packaging, remote JS loading, native compiler target, asynchronous bridge, or full Web APIs.
+
+## Simulator verification
+
+The Native SDK integration workflow builds the current TypeScript counter and copies it into the Swift test resource directory before invoking xcodebuild on an installed iPhone simulator. The bundled-app test checks actual UIKit controls, reactive button updates and disposal, alongside the existing direct bridge fixtures. For local testing, run the build commands above, then `cp examples/native-ios/dist/app.js native/ios/Tests/RivunexIOSTests/Fixtures/app.js`, open the Swift package in Xcode and run the tests on an installed simulator. Missing generated bundle is a test failure, not a skip. The workflow is new; no successful simulator result is claimed until logs confirm it.

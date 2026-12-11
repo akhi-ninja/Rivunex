@@ -2,3 +2,11 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+
+# Generated native test artifacts
+native/ios/.build/
+native/ios/Tests/RivunexIOSTests/Fixtures/app.js
+native/android/.gradle/
+native/android/host/build/
+native/android/host/src/androidTest/assets/app.js
+native/android/local.properties

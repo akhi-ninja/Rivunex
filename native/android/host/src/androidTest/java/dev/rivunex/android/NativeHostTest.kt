@@ -57,4 +57,29 @@ class NativeHostTest {
             host.close()
         }
     }
+    @Test fun bundledReactiveApplication() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val source = instrumentation.context.assets.open("app.js").bufferedReader().use { it.readText() }
+        instrumentation.runOnMainSync {
+            val root = LinearLayout(instrumentation.targetContext)
+            val host = NativeHost(root)
+            try {
+                host.evaluate(source)
+                val theme = root.getChildAt(0) as LinearLayout
+                val stack = theme.getChildAt(0) as LinearLayout
+                assertEquals(3, stack.childCount)
+                val title = stack.getChildAt(0) as TextView
+                val count = stack.getChildAt(1) as TextView
+                val button = stack.getChildAt(2) as Button
+                assertEquals("Rivunex native Android", title.text.toString())
+                assertEquals("Count: 0", count.text.toString())
+                button.performClick()
+                assertEquals("Count: 1", count.text.toString())
+                host.close()
+                assertEquals(0, root.childCount)
+                button.performClick()
+                assertEquals("Count: 1", count.text.toString())
+            } finally { host.close() }
+        }
+    }
 }

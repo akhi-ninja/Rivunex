@@ -262,6 +262,9 @@ class NativeHost(private val root: LinearLayout) : AutoCloseable {
             });
             var rivunexRoot = 0;
             if (typeof globalThis === "undefined") this.globalThis = this;
+            if (typeof AggregateError !== "function") this.AggregateError = function(errors, message) {
+              var error = new Error(message); error.name = "AggregateError"; error.errors = errors; return error;
+            };
             if (typeof Object.hasOwn !== "function") Object.hasOwn = function(o,k) {
               return Object.prototype.hasOwnProperty.call(o,k);
             };

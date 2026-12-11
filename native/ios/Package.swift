@@ -6,6 +6,6 @@ let package = Package(
     products: [.library(name: "RivunexIOS", targets: ["RivunexIOS"])],
     targets: [
         .target(name: "RivunexIOS"),
-        .testTarget(name: "RivunexIOSTests", dependencies: ["RivunexIOS"])
+        .testTarget(name: "RivunexIOSTests", dependencies: ["RivunexIOS"], resources: [.copy("Fixtures")])
     ]
 )

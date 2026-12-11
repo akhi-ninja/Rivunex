@@ -7,7 +7,7 @@ The main-thread host exposes the same version-1 numeric handle contract as iOS. 
 From the repo root build the TypeScript example:
 
 ```sh
-npm install --ignore-scripts
+npm ci --ignore-scripts
 npm run build
 npm run build:android-example
 ```
@@ -25,3 +25,7 @@ host.evaluate(assets.open("app.js").bufferedReader().use { it.readText() })
 ```
 
 No complete APK project, wrapper, signing, simulator/emulator verification, inherited dark theme, wrapping layout, width constraint implementation, native navigation or device APIs yet. The theme property currently changes container background only. Test labels use View.tag; native accessibility semantics need device testing. Linux Node CI builds the JavaScript example only, not Kotlin or Android instrumentation tests. Treat this as an experimental adapter pending native build and runtime validation.
+
+## Emulator verification
+
+The Native SDK integration workflow builds the current TypeScript counter, copies it into androidTest assets, compiles the library and test APK with JDK 17/Gradle 8.9, and runs instrumentation on an API 35 emulator. The bundled-app test checks actual Android views, reactive button updates and disposal. For local runs create host/src/androidTest/assets under native/android and copy the generated examples/native-android/dist/app.js there before running connectedDebugAndroidTest. Missing generated bundle fails the test. The workflow is new; successful native compilation, full bundle compatibility and emulator execution remain unverified until CI evidence is available. The test APK is not a distributable application.

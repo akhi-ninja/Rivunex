@@ -3,7 +3,7 @@ import JavaScriptCore
 
 /// The JS runtime and UIKit host are confined to the main thread.
 /// Only trusted, bundled application scripts may be evaluated.
-public final class NativeHost {
+@MainActor public final class NativeHost {
     public let context: JSContext
     public let root: UIStackView
     private var views: [Int: UIView] = [:]
@@ -13,7 +13,7 @@ public final class NativeHost {
     private var nextListener = 1
     private var closed = false
 
-    private final class EventTarget: NSObject {
+    @MainActor private final class EventTarget: NSObject {
         let handle: Int
         let callback: JSValue
         weak var control: UIControl?
