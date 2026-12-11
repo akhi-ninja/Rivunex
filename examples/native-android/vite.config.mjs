@@ -12,7 +12,7 @@ export default defineConfig({
         const result=ts.transpileModule(chunk.code,{
           fileName:"app.js",
           reportDiagnostics:true,
-          compilerOptions:{allowJs:true,target:ts.ScriptTarget.ES5,module:ts.ModuleKind.None,downlevelIteration:true,sourceMap:false}
+          compilerOptions:{allowJs:true,target:ts.ScriptTarget.ES5,module:ts.ModuleKind.ESNext,downlevelIteration:true,sourceMap:false}
         });
         const errors=(result.diagnostics??[]).filter(d=>d.category===ts.DiagnosticCategory.Error);
         if(errors.length)this.error(errors.map(d=>ts.flattenDiagnosticMessageText(d.messageText,"\n")).join("\n"));
