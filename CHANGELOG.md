@@ -47,5 +47,6 @@ All notable changes will be recorded here. The project intends to use Semantic V
 - Release hardening: reject ambiguous normalized navigation and unsafe static/wildcard route definitions, sanitize invalid HTTP handler responses, and add isolated private-tarball consumer installation/runtime/type smoke checks.
 - Lockfile bootstrap with real CI-generated candidate artifact, workspace/registry/integrity metadata validation and conditional locked installation in CI and security workflows; committing the reviewed lockfile remains required.
 - Commit the CI-generated npm v3 lockfile with verified byte identity and require locked installs in CI and Security workflows.
+- Real-browser integration fixture and separate Chromium/Firefox/WebKit CI workflow covering direct rendering, keyed identity, controlled inputs, routing, SSR hydration, IndexedDB and preliminary accessibility.
 
 No public package release has been made.

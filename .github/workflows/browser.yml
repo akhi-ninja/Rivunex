@@ -1,0 +1,33 @@
+name: Browser integration
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    # Playwright 1.58 ships Linux browser binaries for Ubuntu 24.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+      - run: node scripts/verify-lockfile.mjs && npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm run build:browser-fixture
+      - name: Install isolated browser test tooling
+        run: |
+          mkdir "$RUNNER_TEMP/rivunex-browser-tools"
+          npm install --prefix "$RUNNER_TEMP/rivunex-browser-tools" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.58.2
+          node "$RUNNER_TEMP/rivunex-browser-tools/node_modules/playwright/cli.js" install --with-deps chromium firefox webkit
+      - name: Run real-browser integration tests
+        env:
+          RIVUNEX_BROWSER_TOOLS: ${{ runner.temp }}/rivunex-browser-tools
+        run: node tests/browser/run.mjs
