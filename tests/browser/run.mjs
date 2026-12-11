@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import {createServer} from "node:http";
+import {readFile} from "node:fs/promises";
+import {resolve,join,extname} from "node:path";
+import {fileURLToPath,pathToFileURL} from "node:url";
+const toolDir=process.env.RIVUNEX_BROWSER_TOOLS;
+if(!toolDir)throw Error("Set RIVUNEX_BROWSER_TOOLS to the isolated Playwright installation");
+const {chromium,firefox,webkit}=await import(pathToFileURL(join(resolve(toolDir),"node_modules/playwright/index.mjs")).href);
+const dist=fileURLToPath(new URL("dist/",import.meta.url));
+const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8"};
+const server=createServer(async(req,res)=>{
+ try{
+  const path=new URL(req.url,"http://localhost").pathname;
+  if(!/^\/[A-Za-z0-9_./-]*$/.test(path)||path.split("/").includes("..")){res.writeHead(400);res.end();return;}
+  const relative=path==="/"||path.startsWith("/details/")?"index.html":path.slice(1);
+  const body=await readFile(join(dist,relative));
+  res.writeHead(200,{"content-type":types[extname(relative)]??"application/octet-stream"});res.end(body);
+ }catch{res.writeHead(404);res.end();}
+});
+await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve);});
+const origin="http://127.0.0.1:"+server.address().port;
+try{
+ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
+  const browser=await engine.launch({headless:true});
+  try{
+   const page=await browser.newPage();const errors=[];
+   page.on("pageerror",e=>errors.push(e.message));
+   await page.goto(origin);await page.waitForFunction(()=>!!window.fixture);
+   await page.getByRole("button",{name:"Increment"}).click();
+   assert.equal(await page.locator("#count").textContent(),"1");
+   await page.locator("#rows li").first().evaluate(el=>{window.originalRow=el;});
+   await page.getByRole("button",{name:"Reverse"}).click();
+   assert.deepEqual(await page.locator("#rows li").allTextContents(),["Second","First"]);
+   assert.equal(await page.locator("#rows li").last().evaluate(el=>el===window.originalRow),true);
+   await page.getByLabel("Email").fill("invalid");
+   assert.equal(await page.getByLabel("Email").getAttribute("aria-invalid"),"true");
+   await page.getByLabel("Email").fill("test@example.test");
+   assert.equal(await page.getByLabel("Email").getAttribute("aria-invalid"),"false");
+   await page.getByRole("link",{name:"Details"}).click();
+   await page.waitForURL("**/details/42");
+   await page.getByText("Details 42",{exact:true}).waitFor();
+   await page.goBack();await page.getByText("Home screen",{exact:true}).waitFor();
+   assert.equal(await page.evaluate(()=>window.fixture.reused()),true);
+   await page.locator("#hydrated-button").click();
+   assert.equal(await page.locator("#hydrated-button").textContent(),"Hydrated 1");
+   await page.locator("#toggle").click();assert.equal(await page.locator("#branch").count(),0);
+   await page.locator("#toggle").click();assert.equal(await page.locator("#branch").textContent(),"Visible");
+   assert.deepEqual(await page.evaluate(()=>window.fixture.offline()),{status:"offline",restored:1,remaining:0,seen:["one"]});
+   assert.equal((await page.evaluate(()=>window.fixture.audit())).errors,0);
+   await page.evaluate(()=>window.fixture.disposeHydration());
+   await page.locator("#hydrated-button").click();
+   assert.equal(await page.locator("#hydrated-button").textContent(),"Hydrated 1");
+   assert.deepEqual(errors,[]);
+   console.log(name+": rendering, keyed identity, forms, history, hydration, IndexedDB and preliminary accessibility passed");
+  }finally{await browser.close();}
+ }
+}finally{await new Promise(resolve=>server.close(resolve));}
