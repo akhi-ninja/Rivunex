@@ -20,7 +20,7 @@ Review findings before merge and release. High/critical actionable findings bloc
 
 ## Remaining work
 
-The npm lockfile is included in the Phase 43B change. CI and Security require npm ci and validate lockfile metadata; successful locked runs and human dependency review are required before release. Actions are version-tagged rather than SHA-pinned; pin and review them before release. Coverage thresholds, real-browser tests, threat modeling, provenance, Scorecard and comprehensive license policy remain follow-up tasks.
+CI and Security use the committed npm lockfile. The foundation job checks external action references for full commit SHAs. Review the upstream change when updating an action pin. Coverage thresholds, real-browser tests, threat modeling, provenance, Scorecard and comprehensive license policy remain follow-up tasks.
 
 ## Dependency compatibility policy
 
@@ -28,7 +28,7 @@ Keep Node typings aligned with the Node 22 CI baseline, Angular within the suppo
 
 ## Readiness inventory
 
-Run npm run security:readiness for a JSON inventory of obvious repository-local blockers (missing lockfile, tag-based Actions references, unlocked installs and accidentally public workspaces). Use -- --strict to fail on detected blockers. This is a conservative static inventory, not a YAML parser, dependency scan, lockfile consistency check or verification of GitHub settings. The current workflow runs it informationally; it does not bypass existing checks. See the threat model and release security gate for manual evidence. Scorecard integration, trusted publishing and immutable pins remain pending until upstream references and repository prerequisites are verified.
+Run npm run security:readiness for a JSON inventory of obvious repository-local blockers (missing lockfile, tag-based Actions references, unlocked installs and accidentally public workspaces). Use -- --strict to fail on detected blockers. This is a conservative static inventory, not a YAML parser, dependency scan, lockfile consistency check or verification of GitHub settings. The foundation job passes `--require-pinned-actions` to make detected mutable action references fail the build. Other inventory findings are still reported. See the threat model and release security gate for evidence of repository settings, Scorecard and trusted publishing.
 
 ## Lockfile bootstrap
 

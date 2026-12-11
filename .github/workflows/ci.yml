@@ -9,10 +9,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
       - name: Install dependencies
@@ -23,12 +23,13 @@ jobs:
         run: |
           node scripts/verify-lockfile.mjs
           sha256sum package-lock.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: npm-lockfile-verified
           path: package-lock.json
           retention-days: 14
-      - run: npm run security:readiness
+      - run: node --test scripts/check-release-readiness.test.mjs
+      - run: npm run security:readiness -- --require-pinned-actions
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
@@ -42,7 +43,7 @@ jobs:
       - run: npm run build:android-example
       - run: node --test benchmarks/statistics.test.mjs
       - run: node benchmarks/run.mjs --samples 3 --warmups 1 --output "$RUNNER_TEMP/rivunex-benchmark.json"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: rivunex-benchmark
           path: ${{ runner.temp }}/rivunex-benchmark.json

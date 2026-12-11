@@ -22,4 +22,6 @@ Maintain a review record containing finding identifier, source, affected compone
 
 ## Current blockers
 
-No committed lockfile, no verified immutable action pins, dependency review repository configuration failing, no confirmed enforced human approval, no public npm release/provenance, and no verified native SDK builds. Do not publish on the basis of this checklist alone.
+The lockfile landed in [PR #58](https://github.com/akhi-ninja/Rivunex/pull/58). The [foundation run](https://github.com/akhi-ninja/Rivunex/actions/runs/48663884002) verified a locked install and exercised a clean consumer of the packed workspaces. CI checks workflow action pins on each change.
+
+Release evidence is still needed for a successful pull-request dependency review, enforced human approval, native SDK builds and trusted npm publishing. Record action-pin review against the exact release commit.
