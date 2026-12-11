@@ -26,7 +26,9 @@
     "release:consumer": "node scripts/test-packed-consumer.mjs",
     "security:lockfile": "node scripts/verify-lockfile.mjs",
     "build:browser-fixture": "vite build --config tests/browser/vite.config.mjs",
-    "test:browser": "node tests/browser/run.mjs"
+    "test:browser": "node tests/browser/run.mjs",
+    "benchmark:compare:build": "node benchmarks/comparative/build.mjs",
+    "benchmark:compare": "node benchmarks/comparative/run.mjs"
   },
   "devDependencies": {
     "typescript": "~5.8.3",

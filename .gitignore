@@ -10,3 +10,5 @@ native/android/.gradle/
 native/android/host/build/
 native/android/host/src/androidTest/assets/app.js
 native/android/local.properties
+
+benchmarks/comparative/dist/
