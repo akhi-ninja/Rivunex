@@ -50,7 +50,7 @@ class NativeHost(private val root: LinearLayout) : AutoCloseable {
         val cx = Context.enter()
         try {
             cx.optimizationLevel = -1
-            cx.languageVersion = Context.VERSION_ES6
+            cx.languageVersion = Context.VERSION_ECMASCRIPT
             return action(cx)
         } finally { Context.exit() }
     }
@@ -273,7 +273,14 @@ class NativeHost(private val root: LinearLayout) : AutoCloseable {
     fun evaluate(source: String): Any? {
         mainThread()
         check(!closed)
-        return withContext { it.evaluateString(scope,source,"rivunex-bundle",1,null) }
+        return withContext {
+            try { it.evaluateString(scope,source,"rivunex-bundle",1,null) }
+            catch (e: org.mozilla.javascript.RhinoException) {
+                val line = source.lineSequence().drop((e.lineNumber()-1).coerceAtLeast(0)).firstOrNull()
+                // Only report source location; application source can contain sensitive data.
+                throw IllegalStateException("JavaScript execution failed at line ${e.lineNumber()}, column ${e.columnNumber()} (line length ${line?.length ?: 0})",e)
+            }
+        }
     }
     override fun close() {
         mainThread()

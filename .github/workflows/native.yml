@@ -100,6 +100,7 @@ jobs:
         with:
           name: android-test-evidence
           path: |
+            examples/native-android/dist/app.js
             native/android/host/build/reports/androidTests/
             native/android/host/build/outputs/androidTest-results/
           retention-days: 14

@@ -15,10 +15,10 @@ import JavaScriptCore
 
     @MainActor private final class EventTarget: NSObject {
         let handle: Int
-        let callback: JSValue
+        let callback: (UIControl) -> Void
         weak var control: UIControl?
         let event: UIControl.Event
-        init(handle: Int, callback: JSValue, control: UIControl, event: UIControl.Event) {
+        init(handle: Int, callback: @escaping (UIControl) -> Void, control: UIControl, event: UIControl.Event) {
             self.handle = handle
             self.callback = callback
             self.control = control
@@ -26,11 +26,7 @@ import JavaScriptCore
         }
         @objc func fire(_ sender: UIControl) {
             guard sender.isEnabled else { return }
-            if let field = sender as? UITextField {
-                _ = callback.call(withArguments: [["type": "change", "value": field.text ?? ""]])
-            } else {
-                _ = callback.call(withArguments: [["type": "press"]])
-            }
+            callback(sender)
         }
         func detach() { control?.removeTarget(self, action: #selector(fire(_:)), for: event) }
     }
@@ -225,7 +221,7 @@ import JavaScriptCore
         }
     }
 
-    private func listen(_ id: Int, _ event: String, _ callback: JSValue) -> Int {
+    private func listen(_ id: Int, _ event: String) -> Int {
         guard let control = view(id) as? UIControl, nextListener < Int(Int32.max) else { fail("Invalid event target"); return -1 }
         let action: UIControl.Event
         if event == "press" && control is UIButton { action = .touchUpInside }
@@ -233,13 +229,25 @@ import JavaScriptCore
         else { fail("Unsupported native event"); return -1 }
         let token = nextListener
         nextListener += 1
-        let target = EventTarget(handle: id, callback: callback, control: control, event: action)
+        let target = EventTarget(handle: id, callback: { [weak self] sender in
+            guard let self = self, !self.closed else { return }
+            let payload: [String: Any]
+            if let field = sender as? UITextField {
+                payload = ["type": "change", "value": field.text ?? ""]
+            } else {
+                payload = ["type": "press"]
+            }
+            _ = self.context.objectForKeyedSubscript("__rvDispatch")?.call(withArguments: [token, payload])
+        }, control: control, event: action)
         listeners[token] = target
         control.addTarget(target, action: #selector(EventTarget.fire(_:)), for: action)
         return token
     }
 
-    private func unlisten(_ token: Int) { listeners.removeValue(forKey: token)?.detach() }
+    private func unlisten(_ token: Int) {
+        listeners.removeValue(forKey: token)?.detach()
+        _ = context.objectForKeyedSubscript("__rvForget")?.call(withArguments: [token])
+    }
 
     private func installBridge() {
         let create: @convention(block) (String) -> Int = { [weak self] in self?.create($0) ?? -1 }
@@ -247,18 +255,27 @@ import JavaScriptCore
         let insert: @convention(block) (Int, Int, JSValue) -> Void = { [weak self] in self?.insert($0,$1,$2) }
         let remove: @convention(block) (Int, Int) -> Void = { [weak self] in self?.remove($0,$1) }
         let destroy: @convention(block) (Int) -> Void = { [weak self] in self?.destroy($0) }
-        let listen: @convention(block) (Int, String, JSValue) -> Int = { [weak self] in self?.listen($0,$1,$2) ?? -1 }
+        let listen: @convention(block) (Int, String) -> Int = { [weak self] in self?.listen($0,$1) ?? -1 }
         let unlisten: @convention(block) (Int) -> Void = { [weak self] in self?.unlisten($0) }
         for (key, block) in ["__rvCreate": create as Any, "__rvSet": set as Any, "__rvInsert": insert as Any, "__rvRemove": remove as Any, "__rvDestroy": destroy as Any, "__rvListen": listen as Any, "__rvUnlisten": unlisten as Any] {
             context.setObject(block, forKeyedSubscript: key as NSString)
         }
         context.evaluateScript("""
+        const callbacks = new Map();
+        globalThis.__rvDispatch = (token, event) => {
+          const callback = callbacks.get(token);
+          if (callback) callback(event);
+        };
+        globalThis.__rvForget = token => callbacks.delete(token);
         globalThis.rivunexHost = Object.freeze({
           protocolVersion: 1, platform: "ios",
           create: __rvCreate, set: __rvSet, insert: __rvInsert,
           remove: __rvRemove, destroy: __rvDestroy,
           listen(handle, event, callback) {
-            const token = __rvListen(handle, event, callback);
+            if (typeof callback !== "function") throw new TypeError("Expected event callback");
+            const token = __rvListen(handle, event);
+            if (token < 0) throw new Error("Unable to register native listener");
+            callbacks.set(token, callback);
             return () => __rvUnlisten(token);
           }
         });
