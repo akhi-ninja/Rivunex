@@ -18,7 +18,12 @@ const stop=mount(document.querySelector("#app"),()=>Theme({mode:"light",children
  element("ul",{attrs:{id:"rows"}},[each(items,item=>item.id,item=>element("li",{},[text(()=>item().label)]))]),
  Input({id:"email",label:"Email",value,error,onChange:v=>{value.set(v);error.set(v.includes("@")?"":"Enter an email address");}}),
  Link(router,{to:"/details/42",label:"Details"}),
- RouterView(router,{views:{home:{view:()=>text("Home screen")},details:{view:state=>text("Details "+state.match.params.id)}}})
+ RouterView(router, {
+   views: {
+     home: {view: () => element("h2", {}, [text("Home screen")])},
+     details: {view: state => element("h2", {}, [text("Details " + state.match.params.id)])}
+   }
+ })
 ]}),{});
 await router.start();
 const root=document.querySelector("#hydration");
