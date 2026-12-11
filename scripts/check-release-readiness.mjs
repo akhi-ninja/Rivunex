@@ -22,4 +22,8 @@ for(const name of (await readdir(new URL("packages/",root),{withFileTypes:true})
  if(manifest.private!==true)add("publish-policy","packages/"+name+"/package.json","Package is not private; public publishing requires explicit release review.");
 }
 console.log(JSON.stringify({version:1,scope:"static development readiness; not certification",packages,findings,manualChecks:["human review enforcement","dependency graph and alerts","code scanning merge protection","trusted publishing and provenance","license and threat model review","native SDK verification"]},null,2));
-if(process.argv.includes("--strict")&&findings.length)process.exitCode=1;
+const hasBlockingFindings = process.argv.includes("--strict")
+  ? findings.length > 0
+  : process.argv.includes("--require-pinned-actions") && findings.some(finding => finding.rule === "immutable-action");
+
+if (hasBlockingFindings) process.exitCode = 1;
