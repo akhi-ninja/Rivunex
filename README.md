@@ -20,7 +20,7 @@ Experimental implementations now exist for these areas; see the guides and packa
 
 ## Development example
 
-Run `npm install`, `npm run build`, and `npm run dev:example` to start the experimental Vite counter. See [Vite integration](packages/vite/README.md). Packages remain private development workspaces.
+Run `npm ci --ignore-scripts`, `npm run build`, and `npm run dev:example` to start the experimental Vite counter. See [Vite integration](packages/vite/README.md). Packages remain private development workspaces.
 
 ## Experimental project CLI
 
@@ -34,7 +34,7 @@ Licensed under the [MIT License](LICENSE).
 
 ## Developer-preview packaging
 
-See [npm release preparation](docs/npm-release-plan.md) for the proposed 0.1.0-alpha.1 candidate, private tarball inspection and public release prerequisites. No npm packages are published by the preparation commands.
+See [npm release preparation](docs/npm-release-plan.md) for the proposed 0.1.0-alpha.1 candidate, private tarball inspection and public release prerequisites. No npm packages are published by the preparation commands. See the [first developer-preview candidate release notes](docs/releases/0.1.0-alpha.1.md).
 
 ## Documentation portal
 

@@ -8,8 +8,9 @@ const root=fileURLToPath(new URL("../",import.meta.url));
 const read=async p=>JSON.parse(await readFile(p,"utf8"));
 const version="0.1.0-alpha.1";
 const args=process.argv.slice(2);
-const pack=args[0]==="--pack";
-if(args.length&&(!pack||args.length!==2))throw Error("Usage: package-plan.mjs [--pack NEW_OUTPUT_DIR]");
+const pack=args[0]==="--pack"||args[0]==="--public-candidate";
+const publicCandidate=args[0]==="--public-candidate";
+if(args.length&&(!pack||args.length!==2))throw Error("Usage: package-plan.mjs [--pack NEW_OUTPUT_DIR | --public-candidate NEW_OUTPUT_DIR]");
 const packages=new Map();
 for(const entry of (await readdir(join(root,"packages"),{withFileTypes:true})).filter(e=>e.isDirectory()).sort((a,b)=>a.name.localeCompare(b.name))){
  const dir=join(root,"packages",entry.name),manifest=await read(join(dir,"package.json"));
@@ -39,7 +40,7 @@ function targets(value){
  if(value&&typeof value==="object")return Object.values(value).flatMap(targets);
  throw Error("Unsupported package export target");
 }
-const report={version:1,proposedVersion:version,mode:pack?"private-pack-validation":"plan",publicationAuthorized:false,packages:[]};
+const report={version:1,proposedVersion:version,mode:publicCandidate?"public-candidate-validation":pack?"private-pack-validation":"plan",publicationAuthorized:false,packages:[]};
 for(const name of order){
  const {manifest:m,dir}=packages.get(name);
  const paths=[...targets(m.exports),...Object.values(m.bin??{})];
@@ -60,7 +61,9 @@ if(pack){
      const {dir,manifest}=packages.get(item.name);
      const stage=join(temp,item.name.split("/")[1]);await mkdir(stage);
      const m=structuredClone(manifest);m.version=version;
-     // Staged packages remain private. This command cannot publish.
+     // Public candidate artifacts are explicitly selected; source workspaces remain private.
+     // This command only packs; it never publishes.
+     if(publicCandidate){delete m.private;m.publishConfig={access:"public",tag:"alpha",registry:"https://registry.npmjs.org/"};}
      for(const section of ["dependencies","optionalDependencies","peerDependencies"])for(const dep of Object.keys(m[section]??{}))if(packages.has(dep))m[section][dep]=version;
      m.repository={type:"git",url:"git+https://github.com/akhi-ninja/Rivunex.git",directory:"packages/"+item.name.split("/")[1]};
      await writeFile(join(stage,"package.json"),JSON.stringify(m,null,2)+"\n");

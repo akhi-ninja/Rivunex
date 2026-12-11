@@ -22,4 +22,4 @@ Maintain a review record containing finding identifier, source, affected compone
 
 ## Current blockers
 
-No committed lockfile, no verified immutable action pins, dependency review repository configuration failing, no confirmed enforced human approval, no public npm release/provenance, and no verified native SDK builds. Do not publish on the basis of this checklist alone.
+The npm lockfile and native simulator/emulator baseline have passed. Remaining blockers include incomplete immutable action pins, dependency review repository configuration, unconfirmed human approval enforcement, registry ownership and trusted publishing, final candidate review and public npm provenance. Do not publish on the basis of this checklist alone.
