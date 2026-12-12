@@ -23,7 +23,7 @@ jobs:
         run: |
           node scripts/verify-lockfile.mjs
           sha256sum package-lock.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: npm-lockfile-verified
           path: package-lock.json
@@ -36,7 +36,7 @@ jobs:
       - run: npm run release:consumer -- "$RUNNER_TEMP/rivunex-candidate"
       - run: npm run release:pack -- --public-candidate "$RUNNER_TEMP/rivunex-alpha"
       - run: npm run release:consumer -- "$RUNNER_TEMP/rivunex-alpha"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rivunex-alpha-candidate
           path: ${{ runner.temp }}/rivunex-alpha/
@@ -50,7 +50,7 @@ jobs:
       - run: npm run benchmark:compare:build
       - run: node --test benchmarks/statistics.test.mjs
       - run: node benchmarks/run.mjs --samples 3 --warmups 1 --output "$RUNNER_TEMP/rivunex-benchmark.json"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rivunex-benchmark
           path: ${{ runner.temp }}/rivunex-benchmark.json
