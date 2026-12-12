@@ -6,6 +6,10 @@ export interface RouteRecord {
   readonly children?: readonly RouteRecord[];
   readonly load?: (context: NavigationContext) => unknown | Promise<unknown>;
   readonly guard?: Guard;
+  readonly beforeLeave?: Guard;
+  /** Optional, read-only cache warming. Never implicitly invoke load during prefetch. */
+  readonly prefetch?: (context: NavigationContext) => void | Promise<void>;
+  readonly onLoadError?: (error:unknown, context:NavigationContext)=>void;
   readonly redirect?: string | ((match:RouteMatch)=>string);
   readonly meta?: Readonly<Record<string,unknown>>;
 }
@@ -118,15 +122,14 @@ export function createBrowserHistory(win:Window):RouterHistory {
   return {read:()=>win.location.pathname+win.location.search+win.location.hash,push(url){win.history.pushState(null,"",pathOf(localURL(url)));},replace(url){win.history.replaceState(null,"",pathOf(localURL(url)));},listen(listener){win.addEventListener("popstate",listener);return()=>win.removeEventListener("popstate",listener);}};
 }
 export interface NavigationResult {readonly status:"committed"|"blocked"|"superseded";readonly match:RouteMatch;}
-export interface RouteState {readonly match:RouteMatch;readonly data:Readonly<Record<string,unknown>>;}
+export interface RouteState {readonly navigation?:"push"|"replace"|"pop"|"initial";readonly match:RouteMatch;readonly data:Readonly<Record<string,unknown>>;}
 export interface RouterOptions {routes:readonly RouteRecord[];history?:RouterHistory;guards?:readonly Guard[];onError?:(error:unknown)=>void;}
 export function createRouter(options:RouterOptions){
   const matcher=createMatcher(options.routes),history=options.history??createMemoryHistory();
   const state:Signal<RouteState>=signal({match:matcher.match(history.read()),data:Object.freeze(Object.create(null) as Record<string,unknown>)});
   const pending=signal(false);let controller:AbortController|undefined;let disposed=false;
-  async function navigate(input:string,mode:"push"|"replace"|"pop"|"initial"="push"):Promise<NavigationResult>{
-    if(disposed)throw new Error("Router disposed");
-    const from=state().match;
+  const warming=new Map<string,{controller:AbortController;task:Promise<boolean>}>();
+  function resolve(input:string):RouteMatch {
     let to=matcher.match(input);
     const visited=new Set<string>();
     while(true){
@@ -136,23 +139,77 @@ export function createRouter(options:RouterOptions){
       visited.add(to.url);
       to=matcher.match(typeof redirect==="function"?redirect(to):redirect);
     }
+    return to;
+  }
+  function guards(to:RouteMatch):Guard[]{
+    return [...(options.guards??[]),...to.matched.flatMap(r=>r.guard?[r.guard]:[])];
+  }
+  function cancelPrefetch(){
+    const tasks=[...warming.values()];
+    warming.clear();
+    for(const task of tasks)task.controller.abort();
+  }
+  async function prefetch(input:string):Promise<boolean>{
+    if(disposed)throw new Error("Router disposed");
+    const to=resolve(input);
+    if(!to.matched.some(route=>route.prefetch))return false;
+    const existing=warming.get(to.url);
+    if(existing)return existing.task;
+    const request=new AbortController();
+    const context={to,from:state().match,signal:request.signal};
+    const task=Promise.resolve().then(async()=>{
+      try{
+        for(const guard of guards(to)){
+          if(request.signal.aborted || await guard(context)===false)return false;
+        }
+        for(const route of to.matched){
+          if(request.signal.aborted)return false;
+          if(route.prefetch)await route.prefetch(context);
+        }
+        return !request.signal.aborted;
+      }catch(error){
+        if(request.signal.aborted)return false;
+        throw error;
+      }finally{
+        if(warming.get(to.url)?.controller===request)warming.delete(to.url);
+      }
+    });
+    warming.set(to.url,{controller:request,task});
+    return task;
+  }
+  async function navigate(input:string,mode:"push"|"replace"|"pop"|"initial"="push"):Promise<NavigationResult>{
+    if(disposed)throw new Error("Router disposed");
+    const from=state().match;
+    const to=resolve(input);
+    cancelPrefetch();
     controller?.abort();const current=new AbortController();controller=current;pending.set(true);
     const context:NavigationContext={to,from,signal:current.signal};
     const stale=()=>disposed||current.signal.aborted||controller!==current;
     try{
-      for(const guard of [...(options.guards??[]),...to.matched.flatMap(r=>r.guard?[r.guard]:[])]){
+      const leaving=from.matched.filter(route=>!to.matched.includes(route)).reverse();
+      const exits=leaving.flatMap(route=>route.beforeLeave?[route.beforeLeave]:[]);
+      for(const guard of [...exits,...guards(to)]){
         const allowed=await guard(context);
         if(stale())return {status:"superseded",match:to};
         if(allowed===false){if(mode==="pop")history.replace(from.url);return {status:"blocked",match:from};}
       }
       const data:Record<string,unknown>=Object.create(null);
       for(const route of to.matched){
-        if(route.load)data[route.name]=await route.load(context);
+        if(route.load){
+          try{data[route.name]=await route.load(context);}
+          catch(error){
+            if(!stale()){
+              const handlers=to.matched.slice(0,to.matched.indexOf(route)+1).reverse();
+              handlers.find(r=>r.onLoadError)?.onLoadError?.(error,context);
+            }
+            throw error;
+          }
+        }
         if(stale())return {status:"superseded",match:to};
       }
       if(stale())return {status:"superseded",match:to};
       if(mode==="push")history.push(to.url);else if(mode==="replace"||to.url!==matcher.match(input).url)history.replace(to.url);
-      state.set(Object.freeze({match:to,data:Object.freeze(data)}));
+      state.set(Object.freeze({match:to,navigation:mode,data:Object.freeze(data)}));
       return {status:"committed",match:to};
     }catch(error){
       if(stale())return {status:"superseded",match:to};
@@ -162,13 +219,13 @@ export function createRouter(options:RouterOptions){
   }
   const stop=history.listen(()=>{void navigate(history.read(),"pop").catch(error=>options.onError?.(error));});
   return {
-    match:matcher.match,href:matcher.href,
+    match:matcher.match,href:matcher.href,resolve,prefetch,
     state:()=>state(),pending:()=>pending(),
     query:()=>new URLSearchParams(state().match.search),
     navigate:(input:string)=>navigate(input),
     replace:(input:string)=>navigate(input,"replace"),
     start:()=>navigate(history.read(),"initial"),
-    dispose(){if(disposed)return;disposed=true;controller?.abort();controller=undefined;stop();pending.set(false);}
+    dispose(){if(disposed)return;disposed=true;cancelPrefetch();controller?.abort();controller=undefined;stop();pending.set(false);}
   };
 }
 
