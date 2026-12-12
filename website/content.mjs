@@ -14,6 +14,12 @@ export const sections=[
 ["p","Stores use immutable snapshot conventions. Create stores per request for SSR. Optional React, Vue, Angular and Svelte adapters are separate packages, not core dependencies."],["link","Store reference","packages/store/README.md"]]},
 {slug:"components",title:"Components and UI",group:"Core concepts",description:"Direct mount instructions, TSX and reusable UI contracts.",blocks:[
 ["code",'import { signal } from "@rivunex/core";\nimport { mount } from "@rivunex/runtime-dom";\nconst App = () => {\n  const count = signal(0);\n  return <button type="button" onClick={() => count.update(n => n + 1)}>{count()}</button>;\n};\nmount(document.querySelector("#app")!, App, {});'],
+["h","Component lifetime"],
+["p","Register onMount during setup. It runs once after the component attaches on the client. Return a synchronous cleanup function to release resources when the component is removed. Server rendering skips mount hooks."],
+["code",'import { onMount } from "@rivunex/core";\nimport { element } from "@rivunex/runtime-dom";\n\nfunction Page() {\n  onMount(() => {\n    const resize = () => console.log(window.innerWidth);\n    window.addEventListener("resize", resize);\n    return () => window.removeEventListener("resize", resize);\n  });\n  return element("main");\n}'],
+["h","Recovering from a failed DOM mount"],
+["p","Use errorBoundary around child components to show a fallback if synchronous setup, insertion or a mount hook throws. Handle event, asynchronous and later reactive errors separately."],
+["code",'import { child, errorBoundary, text } from "@rivunex/runtime-dom";\n\nconst panel = errorBoundary(\n  child(Page, {}),\n  () => text("This panel could not load.")\n);'],
 ["p","Use the Rivunex Vite plugin to compile TSX. TypeScript JSX settings provide opt-in semantic checking; do not use tsc JSX emission for the type-only JSX entry points."],
 ["h","Universal UI"],["p","The optional UI package provides Text, Button, Input, Stack, Container, Card and Theme via DOM and server adapters. Native mappings use explicit native host contracts."],["link","Compiler reference","packages/compiler/README.md"],["link","UI reference","packages/ui/README.md"]]},
 {slug:"routing",title:"Routing and full-stack",group:"Web & server",description:"Named routes, guards, server middleware and typed actions.",blocks:[

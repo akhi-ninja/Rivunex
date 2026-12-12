@@ -66,13 +66,13 @@ export function nativeFragment<H>(children:readonly NativeMount<H>[]):NativeMoun
 export function nativeChild<H,P>(setup:Component<P,NativeMount<H>>,props:Readonly<P>):NativeMount<H>{
   return (host,parent,owner,before)=>{
     const instance=instantiate(setup,props,owner);
-    try{instance.output(host,parent,instance.owner,before);}catch(error){instance.dispose();throw error;}
+    try{instance.output(host,parent,instance.owner,before);instance.commitMount();}catch(error){instance.dispose();throw error;}
   };
 }
 export function mountNative<H,P>(host:NativeHost<H>,root:H,setup:Component<P,NativeMount<H>>,props:Readonly<P>):()=>void{
   if(host.protocolVersion!==nativeProtocolVersion)throw Error("Unsupported native host protocol");
   const instance=instantiate(setup,props);
-  try{instance.output(host,root,instance.owner);}
+  try{instance.output(host,root,instance.owner);instance.commitMount();}
   catch(error){try{instance.dispose();}catch(cleanup){throw new AggregateError([error,cleanup],"Native root mount failed");}throw error;}
   return ()=>instance.dispose();
 }

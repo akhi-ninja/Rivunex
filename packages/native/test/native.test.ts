@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {signal,onDispose} from "@rivunex/core";
+import {signal,onDispose,onMount} from "@rivunex/core";
 import {mountNative,nativeElement,nativeFragment,nativeChild,type NativeHost,type NativeValue,type NativeEvent,type ViewKind} from "@rivunex/native";
 import {createNativeUI} from "@rivunex/native/ui";
 type Handle={kind:ViewKind;props:Map<string,NativeValue>;children:Handle[];listeners:Map<string,(event:NativeEvent)=>void>;destroyed:boolean};
@@ -46,4 +46,19 @@ test("theme, layout and accessibility properties are expressed without DOM",()=>
  const stop=mountNative(host,root,()=>ui.Theme({mode,children:[ui.Stack({direction:"horizontal",gap:"lg",wrap:true,children:[ui.Text({value:"Title",variant:"heading",level:1})]})]}),{});
  const theme=root.children[0],stack=theme.children[0];assert.equal(stack.props.get("gap"),24);assert.equal(stack.props.get("wrap"),true);assert.equal(stack.children[0].props.get("headingLevel"),1);
  mode.set("dark");assert.equal(theme.props.get("theme"),"dark");stop();
+});
+
+test("native child mount observes the inserted view and releases it once",()=>{
+  const {host,root}=fixture(), events:string[]=[];
+  const stop=mountNative(host,root,()=>{
+    onMount(()=>{events.push("root");});
+    return nativeChild<Handle,{}>(()=>{
+      onMount(()=>{
+        assert.equal(root.children[0].kind,"view");
+        events.push("child");return ()=>events.push("released");
+      });
+      return nativeElement<Handle>("view",{});
+    },{});
+  },{});
+  stop();stop();assert.deepEqual(events,["child","root","released"]);
 });

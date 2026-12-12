@@ -11,3 +11,7 @@ Structural boundaries retain existing matching nodes, replace conditional branch
 ## Independent islands
 
 Use server renderIsland(id, setup, props) to emit a div with an independent hydratable root. On the browser, registerIsland(root, {strategy, load, props}) accepts a trusted asynchronous component loader (for example, a dynamic import of a hydration-compiled entry) and matching props. Strategies are immediate, idle, visible, interaction and manual. Unsupported browser scheduling APIs fall back to a timer or microtask. Static surrounding HTML need not be hydrated. activate() is idempotent while pending or hydrated; dispose() cancels scheduling and detaches resources. A failed handle must be disposed before registration again. The first interaction is not replayed or prevented; use immediate hydration for critical controls. Nested/overlapping islands are rejected, and registration is explicit. No automatic discovery, bundler code splitting, shared state orchestration or event replay is provided. Do not hydrate an enclosing root around these independent roots.
+
+## Mount hooks
+
+Initial hydration queues nested component mount hooks until every server marker and node has matched. Children run before their parent. A mismatch discards pending hooks. If a hook throws, hydration disposes the root, including previous hooks’ registered cleanup, and permits another attempt. Application side effects require explicit cleanup.

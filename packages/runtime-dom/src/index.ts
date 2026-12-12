@@ -104,15 +104,33 @@ export function element(tag:string,options:ElementOptions={},children:readonly D
 export function child<P>(setup:Component<P,DOMMount>,props:Readonly<P>):DOMMount {
   return (parent,owner,before)=>{
     const instance=instantiate(setup,props,owner);
-    try{instance.output(parent,instance.owner,before);}
+    try{instance.output(parent,instance.owner,before);instance.commitMount();}
     catch(error){try{instance.dispose();}catch(cleanup){throw new AggregateError([error,cleanup],"Child mount failed");}throw error;}
   };
 }
 export function mount<P>(parent:DOMContainer,setup:Component<P,DOMMount>,props:Readonly<P>):()=>void {
   const instance=instantiate(setup,props);
-  try{instance.output(parent,instance.owner);}
+  try{instance.output(parent,instance.owner);instance.commitMount();}
   catch(error){try{instance.dispose();}catch(cleanup){throw new AggregateError([error,cleanup],"Application mount failed");}throw error;}
   return ()=>instance.dispose();
+}
+
+/** Recover synchronous setup, attachment and mount-hook failures in one DOM subtree. */
+export function errorBoundary(content: DOMMount, fallback: (error: unknown) => DOMMount): DOMMount {
+  return (parent, owner, before) => {
+    function attempt(render: () => DOMMount): void {
+      const scope = createComponentOwner(owner);
+      try {
+        scope.run(() => untrack(() => render()(parent,scope,before)));
+      } catch (error) {
+        try { scope.dispose(); }
+        catch (cleanup) { throw new AggregateError([error,cleanup],"Boundary mount and cleanup failed"); }
+        throw error;
+      }
+    }
+    try { attempt(() => content); }
+    catch (error) { attempt(() => fallback(error)); }
+  };
 }
 
 /** Stable anchor and owned branch. Does not rerender the parent component. */
