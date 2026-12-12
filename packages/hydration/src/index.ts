@@ -249,26 +249,50 @@ export function each<T,K>(read: () => readonly T[], key: (item:T)=>K, render:(it
   };
 }
 const active = new WeakSet<Element | DocumentFragment>();
-/** Strict attachment: preserve server DOM on failure and detach all owned listeners/effects. */
-export function hydrate<P>(parent: Element | DocumentFragment, setup: Component<P,HydrationMount>, props: Readonly<P>): () => void {
+export interface HydrationOptions {
+  mismatch?: "throw" | "remount";
+  onMismatch?: (error:HydrationMismatch)=>void;
+}
+/** Strict by default. Explicit recovery replaces only the requested root's children. */
+export function hydrate<P>(parent: Element | DocumentFragment, setup: Component<P,HydrationMount>, props: Readonly<P>, options: HydrationOptions = {}): () => void {
   if (active.has(parent)) throw new Error("Root is already hydrated");
   active.add(parent);
   let instance: ComponentInstance<HydrationMount> | undefined;
+  let original: DocumentFragment | undefined;
   try {
     const attached = instantiate(setup,props);
     instance = attached;
     const pending: Array<() => void> = [];
     const cursor: Cursor = {parent,next:parent.firstChild,pending};
-    marker(cursor,"rv:root:1");
-    attached.owner.run(() => attached.output(cursor,attached.owner));
-    marker(cursor,"/rv:root:1");
-    complete(cursor);
-    // No client hooks until the entire server tree has matched.
+    try {
+      marker(cursor,"rv:root:1");
+      attached.owner.run(() => attached.output(cursor,attached.owner));
+      marker(cursor,"/rv:root:1");
+      complete(cursor);
+    } catch (error) {
+      if (!(error instanceof HydrationMismatch)) throw error;
+      options.onMismatch?.(error);
+      if (options.mismatch!=="remount") throw error;
+      attached.dispose();
+      pending.length=0;
+      const fresh=instantiate(setup,props);
+      instance=fresh;
+      original=parent.ownerDocument.createDocumentFragment();
+      while(parent.firstChild)original.appendChild(parent.firstChild);
+      const [,end]=createRange(parent,null,"rv:root:1");
+      fresh.owner.run(()=>fresh.output(freshCursor(parent,end),fresh.owner));
+    }
+    // A throwing mount hook must never trigger a second setup.
     for (const commit of pending.splice(0)) commit();
-    attached.commitMount();
+    instance.commitMount();
+    original=undefined;
   } catch (error) {
-    active.delete(parent);
-    try { instance?.dispose(); } catch (cleanup) { throw new AggregateError([error,cleanup],"Hydration and cleanup failed"); }
+    try { instance?.dispose(); }
+    catch (cleanup) { throw new AggregateError([error,cleanup],"Hydration and cleanup failed"); }
+    finally {
+      active.delete(parent);
+      if (original) parent.replaceChildren(original);
+    }
     throw error;
   }
   const owned = instance;

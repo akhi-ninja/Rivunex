@@ -36,11 +36,27 @@ const disposeHydration=HYD.hydrate(root,()=>HYD.element("section",{},[
  HYD.element("button",{attrs:{type:"button",id:"toggle"},events:{click:()=>shown.update(v=>!v)}},[HYD.text("Toggle")]),
  HYD.when(shown,HYD.element("p",{attrs:{id:"branch"}},[HYD.text("Visible")]))
 ]),{});
+const lazy=document.createElement("div");
+document.body.append(lazy);
+lazy.innerHTML='<!--rv:root:1--><button type="button"><!--rv:t-->Lazy 0<!--/rv:t--></button><!--/rv:root:1-->';
+let finish;
+const ready=new Promise(resolve=>{finish=resolve;});
+const island=HYD.registerIsland(lazy,{
+ strategy:"interaction",replayClicks:true,props:{},
+ load:async()=>{
+   await ready;
+   return ()=>{
+     const taps=signal(0);
+     return HYD.element("button",{attrs:{type:"button"},events:{click:()=>taps.update(n=>n+1)}},[HYD.text(()=>"Lazy "+taps())]);
+   };
+ }
+});
 window.fixture={
+ finishLoad:async()=>{finish();await island.activate();},
  audit:()=>auditDOM(document),
  reused:()=>original===root.querySelector("button"),
  disposeHydration,
- dispose(){disposeHydration();stop();router.dispose();},
+ dispose(){island.dispose();disposeHydration();stop();router.dispose();},
  async offline(){
   const storage=await indexedDBStorage(indexedDB,"rivunex-browser-test");
   try{

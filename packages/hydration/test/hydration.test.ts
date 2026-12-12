@@ -138,3 +138,33 @@ test("hydrated rows retain focus and selection across mixed moves, inserts and d
   assert.equal(fields[1].isConnected,false);
   stop();
 });
+
+test("opt-in remount rebuilds a mismatched root and keeps structural updates live",()=>{
+  const parent=root(s.renderHydratable(()=>s.text("old"),{})), shown=signal(true), errors:Error[]=[];
+  const stop=h.hydrate(parent,()=>h.when(shown,h.element("b",{},[h.text("new")])),{},
+    {mismatch:"remount",onMismatch:e=>errors.push(e)});
+  assert.equal(errors.length,1);assert.equal(parent.textContent,"new");
+  shown.set(false);assert.equal(parent.textContent,"");
+  shown.set(true);assert.equal(parent.textContent,"new");
+  stop();shown.set(false);assert.equal(parent.textContent,"new");
+});
+
+test("failed recovery restores the original nodes and unlocks the root",()=>{
+  const parent=root(s.renderHydratable(()=>s.text("old"),{})), original=Array.from(parent.childNodes);
+  assert.throws(()=>h.hydrate(parent,()=>{
+    onMount(()=>{throw Error("failed hook");});
+    return h.text("new");
+  },{},{mismatch:"remount"}),/failed hook/);
+  assert.equal(parent.childNodes.length,original.length);
+  original.forEach((node,i)=>assert.equal(parent.childNodes[i],node));
+  h.hydrate(parent,()=>h.text("old"),{})();
+});
+
+test("a hook error cannot trigger remount even if it resembles a mismatch",()=>{
+  const parent=root(s.renderHydratable(()=>s.text("ok"),{}));
+  let calls=0;
+  assert.throws(()=>h.hydrate(parent,()=>{
+    calls++;onMount(()=>{throw new h.HydrationMismatch("hook");});return h.text("ok");
+  },{},{mismatch:"remount"}),/hook/);
+  assert.equal(calls,1);
+});

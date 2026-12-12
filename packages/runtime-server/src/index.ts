@@ -45,11 +45,28 @@ export function slot(value: ServerMount | string | number | null | undefined): S
   return value == null ? fragment([]) : text(value);
 }
 
+type Parts = (owner: ComponentOwner) => Generator<string>;
+const producers = new WeakMap<ServerMount, Parts>();
+
+// Keep the synchronous mount contract for custom instructions and string rendering.
+function progressive(produce: Parts): ServerMount {
+  const mount: ServerMount = owner => Array.from(produce(owner)).join("");
+  producers.set(mount,produce);
+  return mount;
+}
+function* chunks(render: ServerMount,owner: ComponentOwner): Generator<string> {
+  const produce=producers.get(render);
+  if (produce) yield* produce(owner);
+  else yield render(owner);
+}
+
 export function fragment(children:readonly ServerMount[]):ServerMount {
-  return owner=>children.map(render=>render(owner)).join("");
+  return progressive(function* (owner) {
+    for (const render of children) yield* chunks(render,owner);
+  });
 }
 export function element(tag:string,options:ElementOptions={},children:readonly ServerMount[]=[]):ServerMount {
-  return owner=>{
+  return progressive(function* (owner) {
     if(!/^[a-zA-Z][a-zA-Z0-9-]*$/.test(tag)||blockedTags.has(tag.toLowerCase()))throw new Error("Unsupported HTML element: "+tag);
     if(hydrationOwners.has(owner)&&/^(textarea|title|select|option|template)$/i.test(tag))throw new Error("Unsupported hydration element: "+tag);
     const attributes=new Map<string,unknown>(Object.entries(options.attrs??{}));
@@ -59,20 +76,34 @@ export function element(tag:string,options:ElementOptions={},children:readonly S
     output+=">";
     if(voidTags.has(tag.toLowerCase())){
       if(children.length)throw new Error("Void element cannot have children: "+tag);
-      return output;
+      yield output;
+      return;
     }
-    const content=children.map(render=>render(owner)).join("");
-    // The HTML parser drops the first LF in these elements.
-    const prefix=/^(pre|textarea|listing)$/i.test(tag)&&content.startsWith("\n")?"\n":"";
-    return output+prefix+content+"</"+tag+">";
-  };
+    yield output;
+    let first=/^(pre|textarea|listing)$/i.test(tag);
+    for (const render of children) {
+      for (const part of chunks(render,owner)) {
+        if (!part) continue;
+        if (first && part.startsWith("\n")) yield "\n";
+        first=false;
+        yield part;
+      }
+    }
+    yield "</"+tag+">";
+  });
 }
 export function child<P>(setup:Component<P,ServerMount>,props:Readonly<P>):ServerMount {
-  return owner=>{
+  return progressive(function* (owner) {
     const instance=instantiate(setup,props,owner);
     if(hydrationOwners.has(owner)) hydrationOwners.add(instance.owner);
-    return instance.owner.run(()=>instance.output(instance.owner));
-  };
+    const iterator=chunks(instance.output,instance.owner);
+    // Never leave a component context installed across a stream suspension.
+    while (true) {
+      const part=instance.owner.run(()=>iterator.next());
+      if (part.done) return;
+      yield part.value;
+    }
+  });
 }
 function keyLabel(key:unknown):string {
   if(typeof key!=="string"&&(typeof key!=="number"||!Number.isFinite(key)))throw new TypeError("Hydration list keys must be strings or finite numbers");
@@ -80,27 +111,32 @@ function keyLabel(key:unknown):string {
   return Array.from({length:raw.length},(_,i)=>raw.charCodeAt(i).toString(16).padStart(4,"0")).join("");
 }
 export function when(condition:()=>boolean,yes:ServerMount,no?:ServerMount):ServerMount {
-  return owner=>{
+  return progressive(function* (owner) {
     const active=Boolean(condition());
-    const body=(active?yes:no)?.(owner)??"";
     const label="rv:when:"+(active?"1":"0");
-    return hydrationOwners.has(owner)?"<!--"+label+"-->"+body+"<!--/"+label+"-->":body;
-  };
+    const marked=hydrationOwners.has(owner);
+    if (marked) yield "<!--"+label+"-->";
+    const branch=active?yes:no;
+    if (branch) yield* chunks(branch,owner);
+    if (marked) yield "<!--/"+label+"-->";
+  });
 }
 export function each<T,K>(read:()=>readonly T[],key:(item:T)=>K,render:(item:()=>T,index:()=>number)=>ServerMount):ServerMount {
-  return owner=>{
+  return progressive(function* (owner) {
     const marked=hydrationOwners.has(owner);
     const seen=new Set<K>();
-    const body=read().map((item,index)=>{
+    if (marked) yield "<!--rv:each-->";
+    for (const [index,item] of read().entries()) {
       const id=key(item);
       if(seen.has(id))throw new Error("Duplicate list key");
       seen.add(id);
       const label=marked?"rv:item:"+keyLabel(id):"";
-      const body=render(()=>item,()=>index)(owner);
-      return marked?"<!--"+label+"-->"+body+"<!--/"+label+"-->":body;
-    }).join("");
-    return marked?"<!--rv:each-->"+body+"<!--/rv:each-->":body;
-  };
+      if (marked) yield "<!--"+label+"-->";
+      yield* chunks(render(()=>item,()=>index),owner);
+      if (marked) yield "<!--/"+label+"-->";
+    }
+    if (marked) yield "<!--/rv:each-->";
+  });
 }
 /** Setup and rendering are synchronous; every invocation owns a fresh root. */
 export function renderToString<P>(setup:Component<P,ServerMount>,props:Readonly<P>):string {
@@ -112,14 +148,45 @@ export function renderToString<P>(setup:Component<P,ServerMount>,props:Readonly<
 export async function renderWithData<P>(load:()=>Promise<P>,setup:Component<P,ServerMount>):Promise<string> {
   return renderToString(setup,await load());
 }
-/** A buffered HTML response as Web Streams, not incremental component streaming. */
-export function renderToStream<P>(setup:Component<P,ServerMount>,props:Readonly<P>):ReadableStream<Uint8Array> {
-  return new ReadableStream({
-    start(controller){
-      try{controller.enqueue(new TextEncoder().encode(renderToString(setup,props)));controller.close();}
-      catch(error){controller.error(error);}
-    }
-  });
+/** Pull-driven UTF-8 output. Cancellation releases the request's component scope. */
+export function renderToStream<P>(setup:Component<P,ServerMount>,props:Readonly<P>,options:{hydratable?:boolean}={}):ReadableStream<Uint8Array> {
+  const encoder=new TextEncoder();
+  function* render(): Generator<string> {
+    const instance=instantiate(setup,props);
+    try {
+      if (options.hydratable) {
+        hydrationOwners.add(instance.owner);
+        yield "<!--rv:root:1-->";
+      }
+      const iterator=chunks(instance.output,instance.owner);
+      while (true) {
+        const part=instance.owner.run(()=>iterator.next());
+        if (part.done) break;
+        if (part.value) yield part.value;
+      }
+      if (options.hydratable) yield "<!--/rv:root:1-->";
+    } finally { instance.dispose(); }
+  }
+  const iterator=render();
+  let carry="";
+  return new ReadableStream<Uint8Array>({
+    pull(controller) {
+      while (true) {
+        const part=iterator.next();
+        if (part.done) {
+          if (carry) controller.enqueue(encoder.encode(carry));
+          controller.close();
+          return;
+        }
+        // Adjacent text instructions may split a UTF-16 surrogate pair.
+        const value=carry+part.value;
+        carry=/[\uD800-\uDBFF]$/.test(value)?value.slice(-1):"";
+        const output=carry?value.slice(0,-1):value;
+        if (output) { controller.enqueue(encoder.encode(output)); return; }
+      }
+    },
+    cancel() { iterator.return(undefined); }
+  },{highWaterMark:0});
 }
 /** JSON for a non-executable script data block. Never serialize secrets. */
 export function serializeState(value:unknown):string {

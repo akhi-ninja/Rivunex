@@ -54,3 +54,44 @@ test("visible fallback and immediate activation",async()=>{
 test("invalid island IDs cannot inject HTML",()=>{
   assert.throws(()=>markup('bad"><script>'),/Invalid island/);
 });
+
+test("interaction replay catches clicks during loading and delivers them once",async()=>{
+  const root=page().querySelector("[data-rivunex-island]")!,button=root.querySelector("button")!;
+  const island=registerIsland(root,{strategy:"interaction",replayClicks:true,load:async()=>setup,props:{}});
+  button.dispatchEvent(new button.ownerDocument.defaultView!.Event("pointerdown",{bubbles:true}));
+  button.click();button.click();
+  await island.activate();assert.equal(button.textContent,"2");
+  button.click();assert.equal(button.textContent,"3");island.dispose();
+});
+
+test("activation by click replays only on the original enabled button",async()=>{
+  const root=page().querySelector("[data-rivunex-island]")!,button=root.querySelector("button")!;
+  const island=registerIsland(root,{strategy:"interaction",replayClicks:true,load:async()=>setup,props:{}});
+  button.click();await island.activate();assert.equal(button.textContent,"1");island.dispose();
+});
+
+test("disposal drops pending clicks and ignores load completion",async()=>{
+  const root=page().querySelector("[data-rivunex-island]")!,button=root.querySelector("button")!;
+  const island=registerIsland(root,{strategy:"interaction",replayClicks:true,load:async()=>setup,props:{}});
+  button.click();const task=island.activate();island.dispose();await task;
+  assert.equal(button.textContent,"0");assert.equal(island.status,"disposed");
+});
+
+test("a replaced button never receives a queued action",async()=>{
+  const root=page().querySelector("[data-rivunex-island]")!,button=root.querySelector("button")!;
+  button.textContent="old";
+  const island=registerIsland(root,{strategy:"interaction",replayClicks:true,hydration:{mismatch:"remount"},load:async()=>setup,props:{}});
+  button.click();await island.activate();
+  assert.notEqual(root.querySelector("button"),button);assert.equal(root.textContent,"0");island.dispose();
+});
+
+test("replay skips modified clicks and submit buttons and bounds queued clicks",async()=>{
+  const root=page().querySelector("[data-rivunex-island]")!,button=root.querySelector("button")!;
+  const island=registerIsland(root,{strategy:"interaction",replayClicks:true,load:async()=>setup,props:{}});
+  const click=(ctrlKey=false)=>button.dispatchEvent(new button.ownerDocument.defaultView!.MouseEvent("click",{bubbles:true,cancelable:true,ctrlKey}));
+  assert.equal(click(true),true);
+  button.type="submit";assert.equal(click(),true);button.type="button";
+  for(let i=0;i<20;i++)assert.equal(click(),false);
+  await island.activate();assert.equal(button.textContent,"16");
+  island.dispose();
+});
