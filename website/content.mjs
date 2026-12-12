@@ -8,6 +8,9 @@ export const sections=[
 {slug:"reactivity",title:"Signals and reactivity",group:"Core concepts",description:"Fine-grained state, computed values and owned effects.",blocks:[
 ["p","Signals are callable readers. Writes invalidate dependent computations; effects run synchronously after batching. No component-wide virtual DOM diff is required."],
 ["code",'import { signal, computed, effect, batch } from "@rivunex/core";\nconst count = signal(0);\nconst doubled = computed(() => count() * 2);\nconst stop = effect(() => console.log(doubled()));\nbatch(() => { count.set(1); count.set(2); });\nstop();\ndoubled.dispose();'],
+["h","Updates and recovery"],
+["p","Batch related writes to avoid running a waiting effect twice. Writes are immediate, so a failed batch does not roll back state. If the callback and pending effects both fail, inspect AggregateError.errors for both failures."],
+["p","When a computed read throws, a later read retries the calculation. Changes to its tracked inputs also wake subscribers, so valid data can restore the view."],
 ["h","Ownership"],["p","Use component owners and cleanup functions to release subscriptions and other resources. Computed functions should be pure."],["link","Reactivity reference","packages/reactivity/README.md"]]},
 {slug:"state",title:"State management",group:"Core concepts",description:"Standalone stores and optional framework adapters.",blocks:[
 ["code",'import { createStore } from "@rivunex/store";\nconst store = createStore(() => ({ count: 0 }));\nconst stop = store.subscribe(() => console.log(store.getState()));\nstore.setState(s => ({ count: s.count + 1 }));\nstop();\nstore.destroy();'],
