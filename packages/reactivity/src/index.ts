@@ -39,9 +39,10 @@ function flush() {
         break;
       }
       const jobs = [...pending];
-      pending.clear();
+      // Keep waiting jobs in the set so earlier writers cannot queue them twice.
+      // Once a job starts, another invalidation must schedule a new round.
       for (const job of jobs) {
-        if (!job.active) continue;
+        if (!pending.delete(job) || !job.active) continue;
         try { job.run(); } catch (error) { errors.push(error); }
       }
     }
@@ -54,8 +55,19 @@ function flush() {
 }
 export function batch<T>(fn: () => T): T {
   depth++;
-  try { return fn(); }
-  finally { depth--; flush(); }
+  let result: T;
+  try { result = fn(); }
+  catch (bodyError) {
+    depth--;
+    try { flush(); }
+    catch (flushError) {
+      throw new AggregateError([bodyError, flushError], "Batch and reactive flush failed");
+    }
+    throw bodyError;
+  }
+  depth--;
+  flush();
+  return result;
 }
 export function untrack<T>(fn: () => T): T {
   const previous = current;
@@ -118,8 +130,8 @@ export function createScope(): Scope {
           try { untrack(cleanup); } catch (error) { errors.push(error); }
         }
         cleanups.clear();
+        if (errors.length) throw new AggregateError(errors, "Scope cleanup errors");
       });
-      if (errors.length) throw new AggregateError(errors, "Scope cleanup errors");
     }
   };
   unlink = register(() => scope.dispose());
@@ -134,6 +146,20 @@ export function effect(fn: () => void | Cleanup): Cleanup {
   if (computing) throw new Error("Effects cannot be created inside computed values");
   let cleanup: void | Cleanup;
   let child: Scope | undefined;
+  function releaseRun(): void {
+    const previousChild = child, previousCleanup = cleanup;
+    child = undefined;
+    cleanup = undefined;
+    try { previousChild?.dispose(); }
+    catch (childError) {
+      try { if (previousCleanup) untrack(previousCleanup); }
+      catch (cleanupError) {
+        throw new AggregateError([childError, cleanupError], "Effect cleanup failed");
+      }
+      throw childError;
+    }
+    if (previousCleanup) untrack(previousCleanup);
+  }
   const effectOwner = owner;
   let unlink: Cleanup = () => {};
   const observer: Observer = {
@@ -147,8 +173,8 @@ export function effect(fn: () => void | Cleanup): Cleanup {
       current = undefined;
       owner = undefined;
       try {
-        if (child) { child.dispose(); child = undefined; }
-        if (cleanup) { const old = cleanup; cleanup = undefined; old(); }
+        try { releaseRun(); }
+        catch (error) { dispose(); throw error; }
         if (!observer.active) return;
         child = createScope();
         current = observer;
@@ -165,15 +191,15 @@ export function effect(fn: () => void | Cleanup): Cleanup {
     unlink();
     pending.delete(observer);
     detach(observer);
-    try { child?.dispose(); }
-    finally {
-      child = undefined;
-      if (cleanup) { const old = cleanup; cleanup = undefined; untrack(old); }
-    }
+    releaseRun();
   };
   if (effectOwner) unlink = (effectOwner as InternalScope).add(dispose);
   try { batch(() => observer.run()); }
-  catch (error) { dispose(); throw error; }
+  catch (error) {
+    try { dispose(); }
+    catch (cleanupError) { throw new AggregateError([error, cleanupError], "Effect setup and cleanup failed"); }
+    throw error;
+  }
   return dispose;
 }
 export interface Computed<T> {
@@ -182,7 +208,8 @@ export interface Computed<T> {
 }
 /** Lazy memoized derived state; invalidates downstream readers before effects run. */
 export function computed<T>(fn: () => T): Computed<T> {
-  let dirty = true;
+  // Failed reads are retryable, but must still propagate the next invalidation.
+  let status: "dirty" | "clean" | "failed" = "dirty";
   let evaluating = false;
   let value: T;
   let unlink: Cleanup = () => {};
@@ -191,8 +218,8 @@ export function computed<T>(fn: () => T): Computed<T> {
     deps: new Set(),
     active: true,
     invalidate() {
-      if (dirty) return;
-      dirty = true;
+      if (status === "dirty") return;
+      status = "dirty";
       notify(dep);
     },
     run() {}
@@ -201,15 +228,15 @@ export function computed<T>(fn: () => T): Computed<T> {
     if (!observer.active) throw new Error("Computed value is disposed");
     if (evaluating) throw new Error("Circular computed dependency");
     track(dep);
-    if (dirty) {
+    if (status !== "clean") {
       detach(observer);
       const previous = current;
       current = observer;
       evaluating = true;
       computing++;
-      dirty = false;
+      status = "clean";
       try { value = fn(); }
-      catch (error) { dirty = true; throw error; }
+      catch (error) { status = "failed"; throw error; }
       finally { computing--; evaluating = false; current = previous; }
     }
     return value;
@@ -234,25 +261,40 @@ export function watch<T>(
   let initialized = false;
   let previous: T;
   let cleanup: void | Cleanup;
-  const stop = effect(() => {
-    const next = source();
-    const changed = !initialized || !untrack(() => (options.equals ?? Object.is)(next, previous));
-    if (changed) {
+  let stopped = false;
+  let stopEffect: Cleanup | undefined;
+  function release(): void {
+    const old = cleanup;
+    cleanup = undefined;
+    if (old) untrack(old);
+  }
+  function dispose(): void {
+    if (stopped) return;
+    stopped = true;
+    unlink();
+    try { stopEffect?.(); }
+    finally { release(); }
+  }
+  // Immediate callbacks can dispose their own scope before effect() returns.
+  const unlink = register(dispose);
+  try {
+    stopEffect = effect(() => {
+      const next = source();
+      if (stopped || (initialized && untrack(() => (options.equals ?? Object.is)(next, previous)))) return;
       const old = initialized ? previous : undefined;
       const invoke = initialized || options.immediate;
       previous = next;
       initialized = true;
-      if (invoke) {
-        if (cleanup) { const oldCleanup = cleanup; cleanup = undefined; untrack(oldCleanup); }
-        cleanup = untrack(() => callback(next, old));
-      }
-    }
-  });
-  const dispose = () => {
-    try { stop(); }
-    finally { if (cleanup) { const old = cleanup; cleanup = undefined; untrack(old); } }
-  };
-  // Ensure callback cleanup also happens when the containing scope is disposed.
-  const unlink = register(dispose);
-  return () => { unlink(); dispose(); };
+      if (!invoke) return;
+      release();
+      if (stopped) return;
+      cleanup = untrack(() => callback(next, old));
+      if (stopped) release();
+    });
+  } catch (error) {
+    try { dispose(); }
+    catch (cleanupError) { throw new AggregateError([error, cleanupError], "Watch setup and cleanup failed"); }
+    throw error;
+  }
+  return dispose;
 }
