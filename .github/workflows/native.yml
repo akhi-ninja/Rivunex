@@ -45,7 +45,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -scheme RivunexIOS -destination "platform=iOS Simulator,id=$RIVUNEX_SIMULATOR" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/RivunexIOS.xcresult" test CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/rivunex-ios.log"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ios-test-evidence
@@ -95,7 +95,7 @@ jobs:
           disable-animations: true
           working-directory: native/android
           script: gradle --no-daemon :host:connectedDebugAndroidTest
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: android-test-evidence
