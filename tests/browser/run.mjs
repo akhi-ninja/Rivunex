@@ -29,7 +29,12 @@ try{
    await page.getByRole("button",{name:"Increment"}).click();
    assert.equal(await page.locator("#count").textContent(),"1");
    await page.locator("#rows li").first().evaluate(el=>{window.originalRow=el;});
-   await page.getByRole("button",{name:"Reverse"}).click();
+   const field=page.getByLabel("Edit Second");
+   await field.fill("Rivunex");
+   await field.evaluate(el=>el.setSelectionRange(1,5));
+   // Programmatic click keeps focus inside the row that moves.
+   await page.getByRole("button",{name:"Reverse"}).evaluate(el=>el.click());
+   assert.deepEqual(await field.evaluate(el=>[el===document.activeElement,el.selectionStart,el.selectionEnd]),[true,1,5]);
    assert.deepEqual(await page.locator("#rows li").allTextContents(),["Second","First"]);
    assert.equal(await page.locator("#rows li").last().evaluate(el=>el===window.originalRow),true);
    await page.getByLabel("Email").fill("invalid");

@@ -120,3 +120,21 @@ test("failed hydration hook releases the root for a retry",()=>{
   },{}),/attach failed/);
   h.hydrate(parent,()=>h.text("ok"),{})();
 });
+
+test("hydrated rows retain focus and selection across mixed moves, inserts and deletes",()=>{
+  const initial=[1,2,3,4],items=signal(initial);
+  const parent=root(s.renderHydratable(()=>s.each(()=>initial,n=>n,item=>
+    s.element("label",{},[s.text(item),s.element("input")])),{}));
+  const fields=parent.querySelectorAll("input");
+  const stop=h.hydrate(parent,()=>h.each(items,n=>n,item=>
+    h.element("label",{},[h.text(item),h.element("input")])),{});
+  const field=fields[3];
+  field.value="test input";field.focus();field.setSelectionRange(2,5);
+  items.set([4,5,1,3,6]);
+  assert.equal(parent.textContent,"45136");
+  assert.equal(parent.querySelector("input"),field);
+  assert.equal(parent.ownerDocument.activeElement,field);
+  assert.deepEqual([field.selectionStart,field.selectionEnd],[2,5]);
+  assert.equal(fields[1].isConnected,false);
+  stop();
+});

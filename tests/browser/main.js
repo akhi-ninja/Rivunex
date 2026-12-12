@@ -15,7 +15,7 @@ const stop=mount(document.querySelector("#app"),()=>Theme({mode:"light",children
  element("p",{attrs:{id:"count"}},[text(()=>count())]),
  Button({label:"Increment",onPress:()=>count.update(n=>n+1)}),
  Button({label:"Reverse",onPress:()=>items.set([...items()].reverse())}),
- element("ul",{attrs:{id:"rows"}},[each(items,item=>item.id,item=>element("li",{},[text(()=>item().label)]))]),
+ element("ul",{attrs:{id:"rows"}},[each(items,item=>item.id,item=>element("li",{},[text(()=>item().label),element("input",{attrs:{"aria-label":"Edit "+item().label}})]))]),
  Input({id:"email",label:"Email",value,error,onChange:v=>{value.set(v);error.set(v.includes("@")?"":"Enter an email address");}}),
  Link(router,{to:"/details/42",label:"Details"}),
  RouterView(router, {

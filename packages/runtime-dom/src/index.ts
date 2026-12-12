@@ -1,3 +1,5 @@
+import { reconcileKeyedRanges } from "./keyed.js";
+export { reconcileKeyedRanges };
 import { createComponentOwner, instantiate, effect, onDispose, signal, untrack, type ComponentOwner, type Component } from "@rivunex/core";
 import type { HostRenderer } from "@rivunex/renderer";
 
@@ -195,35 +197,23 @@ export function each<T,K>(read:()=>readonly T[],key:(item:T)=>K,render:(item:()=
         const keys=new Set<K>();
         for(const item of items){if(keys.has(item.key))throw new Error("Duplicate list key");keys.add(item.key);}
         untrack(()=>{
-          for(const [k,entry] of entries){if(!keys.has(k)){entry.owner.dispose();entries.delete(k);}}
+          const rows=items.map(data=>entries.get(data.key));
+          reconcileKeyedRanges(parent,end,rows,(i,anchor)=>{
+            const data=items[i],owned=createComponentOwner(boundary);
+            const entry={owner:owned,start:doc.createComment("rivunex:item"),end:doc.createComment("/rivunex:item"),item:signal(data.item),index:signal(data.index)};
+            try{
+              ownNode(parent,entry.start,owned,anchor);
+              ownNode(parent,entry.end,owned,anchor);
+              const mounted=owned.run(()=>render(entry.item,entry.index));
+              mounted(parent,owned,entry.end);
+              return entry;
+            }catch(error){owned.dispose();throw error;}
+          },row=>row.owner.dispose());
+          for(const [k,entry] of entries)if(!keys.has(k)){entry.owner.dispose();entries.delete(k);}
           for(const data of items){
-            let entry=entries.get(data.key);
-            if(!entry){
-              const owned=createComponentOwner(boundary);
-              entry={owner:owned,start:doc.createComment("rivunex:item"),end:doc.createComment("/rivunex:item"),item:signal(data.item),index:signal(data.index)};
-              try{
-                ownNode(parent,entry.start,owned,end);ownNode(parent,entry.end,owned,end);
-                const mounted=owned.run(()=>render(entry!.item,entry!.index));
-                mounted(parent,owned,entry.end);
-                entries.set(data.key,entry);
-              }catch(error){owned.dispose();throw error;}
-            }else{entry.item.set(data.item);entry.index.set(data.index);}
-          }
-          let anchor:Node=end;
-          for(let i=items.length-1;i>=0;i--){
-            const entry=entries.get(items[i].key)!;
-            if(entry.end.nextSibling!==anchor){
-              const fragment=doc.createDocumentFragment();
-              let node:Node|null=entry.start;
-              while(node){
-                const next:Node|null=node.nextSibling;
-                fragment.appendChild(node);
-                if(node===entry.end)break;
-                node=next;
-              }
-              parent.insertBefore(fragment,anchor);
-            }
-            anchor=entry.start;
+            const entry=rows[data.index]!;
+            entries.set(data.key,entry);
+            entry.item.set(data.item);entry.index.set(data.index);
           }
         });
       });

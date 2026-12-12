@@ -1,5 +1,5 @@
 import { instantiate, createComponentOwner, effect, onDispose, signal, untrack, batch, type Component, type ComponentOwner, type ComponentInstance } from "@rivunex/core";
-import { attachRef, setDOMProperty, type ElementOptions } from "@rivunex/runtime-dom";
+import { reconcileKeyedRanges, attachRef, setDOMProperty, type ElementOptions } from "@rivunex/runtime-dom";
 
 /** A forward-only cursor over existing server nodes. No virtual tree or DOM cloning. */
 interface Cursor { parent: Element | DocumentFragment; next: Node | null; creating?: boolean; pending?: Array<() => void>; }
@@ -135,18 +135,6 @@ function removeBetween(start: Comment, end: Comment): void {
   let node = start.nextSibling;
   while (node && node !== end) { const next = node.nextSibling; node.parentNode!.removeChild(node); node = next; }
 }
-function moveRange(parent: Element | DocumentFragment, start: Comment, end: Comment, before: Node): void {
-  if (end.nextSibling === before) return;
-  const fragment = parent.ownerDocument!.createDocumentFragment();
-  let node: Node | null = start;
-  while (node) {
-    const next: Node | null = node.nextSibling;
-    fragment.appendChild(node);
-    if (node === end) break;
-    node = next;
-  }
-  parent.insertBefore(fragment,before);
-}
 function createRange(parent: Element | DocumentFragment, before: Node | null, label: string): [Comment,Comment] {
   const start = parent.ownerDocument!.createComment(label);
   const end = parent.ownerDocument!.createComment("/"+label);
@@ -222,7 +210,11 @@ export function each<T,K>(read: () => readonly T[], key: (item:T)=>K, render:(it
       const owned=createComponentOwner(owner),item=signal(data.item),index=signal(data.index);
       const [start,end]=createRange(parent,before,data.label);
       try{owned.run(()=>render(item,index)(freshCursor(parent,end),owned));}
-      catch(error){owned.dispose();removeBetween(start,end);start.remove();end.remove();throw error;}
+      catch(error){
+        try { owned.dispose(); }
+        finally { removeBetween(start,end);start.remove();end.remove(); }
+        throw error;
+      }
       return {owner:owned,start,end,item,index};
     };
     for(const data of initial){
@@ -240,17 +232,18 @@ export function each<T,K>(read: () => readonly T[], key: (item:T)=>K, render:(it
       if(first){first=false;return;}
       untrack(()=>batch(()=>{
         const wanted=new Set(next.map(x=>x.id));
-        // Prepare new entries before removing existing entries.
-        const added=new Map<K,Entry>();
-        try{for(const data of next)if(!entries.has(data.id))added.set(data.id,create(data,end));}
-        catch(error){for(const entry of added.values()){entry.owner.dispose();removeBetween(entry.start,entry.end);entry.start.remove();entry.end.remove();}throw error;}
-        for(const [id,entry] of entries)if(!wanted.has(id)){
-          entry.owner.dispose();removeBetween(entry.start,entry.end);entry.start.remove();entry.end.remove();entries.delete(id);
+        const rows=next.map(data=>entries.get(data.id));
+        const discard=(entry:Entry)=>{
+          try { entry.owner.dispose(); }
+          finally { removeBetween(entry.start,entry.end);entry.start.remove();entry.end.remove(); }
+        };
+        reconcileKeyedRanges(parent,end,rows,(i,anchor)=>create(next[i],anchor),discard);
+        for(const [id,entry] of entries)if(!wanted.has(id)){discard(entry);entries.delete(id);}
+        for(const data of next){
+          const entry=rows[data.index]!;
+          entries.set(data.id,entry);
+          entry.item.set(data.item);entry.index.set(data.index);
         }
-        for(const [id,entry] of added)entries.set(id,entry);
-        for(const data of next){const entry=entries.get(data.id)!;entry.item.set(data.item);entry.index.set(data.index);}
-        let anchor:Node=end;
-        for(let i=next.length-1;i>=0;i--){const entry=entries.get(next[i].id)!;moveRange(parent,entry.start,entry.end,anchor);anchor=entry.start;}
       }));
     }));
   };
