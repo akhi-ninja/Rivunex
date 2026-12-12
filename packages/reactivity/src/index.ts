@@ -152,7 +152,10 @@ export function effect(fn: () => void | Cleanup): Cleanup {
         if (!observer.active) return;
         child = createScope();
         current = observer;
-        cleanup = child.run(fn);
+        const returned = child.run(fn);
+        // The effect can dispose its own scope before its callback returns.
+        if (observer.active) cleanup = returned;
+        else if (returned) untrack(returned);
       } finally { current = previous; owner = previousOwner; }
     }
   };

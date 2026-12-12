@@ -2,7 +2,7 @@ import { instantiate, createComponentOwner, effect, onDispose, signal, untrack, 
 import { setDOMProperty, type ElementOptions } from "@rivunex/runtime-dom";
 
 /** A forward-only cursor over existing server nodes. No virtual tree or DOM cloning. */
-interface Cursor { parent: Element | DocumentFragment; next: Node | null; creating?: boolean; }
+interface Cursor { parent: Element | DocumentFragment; next: Node | null; creating?: boolean; pending?: Array<() => void>; }
 export type HydrationMount = (cursor: Cursor, owner: ComponentOwner) => void;
 export class HydrationMismatch extends Error {
   constructor(message: string) { super(message); this.name = "HydrationMismatch"; }
@@ -95,7 +95,7 @@ export function element(tag: string, options: ElementOptions = {}, children: rea
         } else if (probe.getAttribute(attr) !== el.getAttribute(attr)) throw new HydrationMismatch("Attribute differs: " + name);
       }
       if (Object.keys(options.styles ?? {}).length) throw new HydrationMismatch("Style bindings are not supported during hydration");
-      const inner: Cursor = { parent: el, next: el.firstChild };
+      const inner: Cursor = { parent: el, next: el.firstChild, pending: cursor.pending };
       for (const mount of children) mount(inner, owned);
       complete(inner);
       for (const [name, read] of Object.entries(dynamic)) {
@@ -113,6 +113,8 @@ export function child<P>(setup: Component<P, HydrationMount>, props: Readonly<P>
   return (cursor, owner) => {
     const instance = instantiate(setup, props, owner);
     instance.owner.run(() => instance.output(cursor,instance.owner));
+    if (cursor.pending) cursor.pending.push(instance.commitMount);
+    else instance.commitMount();
   };
 }
 /** Boundaries retain their server nodes until the first structural update. */
@@ -249,11 +251,15 @@ export function hydrate<P>(parent: Element | DocumentFragment, setup: Component<
   try {
     const attached = instantiate(setup,props);
     instance = attached;
-    const cursor: Cursor = {parent,next:parent.firstChild};
+    const pending: Array<() => void> = [];
+    const cursor: Cursor = {parent,next:parent.firstChild,pending};
     marker(cursor,"rv:root:1");
     attached.owner.run(() => attached.output(cursor,attached.owner));
     marker(cursor,"/rv:root:1");
     complete(cursor);
+    // No client hooks until the entire server tree has matched.
+    for (const commit of pending.splice(0)) commit();
+    attached.commitMount();
   } catch (error) {
     active.delete(parent);
     try { instance?.dispose(); } catch (cleanup) { throw new AggregateError([error,cleanup],"Hydration and cleanup failed"); }

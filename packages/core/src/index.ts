@@ -23,6 +23,7 @@ interface OwnerState {
   scope: Scope;
   parent?: OwnerState;
   values: Map<symbol, unknown>;
+  registering?: MountHook[];
 }
 const owners = new WeakMap<ComponentOwner,OwnerState>();
 let current: OwnerState | undefined;
@@ -63,7 +64,16 @@ export function onDispose(cleanup: () => void): void {
   if (!current?.scope.active) throw new Error("onDispose requires an active component owner");
   current.scope.run(() => onCleanup(cleanup));
 }
+type MountHook = () => void | (() => void);
+
+/** Register synchronous work after client attachment. Server rendering never commits. */
+export function onMount(hook: MountHook): void {
+  if (!current?.scope.active || !current.registering) throw new Error("onMount requires component setup");
+  current.registering.push(hook);
+}
 export interface ComponentInstance<R> {
+  /** Renderer entry point. Only the first successful attachment runs hooks. */
+  commitMount(): void;
   readonly owner: ComponentOwner;
   readonly output: R;
   dispose(): void;
@@ -72,8 +82,28 @@ export interface ComponentInstance<R> {
 export function instantiate<P,R>(setup: Component<P,R>,props: Readonly<P>,parent?: ComponentOwner): ComponentInstance<R> {
   const owner = createComponentOwner(parent);
   try {
-    const output = owner.run(() => untrack(() => setup(props)));
-    return {owner,output,dispose:()=>owner.dispose()};
+    const state = owners.get(owner)!;
+    const hooks: MountHook[] = [];
+    state.registering = hooks;
+    const output = owner.run(() => untrack(() => {
+      try { return setup(props); } finally { delete state.registering; }
+    }));
+    if (hooks.length) owner.run(() => onCleanup(() => { hooks.length = 0; }));
+    function commitMount(): void {
+      if (!owner.active || !hooks.length) return;
+      const pending = hooks.splice(0);
+      owner.run(() => untrack(() => {
+        for (const hook of pending) {
+          if (!owner.active) break;
+          const cleanup = hook();
+          if (typeof cleanup === "function") {
+            if (owner.active) onDispose(() => cleanup());
+            else cleanup();
+          }
+        }
+      }));
+    }
+    return {owner,output,commitMount,dispose:()=>owner.dispose()};
   } catch (error) {
     try { owner.dispose(); } catch (cleanup) { throw new AggregateError([error,cleanup],"Component setup and cleanup failed"); }
     throw error;

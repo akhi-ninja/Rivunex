@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
-import { signal } from "@rivunex/core";
+import { signal, onMount } from "@rivunex/core";
 import * as h from "@rivunex/hydration";
 import * as s from "@rivunex/runtime-server";
 import { compile } from "@rivunex/compiler";
@@ -86,4 +86,37 @@ test("marker encoding supports hostile string keys without injecting markup",()=
   const parent=root(s.renderHydratable(()=>s.each(()=>keys,x=>x,()=>s.text("item")),{}));
   assert.equal(parent.querySelector("script"),null);
   const stop=h.hydrate(parent,()=>h.each(()=>keys,x=>x,()=>h.text("item")),{});stop();
+});
+
+test("SSR skips mount hooks and strict hydration commits children only after root validation",()=>{
+  const log:string[]=[];
+  const markup=s.renderHydratable(()=>{
+    onMount(()=>{log.push("server");});
+    return s.element("div",{},[s.child(()=>s.text("ready"),{})]);
+  },{});
+  const parent=root(markup), original=parent.firstChild;
+  const setup=()=>{
+    onMount(()=>{log.push("root");});
+    return h.element("div",{},[h.child(()=>{
+      onMount(()=>{log.push("child");return ()=>log.push("cleanup");});
+      return h.text("ready");
+    },{})]);
+  };
+  parent.append("extra");
+  assert.throws(()=>h.hydrate(parent,setup,{}),h.HydrationMismatch);
+  assert.deepEqual(log,[]);
+  parent.lastChild!.remove();
+  const stop=h.hydrate(parent,setup,{});
+  assert.equal(parent.firstChild,original);
+  assert.deepEqual(log,["child","root"]);
+  stop();stop();assert.deepEqual(log,["child","root","cleanup"]);
+});
+
+test("failed hydration hook releases the root for a retry",()=>{
+  const parent=root(s.renderHydratable(()=>s.text("ok"),{}));
+  assert.throws(()=>h.hydrate(parent,()=>{
+    onMount(()=>{throw Error("attach failed");});
+    return h.text("ok");
+  },{}),/attach failed/);
+  h.hydrate(parent,()=>h.text("ok"),{})();
 });
