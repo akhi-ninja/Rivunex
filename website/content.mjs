@@ -17,6 +17,9 @@ export const sections=[
 ["p","Stores use immutable snapshot conventions. Create stores per request for SSR. Optional React, Vue, Angular and Svelte adapters are separate packages, not core dependencies."],["link","Store reference","packages/store/README.md"]]},
 {slug:"components",title:"Components and UI",group:"Core concepts",description:"Direct mount instructions, TSX and reusable UI contracts.",blocks:[
 ["code",'import { signal } from "@rivunex/core";\nimport { mount } from "@rivunex/runtime-dom";\nconst App = () => {\n  const count = signal(0);\n  return <button type="button" onClick={() => count.update(n => n + 1)}>{count()}</button>;\n};\nmount(document.querySelector("#app")!, App, {});'],
+["h","Children and element refs"],
+["p","Render nested JSX with {props.children} or {children}. Use a ref to access a DOM element from onMount. Server rendering skips intrinsic refs, and hydration attaches them after the markup matches."],
+["code",'import { onMount } from "@rivunex/core";\nimport type { DOMMount } from "@rivunex/runtime-dom";\n\nconst Panel = (props: {children?: DOMMount}) => (\n  <section>{props.children}</section>\n);\nconst Search = () => {\n  const field = {current: null as HTMLInputElement | null};\n  onMount(() => { field.current?.focus(); });\n  return <Panel><input ref={field} aria-label="Search" /></Panel>;\n};'],
 ["h","Component lifetime"],
 ["p","Register onMount during setup. It runs once after the component attaches on the client. Return a synchronous cleanup function to release resources when the component is removed. Server rendering skips mount hooks."],
 ["code",'import { onMount } from "@rivunex/core";\nimport { element } from "@rivunex/runtime-dom";\n\nfunction Page() {\n  onMount(() => {\n    const resize = () => console.log(window.innerWidth);\n    window.addEventListener("resize", resize);\n    return () => window.removeEventListener("resize", resize);\n  });\n  return element("main");\n}'],

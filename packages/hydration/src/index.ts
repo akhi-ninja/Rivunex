@@ -1,5 +1,5 @@
 import { instantiate, createComponentOwner, effect, onDispose, signal, untrack, batch, type Component, type ComponentOwner, type ComponentInstance } from "@rivunex/core";
-import { setDOMProperty, type ElementOptions } from "@rivunex/runtime-dom";
+import { attachRef, setDOMProperty, type ElementOptions } from "@rivunex/runtime-dom";
 
 /** A forward-only cursor over existing server nodes. No virtual tree or DOM cloning. */
 interface Cursor { parent: Element | DocumentFragment; next: Node | null; creating?: boolean; pending?: Array<() => void>; }
@@ -50,6 +50,12 @@ export function text(value: string | number | (() => string | number | null | un
     if (typeof value === "function") owner.run(() => effect(() => { const next = read(); if (node.data !== next) node.data = next; }));
   };
 }
+/** Render a component's children without converting mount instructions to text. */
+export function slot(value: HydrationMount | string | number | null | undefined): HydrationMount {
+  if (typeof value === "function") return value;
+  return value == null ? fragment([]) : text(value);
+}
+
 export function fragment(children: readonly HydrationMount[]): HydrationMount {
   return (cursor, owner) => { for (const child of children) child(cursor, owner); };
 }
@@ -71,6 +77,7 @@ export function element(tag: string, options: ElementOptions = {}, children: rea
         for(const [event,handler] of Object.entries(options.events??{})){el.addEventListener(event,handler);onDispose(()=>el.removeEventListener(event,handler));}
         cursor.parent.insertBefore(el,cursor.next);
         for(const mount of children)mount({parent:el,next:null,creating:true},owned);
+        if(options.ref!=null)attachRef(owned,el,options.ref);
       });
       return;
     }
@@ -98,6 +105,12 @@ export function element(tag: string, options: ElementOptions = {}, children: rea
       const inner: Cursor = { parent: el, next: el.firstChild, pending: cursor.pending };
       for (const mount of children) mount(inner, owned);
       complete(inner);
+      const ref=options.ref;
+      if(ref!=null){
+        const attach=()=>attachRef(owned,el,ref);
+        if(cursor.pending)cursor.pending.push(attach);
+        else attach();
+      }
       for (const [name, read] of Object.entries(dynamic)) {
         let initial = true;
         effect(() => { const next = read(); if (initial) { initial = false; return; } setDOMProperty(el,name,next); });

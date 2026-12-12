@@ -39,6 +39,12 @@ const hydrationOwners = new WeakSet<ComponentOwner>();
 export function text(value:string|number|(()=>string|number|null|undefined)):ServerMount {
   return owner=>{ const content=escapeHTML(String((typeof value==="function"?value():value)??"")); return hydrationOwners.has(owner)?"<!--rv:t-->"+content+"<!--/rv:t-->":content; };
 }
+/** Render a component's children without converting mount instructions to text. */
+export function slot(value: ServerMount | string | number | null | undefined): ServerMount {
+  if (typeof value === "function") return value;
+  return value == null ? fragment([]) : text(value);
+}
+
 export function fragment(children:readonly ServerMount[]):ServerMount {
   return owner=>children.map(render=>render(owner)).join("");
 }

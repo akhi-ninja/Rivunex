@@ -23,7 +23,8 @@ export namespace JSX {
     onPointerDown?:EventHandler<PointerEvent>;onPointerUp?:EventHandler<PointerEvent>;
     onMouseEnter?:EventHandler<MouseEvent>;onMouseLeave?:EventHandler<MouseEvent>;
   };
-  type HTMLProps<K extends keyof HTMLElementTagNameMap> = Common & (
+  type RefProps<T> = {ref?: ((node:T|null)=>void) | {current:T|null} | null};
+  type HTMLProps<K extends keyof HTMLElementTagNameMap> = Common & RefProps<HTMLElementTagNameMap[K]> & (
     K extends "a" ? {href?:string;target?:string;rel?:string;download?:string|boolean} :
     K extends "img" ? {src?:string;alt?:string;width?:number|string;height?:number|string;loading?:"lazy"|"eager"} :
     K extends "button" ? {type?:"button"|"submit"|"reset";disabled?:boolean;name?:string;value?:string} :
@@ -40,5 +41,5 @@ export namespace JSX {
   type SVGProps = Common & {viewBox?:string;width?:number|string;height?:number|string;fill?:string;stroke?:string;"stroke-width"?:number|string;d?:string;x?:number|string;y?:number|string;cx?:number|string;cy?:number|string;r?:number|string;rx?:number|string;ry?:number|string;x1?:number|string;x2?:number|string;y1?:number|string;y2?:number|string;points?:string;transform?:string;opacity?:number|string};
   type Blocked = "script"|"iframe"|"object"|"embed"|"base"|"link"|"meta"|"style";
   export type IntrinsicElements = {[K in Exclude<keyof HTMLElementTagNameMap,Blocked>]:HTMLProps<K>} &
-    {[K in Exclude<keyof SVGElementTagNameMap,keyof HTMLElementTagNameMap|Blocked>]:SVGProps};
+    {[K in Exclude<keyof SVGElementTagNameMap,keyof HTMLElementTagNameMap|Blocked>]:SVGProps & RefProps<SVGElementTagNameMap[K]>};
 }

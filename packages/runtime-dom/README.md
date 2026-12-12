@@ -1,6 +1,6 @@
 # @rivunex/runtime-dom
 
-Experimental direct DOM runtime. No virtual DOM or React/Vue dependency. Uses explicit mount instructions and reactive readers; JSX compilation is a later phase.
+Experimental direct DOM runtime. No virtual DOM or React/Vue dependency. Uses explicit mount instructions and reactive readers; The Rivunex compiler lowers supported TSX to these instructions.
 
 ```ts
 import { signal } from "@rivunex/core";
@@ -32,3 +32,8 @@ const status = errorBoundary(
 ```
 
 The boundary disposes an unsuccessful subtree before invoking the fallback. A failed fallback propagates to the enclosing boundary or root. This covers synchronous initial setup, DOM insertion and mount hooks. Event handlers, later reactive updates, asynchronous work and hydration are outside this boundary. Prefer a short user-facing fallback message over displaying raw exceptions.
+
+
+## Element refs
+
+Pass `ref` in the element options to receive the inserted element after its children attach. Callback refs receive `null` on disposal. Object refs clear only if they still point at the disposed node. Use one ref per live element. A throwing ref participates in synchronous mount recovery.

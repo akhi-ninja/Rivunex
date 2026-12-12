@@ -36,3 +36,15 @@ test("server and hydration namespaces type their own mount outputs",async()=>{
     assert.deepEqual(errors,[]);
   }
 });
+test("element refs infer HTML and SVG node types and reject incompatible refs",async()=>{
+  const valid=await diagnostics(prefix+`
+    const field:{current:HTMLInputElement|null}={current:null};
+    const view=<><input ref={field}/><button ref={node=>node?.focus()}/><svg><circle ref={node=>node?.r.baseVal.value}/></svg></>;
+  `);
+  assert.deepEqual(valid,[]);
+  const invalid=await diagnostics(prefix+`
+    const field:{current:HTMLInputElement|null}={current:null};
+    const view=<><div ref="bad"/><button ref={field}/><input ref={node=>node?.missing}/></>;
+  `);
+  assert.ok(invalid.length>=3,JSON.stringify(invalid));
+});

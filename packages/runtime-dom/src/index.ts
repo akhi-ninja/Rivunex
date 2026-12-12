@@ -69,7 +69,24 @@ export function text(value: string | number | (()=>string|number|null|undefined)
     });
   };
 }
+export type ElementRef = ((node: Element | null) => void) | {current: Element | null};
+
+/** Both renderers bind refs to the lifetime of the element's owner. */
+export function attachRef(owner: ComponentOwner, node: Element, ref: ElementRef): void {
+  if (!owner.active) return;
+  owner.run(() => untrack(() => {
+    if (typeof ref === "function") {
+      onDispose(() => ref(null));
+      ref(node);
+    } else {
+      if (!ref || typeof ref !== "object" || !("current" in ref)) throw new TypeError("Invalid element ref");
+      onDispose(() => { if (ref.current === node) ref.current = null; });
+      ref.current = node;
+    }
+  }));
+}
 export interface ElementOptions {
+  ref?: ElementRef | null;
   attrs?: Readonly<Record<string,unknown>>;
   bindings?: Readonly<Record<string,()=>unknown>>;
   events?: Readonly<Record<string,(event:Event)=>void>>;
@@ -97,6 +114,7 @@ export function element(tag:string,options:ElementOptions={},children:readonly D
         }
         ownNode(parent,node,childOwner,before);
         for(const child of children)child(node,childOwner);
+        if(options.ref!=null)attachRef(childOwner,node,options.ref);
       });
     }catch(error){try{childOwner.dispose();}catch(cleanup){throw new AggregateError([error,cleanup],"DOM mount failed");}throw error;}
   };
@@ -211,6 +229,12 @@ export function each<T,K>(read:()=>readonly T[],key:(item:T)=>K,render:(item:()=
       });
     });
   };
+}
+
+/** Render a component's children without converting mount instructions to text. */
+export function slot(value: DOMMount | string | number | null | undefined): DOMMount {
+  if (typeof value === "function") return value;
+  return value == null ? fragment([]) : text(value);
 }
 
 /** Mount a group of instructions without adding a wrapper element. */

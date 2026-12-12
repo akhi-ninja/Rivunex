@@ -53,6 +53,10 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
           report(expr,"RIV-COMP-004","Unsupported JSX expression; use a conditional or explicit each() mount.");
           return empty();
         }
+        if ((ts.isIdentifier(expr) && expr.text==="children") ||
+            (ts.isPropertyAccessExpression(expr) && expr.name.text==="children")) {
+          return runtime("slot",[visitExpr(expr)]);
+        }
         return runtime("text",[arrow(visitExpr(expr))]);
       };
       const children=(nodes:readonly ts.JsxChild[]):ts.Expression[]=>{
@@ -80,6 +84,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
         const tag=opening.tagName.getText(file);
         const intrinsic=/^[a-z][a-zA-Z0-9-]*$/.test(tag);
         const attrs:ts.ObjectLiteralElementLike[]=[],bindings:ts.ObjectLiteralElementLike[]=[],events:ts.ObjectLiteralElementLike[]=[],props:ts.ObjectLiteralElementLike[]=[];
+        const refs:ts.ObjectLiteralElementLike[]=[];
         const meta:ElementMetadata={...span(node),tag,attributes:[],reactiveAttributes:[],events:[]};
         elements.push(meta);
         const names=new Set<string>();
@@ -96,14 +101,17 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
           else if(ts.isJsxExpression(init)&&init.expression)expression=visitExpr(init.expression);
           else {report(attr,"RIV-COMP-005","Unsupported attribute initializer.");continue;}
           if(!intrinsic){props.push(prop(name,expression));continue;}
-          if(/^on[A-Z]/.test(name)){
+          if(name==="ref"){
+            if(!dynamic)report(attr,"RIV-COMP-009","Element refs require an expression.");
+            else if(target!=="server")refs.push(prop("ref",expression));
+          }else if(/^on[A-Z]/.test(name)){
             if(!dynamic){report(attr,"RIV-COMP-006","Event handlers require an expression.");continue;}
             const event=name.slice(2).toLowerCase();
             // Explicit callable wrapper resolves the handler at event time.
             const e=f.createUniqueName("__event");
             events.push(prop(event,f.createArrowFunction(undefined,undefined,[f.createParameterDeclaration(undefined,undefined,e)],undefined,f.createToken(ts.SyntaxKind.EqualsGreaterThanToken),f.createCallExpression(f.createParenthesizedExpression(expression),undefined,[e]))));
             meta.events.push(event);
-          }else if(name.toLowerCase().startsWith("on")||name==="style"||name==="ref"||name==="key"){
+          }else if(name.toLowerCase().startsWith("on")||name==="style"||name==="key"){
             report(attr,"RIV-COMP-007","Unsupported intrinsic attribute: "+name);
           }else if(dynamic){bindings.push(prop(name,arrow(expression)));meta.reactiveAttributes.push(name);}
           else attrs.push(prop(name,expression));
@@ -112,7 +120,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
         if(intrinsic){
           if(tag==="img"&&!names.has("alt"))report(node,"RIV-A11Y-001","Image is missing alternative text.","warning");
           if(tag==="button"&&!names.has("type"))report(node,"RIV-A11Y-002","Consider an explicit button type.","warning");
-          return runtime("element",[f.createStringLiteral(tag),obj([prop("attrs",obj(attrs)),prop("bindings",obj(bindings)),prop("events",obj(events))]),array(childNodes)]);
+          return runtime("element",[f.createStringLiteral(tag),obj([prop("attrs",obj(attrs)),prop("bindings",obj(bindings)),prop("events",obj(events)),...refs]),array(childNodes)]);
         }
         if(!ts.isIdentifier(opening.tagName)&&!ts.isPropertyAccessExpression(opening.tagName)){
           report(node,"RIV-COMP-008","Unsupported component tag.");return empty();
