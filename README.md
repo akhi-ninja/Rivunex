@@ -1,5 +1,7 @@
 # Rivunex
 
+<img src="website/logo.svg" alt="Rivunex logo" width="64" height="64">
+
 **One framework. Every platform. Every runtime.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -38,4 +40,4 @@ See [npm release preparation](docs/npm-release-plan.md) for the proposed 0.1.0-a
 
 ## Documentation portal
 
-Build the framework-powered documentation site with `npm run build` and `npm run docs:build`. See [website instructions](website/README.md). The portal is not deployed publicly yet.
+Build the framework-powered documentation site with `npm run build` and `npm run docs:build`. See [website instructions](website/README.md). The portal is built using Rivunex's own server runtime and SSG. Vercel configuration is included; deployment status is verified separately.
