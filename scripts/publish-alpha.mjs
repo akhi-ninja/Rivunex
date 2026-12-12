@@ -31,30 +31,44 @@ console.log("Verified all 25 candidate tarballs, manifests, digests and dependen
 if(publish){
  const cwd=await mkdtemp(join(tmpdir(),"rivunex-publish-"));
  const npm=(args)=>spawnSync("npm",[...args,"--registry",registry],{cwd,encoding:"utf8",timeout:120000,maxBuffer:2*1024*1024});
- function view(item){
-  const result=npm(["view",item.name+"@"+version,"dist.integrity","--json"]);
+ function view(item,target=version,field="dist.integrity"){
+  const result=npm(["view",item.name+"@"+target,field,"--json","--prefer-online"]);
   if(result.status===0){const value=JSON.parse(result.stdout||"null");if(typeof value!=="string")throw Error("Unclear registry response for "+item.name);return value;}
   if(/\bE404\b/.test(result.stderr??""))return null;
   throw Error("Registry lookup failed: "+item.name+"; inspect npm authentication and connectivity");
  }
  try{
   if(npm(["whoami"]).status!==0)throw Error("npm authentication failed; confirm token permissions and expiration");
+
+  // A public placeholder does not prove which bytes are awaiting approval.
+  const holding=item=>view(item,"0.0.0-stage","version")==="0.0.0-stage";
+  const review=[];
+  async function defer({item,path}){
+   const sha=createHash("sha1").update(await readFile(path)).digest("hex");
+   review.push(item.name);
+   console.log("Review in npm Staged Packages: "+item.name+"@"+version+" expected SHASUM "+sha);
+  }
   const pending=[];
   for(const entry of entries){const existing=view(entry.item);if(existing!==null&&existing!==entry.item.integrity)throw Error("Version collision: "+entry.item.name);if(existing===null)pending.push(entry);}
   console.log("Registry preflight complete; "+pending.length+" packages absent");
-  for(const {item,path} of pending){
+  for(const entry of pending){
+   const {item,path}=entry;
+   if(holding(item)){await defer(entry);continue;}
    const result=npm(["publish",path,"--access","public","--tag","alpha","--ignore-scripts","--provenance"]);
    if(result.status!==0)throw Error("Publish stopped at "+item.name+"; inspect npm error code and reconcile immutable versions before rerun: "+(result.stderr??"").split("\n").filter(x=>/npm error code|npm ERR! code/.test(x)).join(" "));
-   console.log("Published "+item.name+"@"+version);
-   let verified=false;
+   console.log("Submitted "+item.name+"@"+version);
+   let verified=false,staged=false;
    for(let attempt=0;attempt<6;attempt++){
     const integrity=view(item);
     if(integrity===item.integrity){verified=true;break;}
     if(integrity!==null)throw Error("Registry integrity mismatch: "+item.name);
+    if(holding(item)){staged=true;break;}
     await new Promise(ok=>setTimeout(ok,5000));
    }
+   if(staged){await defer(entry);continue;}
    if(!verified)throw Error("Published version not visible yet: "+item.name);
   }
+  if(review.length)throw Error(review.length+" package(s) have npm placeholders. Review publisher, alpha tag, version and SHASUM in npm, approve matching entries, then rerun to verify. Investigate missing stages before retrying.");
   for(const {item} of entries)if(view(item)!==item.integrity)throw Error("Final registry verification failed: "+item.name);
   console.log("All 25 exact alpha versions verified in npm registry");
  }finally{await rm(cwd,{recursive:true,force:true});}
