@@ -1,0 +1,80 @@
+name: Publish Rivunex alpha
+on:
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: 'Type publish 0.1.0-alpha.1 after reviewing release checks and artifact'
+        required: true
+        type: string
+      candidate_run:
+        description: 'Successful main CI run ID with reviewed alpha artifact'
+        required: true
+        type: string
+      candidate_sha:
+        description: 'Exact 40-character main commit SHA from the reviewed CI run'
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: rivunex-npm-alpha
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Verify release approval and successful main checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPROVAL: ${{ inputs.approval }}
+          CANDIDATE_RUN: ${{ inputs.candidate_run }}
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+        run: |
+          set -euo pipefail
+          test "$APPROVAL" = "publish 0.1.0-alpha.1"
+          [[ "$CANDIDATE_RUN" =~ ^[0-9]+$ ]]
+          [[ "$CANDIDATE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          # The reviewed candidate may be an ancestor of the workflow commit (workflow-only changes).
+          gh api "repos/$GITHUB_REPOSITORY/compare/$CANDIDATE_SHA...$GITHUB_SHA" --jq '.status' | grep -Ex 'identical|ahead'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN" > "$RUNNER_TEMP/run.json"
+          jq -e --arg sha "$CANDIDATE_SHA" '.name=="CI" and .head_branch=="main" and .event=="push" and .conclusion=="success" and .head_sha==$sha' "$RUNNER_TEMP/run.json"
+          for name in "Security" "Browser integration" "Native SDK integration" "Comparative benchmarks"; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$CANDIDATE_SHA&per_page=100" | jq -e --arg name "$name" '.workflow_runs | any(.name==$name and .head_branch=="main" and .conclusion=="success")'
+          done
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN/artifacts" | jq -e '.artifacts | map(select(.name=="rivunex-alpha-candidate" and .expired==false)) | length==1'
+          gh run download "$CANDIDATE_RUN" --name rivunex-alpha-candidate --dir "$RUNNER_TEMP/alpha"
+          node scripts/publish-alpha.mjs "$RUNNER_TEMP/alpha" --verify
+  publish:
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: npm-release
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          registry-url: https://registry.npmjs.org
+      - name: Retrieve previously validated artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN: ${{ inputs.candidate_run }}
+        run: gh run download "$CANDIDATE_RUN" --name rivunex-alpha-candidate --dir "$RUNNER_TEMP/alpha"
+      - name: Publish exact approved alpha tarballs
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          RIVUNEX_RELEASE_APPROVAL: ${{ inputs.approval }}
+        run: node scripts/publish-alpha.mjs "$RUNNER_TEMP/alpha" --publish
