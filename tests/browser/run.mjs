@@ -43,12 +43,16 @@ try{
    assert.equal(await page.getByLabel("Email").getAttribute("aria-invalid"),"false");
    const routeHeading = name => page.getByRole("heading", {level: 2, name, exact: true});
    await routeHeading("Home screen").waitFor();
+   const draft=page.getByLabel("Layout draft");
+   await draft.fill("Keep my changes");
    await page.getByRole("link",{name:"Details"}).click();
    await page.waitForURL("**/details/42");
    await routeHeading("Details 42").waitFor();
+   assert.equal(await draft.inputValue(),"Keep my changes");
    await page.goBack();
    await page.waitForURL(origin + "/");
    await routeHeading("Home screen").waitFor();
+   assert.equal(await draft.inputValue(),"Keep my changes");
    assert.equal(await page.evaluate(()=>window.fixture.reused()),true);
    await page.locator("#hydrated-button").click();
    assert.equal(await page.locator("#hydrated-button").textContent(),"Hydrated 1");
