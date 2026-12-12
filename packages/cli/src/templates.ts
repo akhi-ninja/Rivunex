@@ -2,7 +2,7 @@ export const templates=["basic","ssg","ssr","fullstack"] as const;
 export type Template=typeof templates[number];
 export type ProjectFiles=Readonly<Record<string,string>>;
 const json=(value:unknown)=>JSON.stringify(value,null,2)+"\n";
-const version="0.0.1";
+const version="0.1.0-alpha.1";
 export function projectFiles(name:string,template:Template):ProjectFiles{
   if(!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(name))throw new Error("Use a lowercase project name (letters, digits, hyphens, underscores)");
   if(!templates.includes(template))throw new Error("Unknown template: "+template);
@@ -33,6 +33,6 @@ export function projectFiles(name:string,template:Template):ProjectFiles{
   if(!web)files["tsconfig.build.json"]=json({extends:"./tsconfig.json",compilerOptions:{noEmit:false,outDir:"build",rootDir:"src"}});
   files[".gitignore"]="node_modules/\ndist/\nbuild/\n.env\n.env.*\n!.env.example\n";
   if(!web)files[".env.example"]=template==="ssg"?"SITE_ORIGIN=https://example.com\n":"PORT=3000\nSITE_ORIGIN=http://localhost:3000\n";
-  files["README.md"]="# "+name+"\n\nRivunex "+template+" starter (experimental).\n\nRivunex packages are private workspaces at version "+version+"; use locally built workspace packages or a trusted internal registry until public release. Do not install unverified packages claiming these names.\n\n"+(web?"Run npm run dev for development, npm run typecheck for semantic checking and npm run build for a static browser bundle.\n":template==="ssg"?"Set SITE_ORIGIN in your process environment and run npm run build. The static output directory must not exist; choose another via node build/main.js /path/to/new-output.\n":"Run npm run build then npm run serve. The server binds loopback only. Set PORT and SITE_ORIGIN in your process environment. This is a demo, not a production authentication or database implementation.\n")+"\nThe .env.example file is documentation only; environment files are not automatically loaded.\n";
+  files["README.md"]="# "+name+"\n\nRivunex "+template+" starter (experimental).\n\nThis starter targets the Rivunex developer-preview candidate at version "+version+"; use verified release tarballs or the official npm packages once publication is confirmed. Do not install unverified packages claiming these names.\n\n"+(web?"Run npm run dev for development, npm run typecheck for semantic checking and npm run build for a static browser bundle.\n":template==="ssg"?"Set SITE_ORIGIN in your process environment and run npm run build. The static output directory must not exist; choose another via node build/main.js /path/to/new-output.\n":"Run npm run build then npm run serve. The server binds loopback only. Set PORT and SITE_ORIGIN in your process environment. This is a demo, not a production authentication or database implementation.\n")+"\nThe .env.example file is documentation only; environment files are not automatically loaded.\n";
   return Object.freeze(files);
 }

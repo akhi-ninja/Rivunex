@@ -34,6 +34,13 @@ jobs:
       - run: npm run build
       - run: npm run release:pack -- --pack "$RUNNER_TEMP/rivunex-candidate"
       - run: npm run release:consumer -- "$RUNNER_TEMP/rivunex-candidate"
+      - run: npm run release:pack -- --public-candidate "$RUNNER_TEMP/rivunex-alpha"
+      - run: npm run release:consumer -- "$RUNNER_TEMP/rivunex-alpha"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rivunex-alpha-candidate
+          path: ${{ runner.temp }}/rivunex-alpha/
+          retention-days: 14
       - run: npm run build:example
       - run: npm run build:static-example -- "$RUNNER_TEMP/rivunex-static-site"
       - run: npm run docs:build -- "$RUNNER_TEMP/rivunex-docs"
