@@ -3,7 +3,7 @@ import {join,resolve} from "node:path";
 import {tmpdir} from "node:os";
 import {createHash} from "node:crypto";
 import {spawnSync} from "node:child_process";
-const version="0.1.0-alpha.1";
+const version="0.1.0-alpha.2";
 const names="a11y agents ai angular cli compiler core hydration mcp native offline react reactivity renderer router runtime-dom runtime-server seo server ssg store svelte ui vite vue".split(" ").map(n=>"@rivunex/"+n);
 const registry="https://registry.npmjs.org/";
 if(process.argv.length!==4||!["--verify","--publish"].includes(process.argv[3]))throw Error("Usage: publish-alpha.mjs CANDIDATE_DIR --verify|--publish");
@@ -53,7 +53,8 @@ if(publish){
   console.log("Registry preflight complete; "+pending.length+" packages absent");
   for(const entry of pending){
    const {item,path}=entry;
-   if(holding(item)){await defer(entry);continue;}
+   // npm keeps the holding version in history after the first approval.
+   if(holding(item)&&view(item,"0.1.0-alpha.1")===null){await defer(entry);continue;}
    const result=npm(["publish",path,"--access","public","--tag","alpha","--ignore-scripts","--provenance"]);
    if(result.status!==0)throw Error("Publish stopped at "+item.name+"; inspect npm error code and reconcile immutable versions before rerun: "+(result.stderr??"").split("\n").filter(x=>/npm error code|npm ERR! code/.test(x)).join(" "));
    console.log("Submitted "+item.name+"@"+version);
@@ -68,7 +69,7 @@ if(publish){
    if(staged){await defer(entry);continue;}
    if(!verified)throw Error("Published version not visible yet: "+item.name);
   }
-  if(review.length)throw Error(review.length+" package(s) have npm placeholders. Review publisher, alpha tag, version and SHASUM in npm, approve matching entries, then rerun to verify. Investigate missing stages before retrying.");
+  if(review.length)throw Error(review.length+" package(s) need npm review or registry verification. Review publisher, alpha tag, version and SHASUM in npm, approve matching entries, then rerun to verify. Investigate missing stages before retrying.");
   for(const {item} of entries)if(view(item)!==item.integrity)throw Error("Final registry verification failed: "+item.name);
   console.log("All 25 exact alpha versions verified in npm registry");
  }finally{await rm(cwd,{recursive:true,force:true});}

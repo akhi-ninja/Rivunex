@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="188" viewBox="0 0 1000 188" role="img" aria-labelledby="title">
+  <title id="title">MYC.dev · Official Platinum Sponsor of Rivunex</title>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".3">
+      <stop stop-color="#101226"/><stop offset=".64" stop-color="#242054"/><stop offset="1" stop-color="#493094"/>
+    </linearGradient>
+    <linearGradient id="silver" x2=".85" y2="1">
+      <stop stop-color="#fcffff"/><stop offset=".4" stop-color="#92cbff"/><stop offset=".65" stop-color="#eeeaff"/><stop offset="1" stop-color="#a288ff"/>
+    </linearGradient>
+    <clipPath id="clip"><rect width="1000" height="188" rx="22"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect width="1000" height="188" fill="url(#bg)"/>
+    <g fill="none" stroke="url(#silver)" stroke-width="2" opacity=".45" transform="translate(856 94) rotate(-24) scale(.76 1)">
+      <ellipse rx="188" ry="66"/><ellipse rx="202" ry="77"/><ellipse rx="217" ry="89"/><ellipse rx="233" ry="102"/><ellipse rx="250" ry="116"/>
+    </g>
+    <path fill="url(#silver)" d="M852 20 Q860 86 924 94 Q860 102 852 168 Q844 102 780 94 Q844 86 852 20Z"/>
+    <path fill="white" d="M932 24 Q936 47 957 50 Q936 53 932 76 Q929 53 907 50 Q929 47 932 24Z"/>
+    <g font-family="Arial,Helvetica,sans-serif">
+      <text x="45" y="45" fill="#cbdcff" font-size="18" font-weight="bold" letter-spacing="3">OFFICIAL PLATINUM SPONSOR</text>
+      <text x="41" y="132" fill="white" font-weight="bold" font-size="80" letter-spacing="-4">MYC<tspan fill="#bcaeff">.dev</tspan></text>
+      <path d="M425 75v60" stroke="#9785de"/>
+      <text x="456" y="99" font-size="23" fill="#f6f6ff">Build websites and</text>
+      <text x="456" y="130" font-size="23" fill="#f6f6ff">apps with AI.</text>
+    </g>
+  </g>
+</svg>

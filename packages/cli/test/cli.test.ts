@@ -14,7 +14,7 @@ test("each starter is deterministic with matching scripts and dependencies",()=>
  for(const template of templates){
    const files=projectFiles("my-app",template);assert.deepEqual(files,projectFiles("my-app",template));
    const pkg=JSON.parse(files["package.json"]);assert.equal(pkg.name,"my-app");assert.equal(pkg.private,true);assert.ok(pkg.scripts.build);assert.ok(pkg.scripts.typecheck);
-   assert.ok(Object.keys(pkg.dependencies).some(n=>n.startsWith("@rivunex/")));assert.match(files["README.md"],/developer-preview candidate/);for(const [name,version] of Object.entries({...pkg.dependencies,...pkg.devDependencies}))if(name.startsWith("@rivunex/"))assert.equal(version,"0.1.0-alpha.1");
+   assert.ok(Object.keys(pkg.dependencies).some(n=>n.startsWith("@rivunex/")));assert.match(files["README.md"],/developer-preview candidate/);for(const [name,version] of Object.entries({...pkg.dependencies,...pkg.devDependencies}))if(name.startsWith("@rivunex/"))assert.equal(version,"0.1.0-alpha.2");
  }
 });
 test("basic template uses typed JSX and runtime boundaries",()=>{
