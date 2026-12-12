@@ -27,6 +27,9 @@ export const sections=[
 ["p","Use errorBoundary around child components to show a fallback if synchronous setup, insertion or a mount hook throws. Handle event, asynchronous and later reactive errors separately."],
 ["code",'import { child, errorBoundary, text } from "@rivunex/runtime-dom";\n\nconst panel = errorBoundary(\n  child(Page, {}),\n  () => text("This panel could not load.")\n);'],
 ["p","Use the Rivunex Vite plugin to compile TSX. TypeScript JSX settings provide opt-in semantic checking; do not use tsc JSX emission for the type-only JSX entry points."],
+["h","Editable lists"],
+["p","Use each with a stable key such as a record ID. Reordering keeps the original row elements and moves only the ranges that need to change position. The renderer attempts to restore the focused input and its text selection after a move."],
+["code",'import { each, element, text } from "@rivunex/runtime-dom";\nimport { signal } from "@rivunex/core";\n\nconst rows = signal([{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }]);\nconst List = () => element("ul", {}, [\n  each(rows, row => row.id, row => element("li", {}, [\n    text(() => row().name)\n  ]))\n]);'],
 ["h","Universal UI"],["p","The optional UI package provides Text, Button, Input, Stack, Container, Card and Theme via DOM and server adapters. Native mappings use explicit native host contracts."],["link","Compiler reference","packages/compiler/README.md"],["link","UI reference","packages/ui/README.md"]]},
 {slug:"routing",title:"Routing and full-stack",group:"Web & server",description:"Named routes, guards, server middleware and typed actions.",blocks:[
 ["code",'import { createRouter } from "@rivunex/router";\nconst router = createRouter({ routes: [\n  { name: "home", path: "/" },\n  { name: "product", path: "/products/:id" }\n] });\nawait router.navigate(router.href("product", { id: "123" }));'],

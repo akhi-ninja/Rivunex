@@ -18,7 +18,11 @@ Use `when` for conditional branches, `each` for keyed lists (unique stable keys,
 
 HTML/SVG elements, primitive attributes, selected DOM properties, explicit event listeners and CSS property bindings are supported. Raw HTML, executable URL schemes, inline handlers and several active-content elements are blocked by default. This is not a general HTML sanitizer; tags, styles, URLs and event handlers should be trusted application inputs or separately validated. No arbitrary untrusted markup rendering.
 
-The list implementation reconciles only keyed local ranges; it does not build a virtual DOM. It is not yet optimized for minimal moves or focus preservation. DOM tests use jsdom; real browser tests, hydration, SSR, compiler integration, accessibility audits and benchmarks remain outstanding.
+## Keyed updates
+
+Use stable, unique keys for editable rows. The client and hydration renderers retain a longest ordered subsequence of existing rows and move only the remaining ranges. An unchanged key order skips move planning. A failed new row mount rolls back earlier additions before removing old rows. User callbacks and cleanup side effects are outside this rollback.
+
+Moving a range can temporarily detach its elements. Rivunex attempts to restore focus and text selection for a moved input or textarea unless another element has taken focus. Blur and focus events may still fire. This does not preserve contenteditable ranges, shadow-root selections or an active input method composition.
 
 ## Mount failures
 
