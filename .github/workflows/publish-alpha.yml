@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       approval:
-        description: 'Type publish 0.1.0-alpha.1 after reviewing release checks and artifact'
+        description: 'Type publish 0.1.0-alpha.2 after reviewing release checks and artifact'
         required: true
         type: string
       candidate_run:
@@ -37,7 +37,7 @@ jobs:
           CANDIDATE_SHA: ${{ inputs.candidate_sha }}
         run: |
           set -euo pipefail
-          test "$APPROVAL" = "publish 0.1.0-alpha.1"
+          test "$APPROVAL" = "publish 0.1.0-alpha.2"
           [[ "$CANDIDATE_RUN" =~ ^[0-9]+$ ]]
           [[ "$CANDIDATE_SHA" =~ ^[a-f0-9]{40}$ ]]
           # The reviewed candidate may be an ancestor of the workflow commit (workflow-only changes).

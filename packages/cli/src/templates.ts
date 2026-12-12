@@ -2,7 +2,7 @@ export const templates=["basic","ssg","ssr","fullstack"] as const;
 export type Template=typeof templates[number];
 export type ProjectFiles=Readonly<Record<string,string>>;
 const json=(value:unknown)=>JSON.stringify(value,null,2)+"\n";
-const version="0.1.0-alpha.1";
+const version="0.1.0-alpha.2";
 export function projectFiles(name:string,template:Template):ProjectFiles{
   if(!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(name))throw new Error("Use a lowercase project name (letters, digits, hyphens, underscores)");
   if(!templates.includes(template))throw new Error("Unknown template: "+template);

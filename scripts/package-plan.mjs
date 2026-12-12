@@ -6,7 +6,7 @@ import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 const root=fileURLToPath(new URL("../",import.meta.url));
 const read=async p=>JSON.parse(await readFile(p,"utf8"));
-const version="0.1.0-alpha.1";
+const version="0.1.0-alpha.2";
 const args=process.argv.slice(2);
 const pack=args[0]==="--pack"||args[0]==="--public-candidate";
 const publicCandidate=args[0]==="--public-candidate";
@@ -57,10 +57,15 @@ if(pack){
  await mkdir(destination);
  const temp=await mkdtemp(join(tmpdir(),"rivunex-pack-"));
  try{
+   const homepage="https://rivunex-akhininjas-projects.vercel.app/";
+   const funding={type:"github",url:"https://github.com/sponsors/akhi-ninja"};
+   const rootReadme=await readFile(join(root,"README.md"),"utf8");
+   const sponsor=rootReadme.match(/<!-- platinum:start -->([\s\S]+?)<!-- platinum:end -->/)?.[1].trim();
+   if(!sponsor?.includes("https://myc.dev/")||!sponsor.includes("myc-platinum.svg"))throw Error("Missing sponsor block in README.md");
    for(const item of report.packages){
      const {dir,manifest}=packages.get(item.name);
      const stage=join(temp,item.name.split("/")[1]);await mkdir(stage);
-     const m=structuredClone(manifest);m.version=version;
+     const m=structuredClone(manifest);m.version=version;m.homepage=homepage;m.funding=funding;
      // Public candidate artifacts are explicitly selected; source workspaces remain private.
      // This command only packs; it never publishes.
      if(publicCandidate){delete m.private;m.publishConfig={access:"public",tag:"alpha",registry:"https://registry.npmjs.org/"};}
@@ -68,7 +73,8 @@ if(pack){
      m.repository={type:"git",url:"git+https://github.com/akhi-ninja/Rivunex.git",directory:"packages/"+item.name.split("/")[1]};
      await writeFile(join(stage,"package.json"),JSON.stringify(m,null,2)+"\n");
      await cp(join(dir,"dist"),join(stage,"dist"),{recursive:true});
-     await copyFile(join(dir,"README.md"),join(stage,"README.md"));
+     const readme=await readFile(join(dir,"README.md"),"utf8");
+     await writeFile(join(stage,"README.md"),readme.trimEnd()+`\n\n[Documentation](${homepage}) · [Sponsor Rivunex](${funding.url})\n\n${sponsor}\n`);
      await copyFile(join(root,"LICENSE"),join(stage,"LICENSE"));
      const result=spawnSync("npm",["pack","--ignore-scripts","--json","--pack-destination",destination],{cwd:stage,encoding:"utf8",shell:false});
      if(result.status!==0)throw Error("npm pack failed for "+item.name+": "+result.stderr);

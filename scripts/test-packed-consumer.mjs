@@ -13,7 +13,7 @@ const report=JSON.parse(await readFile(join(candidate,"release-plan.json"),"utf8
 if(report.version!==1||report.publicationAuthorized!==false||!["private-pack-validation","public-candidate-validation"].includes(report.mode)||!Array.isArray(report.packages))throw Error("Expected validated candidate report");
 const deps={};
 for(const item of report.packages){
- if(!/^@rivunex\/[a-z][a-z0-9-]*$/.test(item.name)||!/^rivunex-[a-z0-9-]+-0\.1\.0-alpha\.1\.tgz$/.test(item.filename)||Object.hasOwn(deps,item.name))throw Error("Invalid candidate entry");
+ if(!/^@rivunex\/[a-z][a-z0-9-]*$/.test(item.name)||!/^rivunex-[a-z0-9-]+-0\.1\.0-alpha\.2\.tgz$/.test(item.filename)||Object.hasOwn(deps,item.name))throw Error("Invalid candidate entry");
  const file=join(candidate,item.filename);
  if(createHash("sha256").update(await readFile(file)).digest("hex")!==item.sha256)throw Error("Candidate integrity mismatch: "+item.name);
  deps[item.name]="file:"+file;
@@ -47,7 +47,7 @@ const app=createServer({routes:[{method:"GET",path:"/",handler:()=>json({ok:true
 assert.deepEqual(await (await app.fetch(new Request("https://example.test/"))).json(),{ok:true});
 const q=await createOfflineQueue({storage:memoryStorage(),key:"test",send:async()=>({status:"applied"})});
 await q.enqueue({id:"one",operation:"add",payload:1});await q.sync();assert.equal(q.items().length,0);q.dispose();
-assert.ok(templates.includes("basic"));for(const template of templates){const m=JSON.parse(projectFiles("demo",template)["package.json"]);for(const [name,version] of Object.entries({...m.dependencies,...m.devDependencies}))if(name.startsWith("@rivunex/"))assert.equal(version,"0.1.0-alpha.1");}
+assert.ok(templates.includes("basic"));for(const template of templates){const m=JSON.parse(projectFiles("demo",template)["package.json"]);for(const [name,version] of Object.entries({...m.dependencies,...m.devDependencies}))if(name.startsWith("@rivunex/"))assert.equal(version,"0.1.0-alpha.2");}
 console.log("Packed consumer runtime smoke checks passed");`);
  run(process.execPath,["smoke.mjs"]);
  await writeFile(join(dir,"types.ts"),'import {signal} from "@rivunex/core";\nimport {createStore} from "@rivunex/store";\nconst n=signal(1);n.set(2);\nconst store=createStore(()=>({n:1}));store.setState({n:2});\n');
