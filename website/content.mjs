@@ -37,7 +37,12 @@ export const sections=[
 {slug:"rendering",title:"SSR, SSG and hydration",group:"Web & server",description:"Generate HTML, static pages and request-independent regeneration.",blocks:[
 ["code",'import { renderToString, element, text } from "@rivunex/runtime-server";\nconst html = renderToString(() => element("h1", {}, [text("Hello")]), {});'],
 ["p","Static generation accepts explicit pages and metadata, generates sitemap and robots files, and writes to a new output directory. Incremental regeneration is designed for public, request-independent pages."],
-["p","Strict hydration attaches to matching trusted server markup. It supports conditional and keyed list boundaries and explicit islands; event replay and automatic mismatch recovery are not implemented."],["link","Static generation reference","packages/ssg/README.md"],["link","Hydration reference","packages/hydration/README.md"]]},
+["h","Streaming HTML"],
+["code",'import { renderToStream } from "@rivunex/runtime-server";\nconst body = renderToStream(Page, props, { hydratable: true });\nreturn new Response(body, {headers: {"Content-Type": "text/html; charset=utf-8"}});'],
+["p","The reader pulls HTML in order. Consume or cancel the stream to release request resources. Wait for the complete root before hydrating."],
+["h","Hydration recovery"],
+["p","Strict hydration throws on mismatches. Opt in with hydrate(root, Page, props, { mismatch: 'remount' }) only where replacing the root contents and losing unsaved edits is acceptable."],
+["p","Interaction islands can set replayClicks to true to replay up to 16 ordinary button clicks after loading. This excludes links, form submissions and modified clicks."],["link","Server rendering reference","packages/runtime-server/README.md"],["link","Static generation reference","packages/ssg/README.md"],["link","Hydration reference","packages/hydration/README.md"]]},
 {slug:"native",title:"Native mobile",group:"Beyond the browser",description:"Experimental UIKit and Android Views rendering hosts.",blocks:[
 ["code",'import { createNativeUI } from "@rivunex/native/ui";\nconst ui = createNativeUI<number>();\nconst screen = ui.Stack({ children: [\n  ui.Text({ value: "Hello mobile" }),\n  ui.Button({ label: "Continue", onPress: () => {} })\n] });'],
 ["p","The iOS host uses Swift/UIKit/JavaScriptCore; Android uses Kotlin/Android Views/Rhino. Both remain experimental. Swift and Kotlin compilation and the bundled reactive counter have passed iOS simulator and Android emulator tests. Physical-device validation, production app packaging and OS-level integrations remain pending."],["link","Native reference","packages/native/README.md"],["link","iOS integration","native/ios/README.md"],["link","Android integration","native/android/README.md"]]},
