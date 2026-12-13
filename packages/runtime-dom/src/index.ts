@@ -231,3 +231,5 @@ export function slot(value: DOMMount | string | number | null | undefined): DOMM
 export function fragment(children: readonly DOMMount[]): DOMMount {
   return (parent,owner,before)=>{for(const mountChild of children)mountChild(parent,owner,before);};
 }
+
+export { Suspense, lazy, type SuspenseOptions, type AsyncFallbacks } from "./async.js";

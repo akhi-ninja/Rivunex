@@ -41,3 +41,30 @@ The boundary disposes an unsuccessful subtree before invoking the fallback. A fa
 ## Element refs
 
 Pass `ref` in the element options to receive the inserted element after its children attach. Callback refs receive `null` on disposal. Object refs clear only if they still point at the disposed node. Use one ref per live element. A throwing ref participates in synchronous mount recovery.
+
+## Async content
+
+`Suspense` displays a pending view while loading data. Read signals synchronously in `load` to restart when the selection changes. Forward the abort signal to cancel work on replacement or disposal. A late result cannot replace the current view.
+
+```ts
+import { signal } from "@rivunex/core";
+import { Suspense, element, text } from "@rivunex/runtime-dom";
+
+const selected = signal("weekly");
+const panel = Suspense({
+  load: async signal => {
+    const response = await fetch("/reports/" + encodeURIComponent(selected()), { signal });
+    if (!response.ok) throw new Error("Report unavailable");
+    return response.text();
+  },
+  pending: text("Loading report…"),
+  ready: value => text(value),
+  error: (_, retry) => element("button", {
+    attrs: { type: "button" }, events: { click: retry }
+  }, [text("Retry report")])
+});
+```
+
+The error view handles load failures and errors mounting the ready view. Retry runs the loader again. For shared requests, use a resource from `@rivunex/core` and call `reports.load(selected(), signal)` inside the loader.
+
+Use `const Chart = lazy(() => import("./Chart.js"))` with a default component export and render it with `child(Chart, props)`. Each instance owns its props and lifecycle. The wrapper shares a successful import and releases a rejected promise so retry can call the importer again. Pass `{ pending, error }` as the second argument to customize the views. These boundaries run in the client DOM. Preload server data separately.

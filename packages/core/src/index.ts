@@ -109,3 +109,5 @@ export function instantiate<P,R>(setup: Component<P,R>,props: Readonly<P>,parent
     throw error;
   }
 }
+
+export { createResource, type Resource, type ResourceOptions } from "./resource.js";
