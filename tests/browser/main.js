@@ -9,7 +9,7 @@ import {auditDOM} from "@rivunex/a11y";
 import {createOfflineQueue} from "@rivunex/offline";
 import {indexedDBStorage} from "@rivunex/offline/indexeddb";
 const count=signal(0),items=signal([{id:1,label:"First"},{id:2,label:"Second"}]),value=signal(""),error=signal("");
-const router=createRouter({history:createBrowserHistory(window),routes:[{path:"/",name:"home"},{path:"/details/:id",name:"details"}]});
+const router=createRouter({history:createBrowserHistory(window),routes:[{path:"/",name:"shell",children:[{path:"",name:"home"},{path:"details/:id",name:"details"}]}]});
 const stop=mount(document.querySelector("#app"),()=>Theme({mode:"light",children:[
  element("h1",{},[text("Browser integration")]),
  element("p",{attrs:{id:"count"}},[text(()=>count())]),
@@ -19,9 +19,13 @@ const stop=mount(document.querySelector("#app"),()=>Theme({mode:"light",children
  Input({id:"email",label:"Email",value,error,onChange:v=>{value.set(v);error.set(v.includes("@")?"":"Enter an email address");}}),
  Link(router,{to:"/details/42",label:"Details"}),
  RouterView(router, {
+   restoreScroll:window,
    views: {
+     shell: {layout: (_,outlet) => element("section",{},[
+       element("input",{attrs:{"aria-label":"Layout draft"}}),outlet
+     ])},
      home: {view: () => element("h2", {}, [text("Home screen")])},
-     details: {view: state => element("h2", {}, [text("Details " + state.match.params.id)])}
+     details: {load: async () => state => element("h2", {}, [text("Details " + state.match.params.id)])}
    }
  })
 ]}),{});
