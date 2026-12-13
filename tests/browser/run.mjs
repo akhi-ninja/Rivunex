@@ -26,6 +26,8 @@ try{
    const page=await browser.newPage();const errors=[];
    page.on("pageerror",e=>errors.push(e.message));
    await page.goto(origin);await page.waitForFunction(()=>!!window.fixture);
+   await page.getByRole("button",{name:"Retry report"}).click();
+   await page.getByText("Report ready",{exact:true}).waitFor();
    await page.getByRole("button",{name:"Lazy 0"}).click();
    await page.evaluate(()=>window.fixture.finishLoad());
    await page.getByRole("button",{name:"Lazy 1"}).click();

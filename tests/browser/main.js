@@ -1,5 +1,5 @@
-import {signal} from "@rivunex/core";
-import {mount,element,text,each} from "@rivunex/runtime-dom";
+import {signal,createResource} from "@rivunex/core";
+import {Suspense,mount,element,text,each} from "@rivunex/runtime-dom";
 import * as HYD from "@rivunex/hydration";
 import {createRouter,createBrowserHistory} from "@rivunex/router";
 import {RouterView,Link} from "@rivunex/router/dom";
@@ -10,7 +10,17 @@ import {createOfflineQueue} from "@rivunex/offline";
 import {indexedDBStorage} from "@rivunex/offline/indexeddb";
 const count=signal(0),items=signal([{id:1,label:"First"},{id:2,label:"Second"}]),value=signal(""),error=signal("");
 const router=createRouter({history:createBrowserHistory(window),routes:[{path:"/",name:"shell",children:[{path:"",name:"home"},{path:"details/:id",name:"details"}]}]});
+let attempts=0;
+const report=createResource(async key=>{
+ if(++attempts===1)throw Error("offline");
+ return key;
+});
 const stop=mount(document.querySelector("#app"),()=>Theme({mode:"light",children:[
+ Suspense({
+   load:signal=>report.load("Report ready",signal),
+   error:(_,retry)=>Button({label:"Retry report",onPress:retry}),
+   ready:value=>element("p",{},[text(value)])
+ }),
  element("h1",{},[text("Browser integration")]),
  element("p",{attrs:{id:"count"}},[text(()=>count())]),
  Button({label:"Increment",onPress:()=>count.update(n=>n+1)}),
