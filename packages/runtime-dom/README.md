@@ -68,3 +68,37 @@ const panel = Suspense({
 The error view handles load failures and errors mounting the ready view. Retry runs the loader again. For shared requests, use a resource from `@rivunex/core` and call `reports.load(selected(), signal)` inside the loader.
 
 Use `const Chart = lazy(() => import("./Chart.js"))` with a default component export and render it with `child(Chart, props)`. Each instance owns its props and lifecycle. The wrapper shares a successful import and releases a rejected promise so retry can call the importer again. Pass `{ pending, error }` as the second argument to customize the views. These boundaries run in the client DOM. Preload server data separately.
+
+## Two-way form binding
+
+```ts
+import { createForm } from "@rivunex/core";
+import { bindForm, bindField, element, text } from "@rivunex/runtime-dom";
+
+const profile = createForm({ name: "" }, {
+  validate: v => ({ name: v.name.trim() ? "" : "Enter your name" }),
+  async onSubmit(values, signal) {
+    const response = await fetch("/profile", {
+      method: "POST", signal, body: new URLSearchParams(values)
+    });
+    if (!response.ok) throw new Error("Save failed");
+  }
+});
+const name = profile.field("name");
+const editor = element("form", bindForm(profile), [
+  element("label", { attrs: { htmlFor: "name" } }, [text("Name")]),
+  element("input", { ...bindField(name, "name-error"), attrs: { id: "name" } }),
+  element("span", { attrs: { id: "name-error", role: "alert" } }, [text(name.error)]),
+  element("button", {
+    attrs: { type: "submit" }, bindings: { disabled: profile.submitting }
+  }, [text("Save")]),
+  element("button", { attrs: { type: "reset" } }, [text("Reset")]),
+  element("p", { attrs: { role: "status" } }, [
+    text(() => profile.submitError() ? "Unable to save. Try again." : "")
+  ])
+]);
+```
+
+Use string fields for text, email, tel, password, search, URL, textarea, single select and radio controls. Give radio buttons a common name and distinct values. Use booleans for checkboxes. Calling `name.set("Jo")` updates the input. Blur marks a field touched. The optional error ID connects the visible message through aria-describedby while invalid.
+
+`bindForm` handles submit and reset without navigation, disables native constraint validation and cancels pending work on removal. Supply validation rules explicitly and check values again on the server.

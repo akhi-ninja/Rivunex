@@ -233,3 +233,5 @@ export function fragment(children: readonly DOMMount[]): DOMMount {
 }
 
 export { Suspense, lazy, type SuspenseOptions, type AsyncFallbacks } from "./async.js";
+
+export { bindForm, bindField } from "./forms.js";

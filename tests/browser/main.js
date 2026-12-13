@@ -1,5 +1,5 @@
-import {signal,createResource} from "@rivunex/core";
-import {Suspense,mount,element,text,each} from "@rivunex/runtime-dom";
+import {signal,createResource,createForm} from "@rivunex/core";
+import {bindField,bindForm,Suspense,mount,element,text,each} from "@rivunex/runtime-dom";
 import * as HYD from "@rivunex/hydration";
 import {createRouter,createBrowserHistory} from "@rivunex/router";
 import {RouterView,Link} from "@rivunex/router/dom";
@@ -15,7 +15,22 @@ const report=createResource(async key=>{
  if(++attempts===1)throw Error("offline");
  return key;
 });
+const saved=signal("");
+const profile=createForm({nickname:"",alerts:false},{
+ validate:values=>({nickname:values.nickname.trim()?"":"Enter a nickname"}),
+ onSubmit:values=>{saved.set(values.nickname+(values.alerts?" subscribed":" saved"));}
+});
+const nickname=profile.field("nickname");
 const stop=mount(document.querySelector("#app"),()=>Theme({mode:"light",children:[
+ element("form",bindForm(profile),[
+   element("label",{attrs:{htmlFor:"nickname"}},[text("Nickname")]),
+   element("input",{...bindField(nickname,"nickname-error"),attrs:{id:"nickname"}}),
+   element("span",{attrs:{id:"nickname-error",role:"alert"}},[text(nickname.error)]),
+   element("label",{},[element("input",{...bindField(profile.field("alerts")),attrs:{type:"checkbox","aria-label":"Alerts"}}),text("Alerts")]),
+   element("button",{attrs:{type:"submit"}},[text("Save profile")]),
+   element("button",{attrs:{type:"reset"}},[text("Reset profile")]),
+   element("output",{},[text(saved)])
+ ]),
  Suspense({
    load:signal=>report.load("Report ready",signal),
    error:(_,retry)=>Button({label:"Retry report",onPress:retry}),
