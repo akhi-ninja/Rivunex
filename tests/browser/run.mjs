@@ -26,6 +26,10 @@ try{
    const page=await browser.newPage();const errors=[];
    page.on("pageerror",e=>errors.push(e.message));
    await page.goto(origin);await page.waitForFunction(()=>!!window.fixture);
+   await page.getByRole("button",{name:"Lazy 0"}).click();
+   await page.evaluate(()=>window.fixture.finishLoad());
+   await page.getByRole("button",{name:"Lazy 1"}).click();
+   await page.getByRole("button",{name:"Lazy 2"}).waitFor();
    await page.getByRole("button",{name:"Increment"}).click();
    assert.equal(await page.locator("#count").textContent(),"1");
    await page.locator("#rows li").first().evaluate(el=>{window.originalRow=el;});

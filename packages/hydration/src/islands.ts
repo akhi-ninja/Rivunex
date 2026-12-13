@@ -1,10 +1,13 @@
-import { hydrate, type HydrationMount } from "./index.js";
+import { hydrate, type HydrationOptions, type HydrationMount } from "./index.js";
 import type { Component } from "@rivunex/core";
 
 export type IslandStrategy = "immediate" | "idle" | "visible" | "interaction" | "manual";
 export type IslandStatus = "pending" | "loading" | "hydrated" | "failed" | "disposed";
 export interface IslandDefinition<P> {
   strategy?: IslandStrategy;
+  hydration?: HydrationOptions;
+  /** Opt in to replaying plain clicks on explicit non-submit buttons. */
+  replayClicks?: boolean;
   load: () => Promise<Component<P,HydrationMount>>;
   props: P;
   onError?: (error:unknown)=>void;
@@ -28,6 +31,22 @@ export function registerIsland<P>(root: Element, definition: IslandDefinition<P>
   let stop: (()=>void)|undefined;
   let cancel:()=>void=()=>{};
   const win=root.ownerDocument.defaultView as IdleWindow|null;
+  const clicks:HTMLButtonElement[]=[];
+  const eligible=(button:HTMLButtonElement)=>root.contains(button) &&
+    button.type==="button" && !button.matches(":disabled") && !button.closest("a[href]") &&
+    !button.hasAttribute("popovertarget") && !button.hasAttribute("commandfor");
+  const capture=(input:Event)=>{
+    const event=input as MouseEvent;
+    if (event.defaultPrevented || !event.cancelable || event.button!==0 ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target=event.target as Element|null;
+    const button=target?.closest?.("button");
+    if (!button || !eligible(button)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (clicks.length<16) clicks.push(button);
+  };
+  const stopCapture=()=>root.removeEventListener("click",capture,true);
   const activate=():Promise<void>=>{
     if(status==="disposed")return Promise.reject(new Error("Island disposed"));
     if(pending)return pending;
@@ -35,10 +54,16 @@ export function registerIsland<P>(root: Element, definition: IslandDefinition<P>
     status="loading";
     pending=Promise.resolve().then(()=>definition.load()).then(setup=>{
       if(status==="disposed")return;
-      const detach=hydrate(root,setup,definition.props);
+      stopCapture();
+      const detach=hydrate(root,setup,definition.props,definition.hydration);
       if((status as IslandStatus)==="disposed"){detach();return;}
       stop=detach;status="hydrated";
+      for(const button of clicks.splice(0)){
+        if(status!=="hydrated")break;
+        if(eligible(button))button.click();
+      }
     }).catch(error=>{
+      stopCapture();clicks.length=0;
       if(status!=="disposed"){status="failed";definition.onError?.(error);}
       throw error;
     });
@@ -50,7 +75,7 @@ export function registerIsland<P>(root: Element, definition: IslandDefinition<P>
     activate,
     dispose(){
       if(status==="disposed")return;
-      status="disposed";
+      status="disposed";stopCapture();clicks.length=0;
       try{cancel();stop?.();}finally{roots.delete(root);}
     }
   };
@@ -71,9 +96,10 @@ export function registerIsland<P>(root: Element, definition: IslandDefinition<P>
         cancel=()=>observer.disconnect();observer.observe(root);
       }else queueMicrotask(()=>{if(status==="pending")trigger();});
     }else if(strategy==="interaction"){
-      // Activation only: the initiating event is not replayed or prevented.
+      // Activation can start on pointerdown before the first click arrives.
       const events=["pointerdown","keydown","focusin","click"];
       for(const event of events)root.addEventListener(event,trigger,{capture:true,passive:true});
+      if(definition.replayClicks)root.addEventListener("click",capture,true);
       cancel=()=>{for(const event of events)root.removeEventListener(event,trigger,true);};
     }else if(strategy!=="manual")throw new TypeError("Unknown island strategy");
   }catch(error){handle.dispose();throw error;}

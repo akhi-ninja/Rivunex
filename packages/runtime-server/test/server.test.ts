@@ -41,7 +41,7 @@ test("async data loading isolates concurrent requests",async()=>{
   const App=(p:{value:string})=>text(p.value);
   assert.deepEqual(await Promise.all([renderWithData(async()=>({value:"A"}),App),renderWithData(async()=>({value:"B"}),App)]),["A","B"]);
 });
-test("buffered Web Stream output",async()=>{
+test("Web Stream output",async()=>{
   const stream=renderToStream(()=>element("h1",{},[text("Hello")]),{});
   assert.equal(await new Response(stream).text(),"<h1>Hello</h1>");
 });
@@ -56,4 +56,58 @@ test("server compiler target executes the same JSX subset",()=>{
   const body=r.code.replace(/import \* as __rivunex from ["']@rivunex\/runtime-server["'];?/,"").replace(/export\s*\{\s*\};?/,"");
   const App=new Function("__rivunex","count",body+"\nreturn App;")(server,signal(3));
   assert.equal(renderToString(App,{}),'<main><p>3</p><button type="button">Click</button></main>');
+});
+
+test("stream backpressure delays child setup and cancellation releases owners",async()=>{
+  const log:string[]=[];
+  const reader=renderToStream(()=>{
+    onDispose(()=>log.push("root disposed"));
+    return element("section",{},[child(()=>{
+      log.push("child");onDispose(()=>log.push("child disposed"));return text("first");
+    },{}),text(()=>{throw Error("unread");})]);
+  },{}).getReader();
+  const decode=new TextDecoder();
+  assert.equal(decode.decode((await reader.read()).value),"<section>");
+  assert.deepEqual(log,[]);
+  assert.equal(decode.decode((await reader.read()).value),"first");
+  await reader.cancel();await reader.cancel();
+  assert.deepEqual(log,["child","child disposed","root disposed"]);
+});
+
+test("streamed markup matches string output including markers, escaping and split Unicode",async()=>{
+  const setup=()=>fragment([element("pre",{},[text(""),text("\nhello")]),
+    element("p",{attrs:{title:'"<'}},[text("\ud83d"),text("\ude03"),text("<&")]),
+    when(()=>true,each(()=>[1,2],n=>n,n=>child(()=>text(n),{}))),element("br")]);
+  for(const hydratable of [false,true]){
+    const bytes=await new Response(renderToStream(setup,{},{hydratable})).arrayBuffer();
+    const expected=hydratable?server.renderHydratable(setup,{}):renderToString(setup,{});
+    assert.deepEqual(new Uint8Array(bytes),new TextEncoder().encode(expected));
+    if (!hydratable) assert.ok(new TextDecoder().decode(bytes).includes("😃"));
+  }
+});
+
+test("late rendering errors reject the next read and release the request",async()=>{
+  let disposed=0;
+  const reader=renderToStream(()=>{
+    onDispose(()=>{disposed++;});
+    return fragment([text("ready"),element("a",{attrs:{href:"javascript:bad"}})]);
+  },{}).getReader();
+  assert.equal(new TextDecoder().decode((await reader.read()).value),"ready");
+  await assert.rejects(reader.read(),/Unsafe/);
+  assert.equal(disposed,1);
+});
+
+test("interleaved streams resume in the correct request and child context",async()=>{
+  const ctx=createContext<string>();
+  const make=(name:string)=>renderToStream(()=>{
+    provide(ctx,name);
+    return child(()=>{
+      provide(ctx,inject(ctx)+"!");
+      return fragment([text(()=>inject(ctx)),text(()=>inject(ctx))]);
+    },{});
+  },{}).getReader();
+  const a=make("A"), b=make("B");
+  const next=async(reader:typeof a)=>new TextDecoder().decode((await reader.read()).value);
+  assert.deepEqual([await next(a),await next(b),await next(a),await next(b)],["A!","B!","A!","B!"]);
+  await a.cancel();await b.cancel();
 });
