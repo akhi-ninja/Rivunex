@@ -111,3 +111,5 @@ export function instantiate<P,R>(setup: Component<P,R>,props: Readonly<P>,parent
 }
 
 export { createResource, type Resource, type ResourceOptions } from "./resource.js";
+
+export { createForm, type FormField, type FormOptions } from "./form.js";

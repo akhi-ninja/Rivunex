@@ -47,6 +47,16 @@ try{
    assert.equal(await page.getByLabel("Email").getAttribute("aria-invalid"),"true");
    await page.getByLabel("Email").fill("test@example.test");
    assert.equal(await page.getByLabel("Email").getAttribute("aria-invalid"),"false");
+   const nickname=page.getByLabel("Nickname");
+   await page.getByRole("button",{name:"Save profile"}).click();
+   assert.equal(await nickname.getAttribute("aria-describedby"),"nickname-error");
+   await nickname.fill("Riya");
+   await page.getByLabel("Alerts").check();
+   await nickname.press("Enter");
+   await page.getByText("Riya subscribed",{exact:true}).waitFor();
+   await page.getByRole("button",{name:"Reset profile"}).click();
+   assert.equal(await nickname.inputValue(),"");
+   assert.equal(await page.getByLabel("Alerts").isChecked(),false);
    const routeHeading = name => page.getByRole("heading", {level: 2, name, exact: true});
    await routeHeading("Home screen").waitFor();
    const draft=page.getByLabel("Layout draft");
