@@ -7,14 +7,14 @@ export function projectFiles(name:string,template:Template):ProjectFiles{
   if(!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(name))throw new Error("Use a lowercase project name (letters, digits, hyphens, underscores)");
   if(!templates.includes(template))throw new Error("Unknown template: "+template);
   const dependencies:Record<string,string>={};
-  const devDependencies:Record<string,string>={typescript:"~5.8.3","@types/node":"^22.0.0"};
+  const devDependencies:Record<string,string>={typescript:"~5.9.3","@types/node":"^22.0.0"};
   const add=(...names:string[])=>{for(const n of names)dependencies["@rivunex/"+n]=version;};
   const scripts:Record<string,string>={};
   const files:Record<string,string>=Object.create(null);
   const web=template==="basic";
   if(web){
     add("core","runtime-dom");
-    Object.assign(devDependencies,{"@rivunex/compiler":version,"@rivunex/vite":version,vite:"^7.0.0"});
+    Object.assign(devDependencies,{"@rivunex/compiler":version,"@rivunex/vite":version,vite:"^8.4.2"});
     Object.assign(scripts,{dev:"vite",build:"npm run typecheck && vite build",preview:"vite preview",typecheck:"tsc --noEmit"});
     files["index.html"]='<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+name+'</title></head><body><main id="app"></main><script type="module" src="/src/main.tsx"></script></body></html>\n';
     files["src/main.tsx"]='import {signal} from "@rivunex/core";\nimport {mount} from "@rivunex/runtime-dom";\nconst App=()=>{\n  const count=signal(0);\n  return <section><h1>Welcome to Rivunex</h1><p>Count: {count()}</p><button type="button" onClick={()=>count.update(n=>n+1)}>Increment</button></section>;\n};\nmount(document.querySelector("#app")!,App,{});\n';

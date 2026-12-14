@@ -18,6 +18,6 @@
     "@rivunex/compiler": "0.0.1"
   },
   "peerDependencies": {
-    "vite": "^7.0.0"
+    "vite": "^7.0.0 || ^8.0.0"
   }
 }

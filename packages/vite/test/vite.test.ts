@@ -33,7 +33,10 @@ test("compiler errors reach Vite build diagnostics",async()=>{
   try{
     await writeFile(join(root,"entry.tsx"),"export default () => (\n  <div {...{id:'x'}} />\n)");
     await assert.rejects(build({configFile:false,root,logLevel:"silent",plugins:[rivunex()],build:{write:false,lib:{entry:join(root,"entry.tsx"),formats:["es"]}}}),(error:unknown)=>{
-      const diagnostic=error as {message:string;loc:{line:number;column:number};frame:string};
+      // Vite 8 wraps plugin diagnostics in a Rolldown aggregate error.
+      type Diagnostic = {message:string;loc:{line:number;column:number};frame:string};
+      const failure = error as Diagnostic & {errors?:Diagnostic[]};
+      const diagnostic = failure.errors?.[0] ?? failure;
       assert.match(diagnostic.message,/RIV-COMP-001.*Pass attributes individually/);
       assert.equal(diagnostic.loc.line,2);
       assert.equal(diagnostic.loc.column,7);

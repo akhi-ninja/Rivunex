@@ -1,6 +1,6 @@
 # @rivunex/vite
 
-Experimental Vite 7 plugin. Use Node 22.13+ and build workspace packages before running the example.
+Experimental plugin for Vite 7 and 8. New browser starters use Vite 8. Existing Vite 7 projects can keep their current configuration. Use Node 22.13+ and build workspace packages before running the example.
 
 ```js
 import {defineConfig} from "vite";

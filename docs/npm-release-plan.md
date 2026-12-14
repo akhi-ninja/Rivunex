@@ -30,3 +30,20 @@ Run `npm run release:consumer -- /tmp/rivunex-candidate` after packing to exerci
 Run `npm run release:pack -- --public-candidate /tmp/rivunex-alpha` to create public-format tarballs without publishing. Run `npm run release:consumer -- /tmp/rivunex-alpha` to validate them. CI uploads `rivunex-alpha-candidate` only after these checks pass. Review the actual artifact and registry permissions before any publish command. See [previous alpha.1 release notes](releases/0.1.0-alpha.1.md). No automatic publication or npm credentials are introduced.
 
 The manually dispatched first-release workflow is documented in [npm publishing](npm-publishing.md). The packing command remains non-publishing; the separate workflow requires explicit approval, reviewed CI artifacts and npm authentication.
+
+## Testing the generated apps
+
+After a workspace build, run the following commands with a new output directory outside the repository.
+
+```sh
+npm run release:pack -- --public-candidate /tmp/rivunex-starter-check
+npm run release:consumer -- /tmp/rivunex-starter-check
+```
+
+The public-format check runs the packed CLI in temporary directories. It replaces Rivunex version pins with verified local tarballs, adds the required transitive Rivunex packages and installs external dependencies with strict peer checks. Each project runs the CLI doctor and build commands.
+
+- The basic counter runs in jsdom after a production build with the default Vite 8 range and again with Vite 7.3.8. The test clicks the button and checks the updated count.
+- The static site must generate a homepage with the expected heading.
+- The SSR and fullstack servers must respond on loopback with rendered HTML and a healthy JSON endpoint. The fullstack test also checks the sample products API.
+
+The separate browser workflow exercises the framework in real browsers. The starter checks use local archives and cannot verify npm registry availability.
