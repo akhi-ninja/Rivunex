@@ -22,7 +22,9 @@ Initial hydration queues nested component mount hooks until every server marker 
 hydrate(root, Page, props, { mismatch: "remount", onMismatch: error => console.warn(error.message) });
 ```
 
-The default mismatch policy is `"throw"`. Remount disposes the failed attempt and runs setup again. It replaces all children of the selected root, which can discard edited form values, focus and selection. Use it only where replacement is acceptable. If recovery fails, it restores the previous nodes. Application side effects can still occur. An exception from a mount hook never requests another attempt.
+The default mismatch policy is `"throw"`. Remount disposes the failed attempt and runs setup again. It replaces all children of the selected root, which can discard edited form values, focus and selection. Use it only where replacement is acceptable. During remount, Rivunex queues element refs and child mount hooks until it has created the entire replacement. A creation error discards those callbacks. Hooks run child first and can observe later siblings.
+
+If recovery fails, Rivunex restores the original nodes, including live input values. It tries to return focus and text selection to the previously focused control unless focus moved to another control. This applies only to rollback. A successful replacement creates new nodes. If cleanup or focus restoration also throws, an AggregateError preserves the original failure first. Application side effects can still occur. An exception from a mount hook never requests another attempt.
 
 For interaction islands, set `replayClicks: true` to capture up to 16 plain primary clicks on enabled `button type="button"` controls until the loader resolves. Additional eligible clicks are suppressed. The island invokes synthetic clicks in order on the same surviving buttons. Removed or disabled targets are skipped. Links, submissions and modified clicks are excluded. Avoid replay for actions requiring trusted gestures. Failure or disposal clears the queue. The optional `hydration` field accepts the same mismatch options.
 
