@@ -7,7 +7,19 @@ npm run benchmark -- --output baseline.json
 npm run benchmark -- --baseline baseline.json --output current.json
 ```
 
-The command builds packages and the production counter example, then measures eleven fixed workloads with five warmups and fifteen measured samples by default. Override with --samples and --warmups. Report files are created exclusively (existing files are not overwritten). The JSON records raw sample timings, median, nearest-rank p95, min/max, per-workload operation counts, approximate heap-used deltas, Node/V8/OS/CPU/jsdom details, and raw/gzip/Brotli sizes of the counter example's emitted JavaScript assets. Correctness assertions run outside the timed region on every sample; setup and disposal are also outside the timer. Workload-specific construction performed inside run is included. The CI smoke run uses fewer samples and uploads the report; it gates correctness/build success only, not timing.
+The command builds packages and the production counter example, then measures eleven fixed workloads with five warmups and fifteen measured samples by default. Override with --samples and --warmups. Report files are created exclusively (existing files are not overwritten). The JSON records raw sample timings, median, nearest-rank p95, min/max, per-workload operation counts, approximate heap-used deltas, Node/V8/OS/CPU/jsdom details, and raw/gzip/Brotli sizes of the counter example's emitted JavaScript assets. Correctness assertions run outside the timed region on every sample; setup and disposal are also outside the timer. Workload-specific construction performed inside run is included. The CI smoke run uses fewer samples and checks correctness, build success and counter size. Timings remain informational.
+
+## Counter size budget
+
+Run `npm run benchmark -- --check-size` to apply the CI limits locally. The command sums all JavaScript chunks emitted by the production counter build. Each chunk is compressed independently.
+
+| Measure | Limit in bytes |
+| --- | ---: |
+| Minified | 6,656 |
+| gzip | 2,750 |
+| Brotli | 2,500 |
+
+These ceilings allow a small margin over a local Vite 8.4.2 build of 6,326 bytes, 2,590 gzip and 2,330 Brotli. Review the chunk contents and dependency changes if a limit fails. The counter and basic CLI starter ship a single entry and omit Vite's module preload polyfill. Applications that add split chunks can restore Vite's default preload behavior by removing the `build.modulePreload.polyfill` setting.
 
 ## Interpretation
 
