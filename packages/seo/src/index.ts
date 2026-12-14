@@ -55,3 +55,67 @@ export function renderRobots(options:{allow?:readonly string[];disallow?:readonl
   const path=(value:string)=>{if(!value.startsWith("/")||/[\r\n\u0000]/.test(value))throw new Error("Invalid robots path");return value;};
   return ["User-agent: *",...(options.allow??[]).map(v=>"Allow: "+path(v)),...(options.disallow??[]).map(v=>"Disallow: "+path(v)),...(options.sitemap?["Sitemap: "+httpURL(options.sitemap)]:[])].join("\n")+"\n";
 }
+
+export interface DocumentStreamOptions {
+  lang?: string;
+  rootId?: string;
+  jsonLD?: unknown;
+}
+
+/** Emit metadata first, then forward a trusted renderer's UTF-8 bytes on demand. */
+export function renderDocumentStream(
+  meta: SEO,
+  body: (signal: AbortSignal) => ReadableStream<Uint8Array> | Promise<ReadableStream<Uint8Array>>,
+  options: DocumentStreamOptions = {}
+): ReadableStream<Uint8Array> {
+  const {lang = "en", rootId = "app", jsonLD} = options;
+  if (!/^[A-Za-z][A-Za-z0-9_-]{0,127}$/.test(rootId)) throw new TypeError("Invalid root ID");
+  const encoder = new TextEncoder();
+  const prefix = encoder.encode(
+    '<!doctype html><html lang="' + escape(lang) + '"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    renderHead(meta) + (jsonLD === undefined ? "" : renderJSONLD(jsonLD)) +
+    '</head><body><div id="' + rootId + '">'
+  );
+  const abort = new AbortController();
+  let started = false;
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      if (!started) {
+        started = true;
+        controller.enqueue(prefix);
+        return;
+      }
+      try {
+        if (!reader) {
+          const source = await body(abort.signal);
+          if (abort.signal.aborted) {
+            await source.cancel(abort.signal.reason);
+            return;
+          }
+          reader = source.getReader();
+        }
+        const part = await reader.read();
+        if (abort.signal.aborted) return;
+        if (!part.done) {
+          controller.enqueue(part.value);
+          return;
+        }
+        reader.releaseLock();
+        controller.enqueue(encoder.encode("</div></body></html>"));
+        controller.close();
+      } catch (error) {
+        if (abort.signal.aborted) return;
+        reader?.releaseLock();
+        abort.abort(error);
+        controller.error(error);
+      }
+    },
+    async cancel(reason) {
+      abort.abort(reason);
+      try { await reader?.cancel(reason); }
+      finally { reader?.releaseLock(); }
+    }
+  }, {highWaterMark: 0});
+}

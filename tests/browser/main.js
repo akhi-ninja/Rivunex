@@ -58,14 +58,23 @@ const stop=mount(document.querySelector("#app"),()=>Theme({mode:"light",children
 await router.start();
 const root=document.querySelector("#hydration");
 const initial=await fetch("/hydration.html").then(r=>{if(!r.ok)throw Error("SSR fixture unavailable");return r.text();});
-root.innerHTML=initial;
+const parsed=new DOMParser().parseFromString(initial,"text/html");
+if(parsed.title!=="Streamed fixture"||parsed.querySelector('link[rel="canonical"]')?.href!=="https://example.org/fixture")
+ throw Error("Missing streamed metadata");
+const content=parsed.getElementById("app");
+// Deliver the final marker separately to exercise early client startup.
+const closing=content.lastChild;
+closing.remove();
+root.replaceChildren(...content.childNodes);
 const original=root.querySelector("button");
 const hydratedCount=signal(0),shown=signal(true);
-const disposeHydration=HYD.hydrate(root,()=>HYD.element("section",{},[
+const waiting=HYD.hydrateWhenReady(root,()=>HYD.element("section",{},[
  HYD.element("button",{attrs:{type:"button",id:"hydrated-button"},events:{click:()=>hydratedCount.update(n=>n+1)}},[HYD.text(()=> "Hydrated "+hydratedCount())]),
  HYD.element("button",{attrs:{type:"button",id:"toggle"},events:{click:()=>shown.update(v=>!v)}},[HYD.text("Toggle")]),
  HYD.when(shown,HYD.element("p",{attrs:{id:"branch"}},[HYD.text("Visible")]))
 ]),{});
+root.append(closing);
+const disposeHydration=await waiting;
 const lazy=document.createElement("div");
 document.body.append(lazy);
 lazy.innerHTML='<!--rv:root:1--><button type="button"><!--rv:t-->Lazy 0<!--/rv:t--></button><!--/rv:root:1-->';

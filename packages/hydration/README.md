@@ -25,3 +25,20 @@ hydrate(root, Page, props, { mismatch: "remount", onMismatch: error => console.w
 The default mismatch policy is `"throw"`. Remount disposes the failed attempt and runs setup again. It replaces all children of the selected root, which can discard edited form values, focus and selection. Use it only where replacement is acceptable. If recovery fails, it restores the previous nodes. Application side effects can still occur. An exception from a mount hook never requests another attempt.
 
 For interaction islands, set `replayClicks: true` to capture up to 16 plain primary clicks on enabled `button type="button"` controls until the loader resolves. Additional eligible clicks are suppressed. The island invokes synthetic clicks in order on the same surviving buttons. Removed or disabled targets are skipped. Links, submissions and modified clicks are excluded. Avoid replay for actions requiring trusted gestures. Failure or disposal clears the queue. The optional `hydration` field accepts the same mismatch options.
+
+## Waiting for streamed HTML
+
+When a client starts before the root is complete, call `hydrateWhenReady` on the dedicated root element. Keep the closing root comment as its final child. The helper checks immediately, then observes direct child changes until the marker arrives. It uses the same validation and mismatch policy as hydrate.
+
+```ts
+import { hydrateWhenReady, element, text } from "@rivunex/hydration";
+
+export async function attach(summary: string, signal: AbortSignal) {
+  const root = document.getElementById("app")!;
+  return hydrateWhenReady(root,
+    () => element("main", {}, [text(summary)]),
+    {}, { signal, timeoutMs: 10000 });
+}
+```
+
+A timeout defaults to ten seconds and rejects with HydrationMismatch. A timeout or cancellation leaves partial markup intact even when remount recovery is enabled. The signal cancels only the wait. Call the returned disposer after attachment. The wait requires MutationObserver for incomplete roots.

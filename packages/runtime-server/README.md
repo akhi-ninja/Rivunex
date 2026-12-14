@@ -29,3 +29,5 @@ const response = new Response(body, {headers: {"Content-Type": "text/html; chars
 ```
 
 The first read starts component setup. Built-in instructions emit ordered chunks as the reader requests them. A custom synchronous instruction returns its string as one chunk. Use a stable data snapshot for the request. Consume or cancel the stream to release component resources. A late error rejects the read and can leave a partial response. Hydrate only after the complete root arrives. The optional hydratable flag includes root, text and structural markers.
+
+Use `renderDocumentStream` from `@rivunex/seo` to emit metadata before loading body data. Return the stream from `renderToStream` inside the body factory. For interactive output set `hydratable: true` and call `hydrateWhenReady` from `@rivunex/hydration` on the client with the same snapshot. Text and attribute values encode carriage returns as character references to preserve CR and CRLF through HTML parsing.
