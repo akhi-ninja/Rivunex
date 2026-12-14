@@ -40,3 +40,28 @@ test("server view resolves nested layout and not found",async()=>{
   assert.equal(result.status,200);assert.equal(renderToString(()=>result.mount,{}),"<main>42</main>");router.dispose();
   const missing=createRouter({routes,history:createMemoryHistory("/missing")});assert.equal((await resolveServerView(missing,{})).status,404);missing.dispose();
 });
+
+test("alpha.1 routers can warm lazy views without resolve or data prefetch", async () => {
+  const {resolve, prefetch, ...router} = createRouter({routes});
+  const {window} = new JSDOM("<main></main>");
+  const root = window.document.querySelector("main")!;
+  const loaded: string[] = [];
+  const views = {home: {load: async () => {
+    loaded.push("home");
+    return () => text("Home");
+  }}};
+  const stop = mount(root, () => Link(router, {
+    to: "/", label: "Home", prefetch: {views, data: true}
+  }), {});
+  try {
+    root.querySelector("a")!.focus();
+    await tick();
+    assert.deepEqual(loaded, ["home"]);
+    await prefetchViews(router, "/", views);
+    assert.deepEqual(loaded, ["home"]);
+  } finally {
+    stop();
+    router.dispose();
+    window.close();
+  }
+});

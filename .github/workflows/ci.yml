@@ -32,6 +32,7 @@ jobs:
       - run: node --test scripts/readiness.test.mjs
       - run: npm run typecheck
       - run: npm test
+      - run: npm run api:check
       - run: npm run build
       - run: npm run release:pack -- --pack "$RUNNER_TEMP/rivunex-candidate"
       - run: npm run release:consumer -- "$RUNNER_TEMP/rivunex-candidate"

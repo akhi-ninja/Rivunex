@@ -1,4 +1,5 @@
-import {readFile,writeFile,mkdtemp,rm,realpath} from "node:fs/promises";
+import {candidateVersion} from "./release-version.mjs";
+import {copyFile,readFile,writeFile,mkdtemp,rm,realpath} from "node:fs/promises";
 import {resolve,join,relative,sep,isAbsolute} from "node:path";
 import {tmpdir} from "node:os";
 import {spawnSync} from "node:child_process";
@@ -10,7 +11,7 @@ const candidate=await realpath(resolve(process.argv[2]));
 const rel=relative(root,candidate);
 if(!isAbsolute(rel)&&rel!==".."&&!rel.startsWith(".."+sep))throw Error("Candidate must be outside repository");
 const report=JSON.parse(await readFile(join(candidate,"release-plan.json"),"utf8"));
-if(report.version!==1||report.publicationAuthorized!==false||!["private-pack-validation","public-candidate-validation"].includes(report.mode)||!Array.isArray(report.packages))throw Error("Expected validated candidate report");
+if(report.proposedVersion!==candidateVersion||report.version!==1||report.publicationAuthorized!==false||!["private-pack-validation","public-candidate-validation"].includes(report.mode)||!Array.isArray(report.packages))throw Error("Expected validated candidate report");
 const deps={};
 for(const item of report.packages){
  if(!/^@rivunex\/[a-z][a-z0-9-]*$/.test(item.name)||!/^rivunex-[a-z0-9-]+-0\.1\.0-alpha\.2\.tgz$/.test(item.filename)||Object.hasOwn(deps,item.name))throw Error("Invalid candidate entry");
@@ -29,6 +30,9 @@ try{
  const workspace=JSON.parse(await readFile(join(root,"package.json"),"utf8"));
  await writeFile(join(dir,"package.json"),JSON.stringify({name:"rivunex-consumer-smoke",version:"0.0.0",private:true,type:"module",dependencies:{...deps,...workspace.devDependencies}},null,2));
  run("npm",["install","--ignore-scripts","--no-audit","--no-fund"]);
+ await copyFile(join(root,"scripts/api-surface.mjs"),join(dir,"api-surface.mjs"));
+ await copyFile(join(root,"compatibility/consumer.ts"),join(dir,"consumer.ts"));
+ run(process.execPath,["api-surface.mjs","--check",join(root,"compatibility/alpha.1.json")]);
  await writeFile(join(dir,"smoke.mjs"),`import assert from "node:assert/strict";
 import {signal,computed} from "@rivunex/core";
 import {JSDOM} from "jsdom";
@@ -71,6 +75,6 @@ window.close();
 console.log("Packed consumer runtime smoke checks passed");`);
  run(process.execPath,["smoke.mjs"]);
  await writeFile(join(dir,"types.ts"),'import {signal} from "@rivunex/core";\nimport {createStore} from "@rivunex/store";\nimport {errorBoundary,text,type RuntimeDiagnostic} from "@rivunex/runtime-dom";\nconst panel=errorBoundary(text("ready"),(_,retry)=>{const run:()=>void=retry;return text("failed");},{onDiagnostic(event){const detail:RuntimeDiagnostic=event;}});\nconst n=signal(1);n.set(2);\nconst store=createStore(()=>({n:1}));store.setState({n:2});\n');
- run(process.execPath,["node_modules/typescript/bin/tsc","--noEmit","--strict","--target","ES2022","--module","NodeNext","--skipLibCheck","types.ts"]);
+ run(process.execPath,["node_modules/typescript/bin/tsc","--noEmit","--strict","--target","ES2022","--module","NodeNext","--skipLibCheck","types.ts","consumer.ts"]);
  console.log("Clean packed consumer installation and selected API checks passed");
 }finally{await rm(dir,{recursive:true,force:true});}

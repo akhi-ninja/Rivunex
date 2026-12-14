@@ -36,7 +36,8 @@ function resolveView(router:Router,entry?:ViewEntry):Promise<RouteView|undefined
 
 /** Preload modules only. Route data warming is separately guarded by router.prefetch. */
 export async function prefetchViews(router:Router,to:string,views:Views):Promise<void>{
-  await Promise.all(router.resolve(to).matched.map(route=>resolveView(router,entryFor(views,route.name))));
+  const match = router.resolve ? router.resolve(to) : router.match(to);
+  await Promise.all(match.matched.map(route=>resolveView(router,entryFor(views,route.name))));
 }
 
 function scrollManager(win:Window){
@@ -162,7 +163,7 @@ export function Link(router:Router,options:LinkOptions):DOMMount {
     if(!config)return;
     void Promise.all([
       config.views && prefetchViews(router,href,config.views),
-      config.data && router.prefetch(href)
+      config.data && router.prefetch?.(href)
     ]).catch(error=>options.onError?.(error));
   };
   return element("a",{attrs:{href},bindings:{"aria-current":()=>router.state().match.url===href?"page":null},events:{...(options.prefetch?{pointerenter:warm,focus:warm}:{}),click:event=>{

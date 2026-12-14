@@ -1,6 +1,6 @@
 # npm developer preview preparation
 
-Proposed initial version: 0.1.0-alpha.1. This is a candidate designation, not a published release or authorization to publish. All 25 workspace manifests remain private at their existing development versions. Native Swift/Kotlin SDKs are not npm artifacts.
+The current candidate is 0.1.0-alpha.2. See the [alpha.2 migration guide](migration-alpha.2.md) for compatibility checks against alpha.1. All 25 workspace manifests remain private at their development versions. Native Swift/Kotlin SDKs are outside the npm release.
 
 ## Candidate inspection
 
@@ -27,6 +27,6 @@ Run `npm run release:consumer -- /tmp/rivunex-candidate` after packing to exerci
 
 ## Public-format candidate
 
-Run `npm run release:pack -- --public-candidate /tmp/rivunex-alpha` to create public-format tarballs without publishing. Run `npm run release:consumer -- /tmp/rivunex-alpha` to validate them. CI uploads `rivunex-alpha-candidate` only after these checks pass. Review the actual artifact and registry permissions before any publish command. See [candidate release notes](releases/0.1.0-alpha.1.md). No automatic publication or npm credentials are introduced.
+Run `npm run release:pack -- --public-candidate /tmp/rivunex-alpha` to create public-format tarballs without publishing. Run `npm run release:consumer -- /tmp/rivunex-alpha` to validate them. CI uploads `rivunex-alpha-candidate` only after these checks pass. Review the actual artifact and registry permissions before any publish command. See [previous alpha.1 release notes](releases/0.1.0-alpha.1.md). No automatic publication or npm credentials are introduced.
 
 The manually dispatched first-release workflow is documented in [npm publishing](npm-publishing.md). The packing command remains non-publishing; the separate workflow requires explicit approval, reviewed CI artifacts and npm authentication.
