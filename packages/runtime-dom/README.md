@@ -75,6 +75,25 @@ Pass `inspector.forComponent("Cart")` directly as `onDiagnostic` to record silen
 
 Labels start with an ASCII letter, underscore or dollar sign and allow digits, dots and hyphens after the first character. The maximum length is 80 characters. Never derive labels from user input. Invalid labels and limits throw during setup. Omit the inspector in production. No global hooks, network requests or automatic logging are installed.
 
+### Inspect failures in the browser
+
+In a Vite client entry, mount a panel next to the app. This example uses the same inspector as the boundary reporters above. Place the host outside any hydrated tree.
+
+```ts
+import { mountRuntimePanel } from "@rivunex/runtime-dom";
+
+if (import.meta.env.DEV) {
+  const removePanel = mountRuntimePanel(document.body, inspector);
+  import.meta.hot?.dispose(removePanel);
+}
+```
+
+The panel shows existing failures and updates as new ones arrive. Try the failing loader above, click Retry and filter by `Reports` or `load`. The newest attempt appears first. Press Enter on the heading to collapse the panel. Recording continues while collapsed.
+
+Clear history removes **all** entries from the shared inspector, including filtered rows. It leaves the app and its retries alone. Call the returned cleanup function when the app unmounts. This removes only that panel and preserves history for any other views.
+
+For custom views, call `inspector.subscribe(listener)` and use the returned function to unsubscribe. Read `snapshot()` once when mounting. Subsequent changes are batched into a microtask. A listener that throws or rejects does not block other views. The built-in panel uses a shadow root with inline styles and sends no data over the network.
+
 ## Element refs
 
 Pass `ref` in the element options to receive the inserted element after its children attach. Callback refs receive `null` on disposal. Object refs clear only if they still point at the disposed node. Use one ref per live element. A throwing ref participates in synchronous mount recovery.

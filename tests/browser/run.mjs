@@ -34,6 +34,17 @@ try{
      {boundary:"async",phase:"load",attempt:1},
      {boundary:"async",phase:"fallback",attempt:2}
    ]);
+   const failures=page.getByRole("list",{name:"Failure history"});
+   assert.equal(await failures.getByRole("listitem").count(),4);
+   assert.match(await failures.getByRole("listitem").first().textContent(),/Dashboard.Report.*fallback.*attempt 2/);
+   const search=page.getByRole("searchbox",{name:"Filter by component or phase"});
+   await search.fill("PANEL");
+   assert.equal(await failures.getByRole("listitem").count(),1);
+   assert.match(await failures.textContent(),/Dashboard.Panel.*content/);
+   await page.getByRole("button",{name:"Clear history"}).click();
+   await page.getByText("No failures recorded.",{exact:true}).waitFor();
+   await page.locator("summary").filter({hasText:"Rivunex failures"}).press("Enter");
+   assert.equal(await search.isVisible(),false);
    await page.getByRole("button",{name:"Lazy 0"}).click();
    await page.evaluate(()=>window.fixture.finishLoad());
    await page.getByRole("button",{name:"Lazy 1"}).click();
