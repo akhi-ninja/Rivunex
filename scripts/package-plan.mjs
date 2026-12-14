@@ -6,7 +6,7 @@ import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 const root=fileURLToPath(new URL("../",import.meta.url));
 const read=async p=>JSON.parse(await readFile(p,"utf8"));
-const version="0.1.0-alpha.2";
+import {candidateVersion as version} from "./release-version.mjs";
 const args=process.argv.slice(2);
 const pack=args[0]==="--pack"||args[0]==="--public-candidate";
 const publicCandidate=args[0]==="--public-candidate";

@@ -91,13 +91,17 @@ export function onMount(hook: MountHook): void {
 }
 export interface ComponentInstance<R> {
   /** Renderer entry point. Only the first successful attachment runs hooks. */
-  commitMount(): void;
+  commitMount?(): void;
   readonly owner: ComponentOwner;
   readonly output: R;
   dispose(): void;
 }
+/** Factory instances always support mount hooks. Older custom instances may omit them. */
+export interface MountableComponentInstance<R> extends ComponentInstance<R> {
+  commitMount(): void;
+}
 /** Setup runs once, without subscribing the caller to setup reads. */
-export function instantiate<P,R>(setup: Component<P,R>,props: Readonly<P>,parent?: ComponentOwner): ComponentInstance<R> {
+export function instantiate<P,R>(setup: Component<P,R>,props: Readonly<P>,parent?: ComponentOwner): MountableComponentInstance<R> {
   const owner = createComponentOwner(parent);
   try {
     const state = owners.get(owner)!;

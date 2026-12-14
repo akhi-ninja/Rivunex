@@ -1,4 +1,4 @@
-import { instantiate, createComponentOwner, effect, onDispose, signal, untrack, batch, type Component, type ComponentOwner, type ComponentInstance } from "@rivunex/core";
+import { instantiate, createComponentOwner, effect, onDispose, signal, untrack, batch, type Component, type ComponentOwner, type MountableComponentInstance } from "@rivunex/core";
 import { reconcileKeyedRanges, attachRef, setDOMProperty, type ElementOptions } from "@rivunex/runtime-dom";
 
 /** A forward-only cursor over existing server nodes. No virtual tree or DOM cloning. */
@@ -257,7 +257,7 @@ export interface HydrationOptions {
 export function hydrate<P>(parent: Element | DocumentFragment, setup: Component<P,HydrationMount>, props: Readonly<P>, options: HydrationOptions = {}): () => void {
   if (active.has(parent)) throw new Error("Root is already hydrated");
   active.add(parent);
-  let instance: ComponentInstance<HydrationMount> | undefined;
+  let instance: MountableComponentInstance<HydrationMount> | undefined;
   let original: DocumentFragment | undefined;
   try {
     const attached = instantiate(setup,props);

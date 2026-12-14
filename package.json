@@ -6,6 +6,7 @@
     "packages/*"
   ],
   "scripts": {
+    "api:check": "node --test scripts/api-surface.test.mjs && node scripts/api-surface.mjs --check compatibility/alpha.1.json && tsc --strict --noEmit --target ES2022 --module NodeNext --skipLibCheck compatibility/consumer.ts",
     "test": "npm run build && node --experimental-strip-types --test packages/*/test/*.test.ts",
     "typecheck": "npm run build && tsc --noEmit",
     "build": "tsc -p packages/reactivity/tsconfig.json && tsc -p packages/store/tsconfig.json && tsc -p packages/react/tsconfig.json && tsc -p packages/vue/tsconfig.json && tsc -p packages/svelte/tsconfig.json && tsc -p packages/angular/tsconfig.json && tsc -p packages/core/tsconfig.json && tsc -p packages/renderer/tsconfig.json && tsc -p packages/runtime-dom/tsconfig.json && tsc -p packages/runtime-server/tsconfig.json && tsc -p packages/hydration/tsconfig.json && tsc -p packages/compiler/tsconfig.json && tsc -p packages/vite/tsconfig.json && tsc -p packages/router/tsconfig.json && tsc -p packages/seo/tsconfig.json && tsc -p packages/ssg/tsconfig.json && tsc -p packages/server/tsconfig.json && tsc -p packages/cli/tsconfig.json && tsc -p packages/ai/tsconfig.json && tsc -p packages/agents/tsconfig.json && tsc -p packages/mcp/tsconfig.json && tsc -p packages/ui/tsconfig.json && node packages/ui/copy-assets.mjs && tsc -p packages/a11y/tsconfig.json && tsc -p packages/native/tsconfig.json && tsc -p packages/offline/tsconfig.json",

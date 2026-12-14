@@ -229,7 +229,10 @@ export function createRouter(options:RouterOptions){
   };
 }
 
-export type Router = ReturnType<typeof createRouter>;
+export type BuiltInRouter = ReturnType<typeof createRouter>;
+/** Custom routers from alpha.1 may omit redirect resolution and data prefetch. */
+export type Router = Omit<BuiltInRouter, "resolve" | "prefetch"> &
+  Partial<Pick<BuiltInRouter, "resolve" | "prefetch">>;
 export function routeMeta(match:RouteMatch):Readonly<Record<string,unknown>> {
   const meta:Record<string,unknown>=Object.create(null);
   for(const route of match.matched)Object.assign(meta,route.meta??{});

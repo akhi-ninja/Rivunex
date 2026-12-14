@@ -1,0 +1,1209 @@
+{
+  "@rivunex/a11y": {
+    "kind": "module",
+    "runtime": [
+      "assertAccessibility:function",
+      "auditDOM:function",
+      "contrast:function",
+      "report:function"
+    ],
+    "declarations": [
+      "AuditReport",
+      "Finding",
+      "assertAccessibility",
+      "auditDOM",
+      "contrast",
+      "report"
+    ],
+    "types": [
+      "AuditReport",
+      "Finding"
+    ]
+  },
+  "@rivunex/a11y/source": {
+    "kind": "module",
+    "runtime": [
+      "auditSource:function"
+    ],
+    "declarations": [
+      "auditSource"
+    ],
+    "types": []
+  },
+  "@rivunex/agents": {
+    "kind": "module",
+    "runtime": [
+      "AgentError:function",
+      "aiPlanner:function",
+      "createAgent:function",
+      "defineTool:function"
+    ],
+    "declarations": [
+      "AgentContext",
+      "AgentDecision",
+      "AgentError",
+      "AgentOptions",
+      "AgentResult",
+      "Approval",
+      "Decision",
+      "JSONValue",
+      "Observation",
+      "Planner",
+      "RegisteredTool",
+      "Tool",
+      "ToolContext",
+      "ToolDescriptor",
+      "TraceEvent",
+      "aiPlanner",
+      "createAgent",
+      "defineTool"
+    ],
+    "types": [
+      "AgentContext",
+      "AgentDecision",
+      "AgentError",
+      "AgentOptions",
+      "AgentResult",
+      "Approval",
+      "Decision",
+      "JSONValue",
+      "Observation",
+      "Planner",
+      "RegisteredTool",
+      "Tool",
+      "ToolContext",
+      "ToolDescriptor",
+      "TraceEvent"
+    ]
+  },
+  "@rivunex/ai": {
+    "kind": "module",
+    "runtime": [
+      "AIError:function",
+      "createAI:function"
+    ],
+    "declarations": [
+      "AIClient",
+      "AIError",
+      "AIOptions",
+      "AIProvider",
+      "GenerateOptions",
+      "Message",
+      "ModelRequest",
+      "TextEvent",
+      "TextResult",
+      "Usage",
+      "createAI"
+    ],
+    "types": [
+      "AIClient",
+      "AIError",
+      "AIOptions",
+      "AIProvider",
+      "GenerateOptions",
+      "Message",
+      "ModelRequest",
+      "TextEvent",
+      "TextResult",
+      "Usage"
+    ]
+  },
+  "@rivunex/ai/reactive": {
+    "kind": "module",
+    "runtime": [
+      "createAIState:function"
+    ],
+    "declarations": [
+      "AIStatus",
+      "createAIState"
+    ],
+    "types": [
+      "AIStatus"
+    ]
+  },
+  "@rivunex/ai/server": {
+    "kind": "module",
+    "runtime": [
+      "chatCompletionsProvider:function"
+    ],
+    "declarations": [
+      "chatCompletionsProvider"
+    ],
+    "types": []
+  },
+  "@rivunex/angular": {
+    "kind": "module",
+    "runtime": [
+      "bindRivunexSelector:function",
+      "bindRivunexStore:function"
+    ],
+    "declarations": [
+      "AngularStoreBinding",
+      "bindRivunexSelector",
+      "bindRivunexStore"
+    ],
+    "types": [
+      "AngularStoreBinding"
+    ]
+  },
+  "@rivunex/cli#rivunex": {
+    "kind": "bin"
+  },
+  "@rivunex/cli": {
+    "kind": "module",
+    "runtime": [
+      "commands:object",
+      "createProject:function",
+      "doctor:function",
+      "projectCommand:function",
+      "projectFiles:function",
+      "templates:object"
+    ],
+    "declarations": [
+      "DoctorCheck",
+      "ProjectCommand",
+      "Template",
+      "commands",
+      "createProject",
+      "doctor",
+      "projectCommand",
+      "projectFiles",
+      "templates"
+    ],
+    "types": [
+      "DoctorCheck",
+      "ProjectCommand",
+      "Template"
+    ]
+  },
+  "@rivunex/compiler": {
+    "kind": "module",
+    "runtime": [
+      "compile:function"
+    ],
+    "declarations": [
+      "CompileOptions",
+      "CompileResult",
+      "CompilerDiagnostic",
+      "ElementMetadata",
+      "SourceSpan",
+      "compile"
+    ],
+    "types": [
+      "CompileOptions",
+      "CompileResult",
+      "CompilerDiagnostic",
+      "ElementMetadata",
+      "SourceSpan"
+    ]
+  },
+  "@rivunex/compiler/jsx-runtime": {
+    "kind": "module",
+    "runtime": [],
+    "declarations": [
+      "JSX"
+    ],
+    "types": [
+      "JSX"
+    ]
+  },
+  "@rivunex/compiler/jsx-dev-runtime": {
+    "kind": "module",
+    "runtime": [],
+    "declarations": [
+      "JSX"
+    ],
+    "types": [
+      "JSX"
+    ]
+  },
+  "@rivunex/compiler/jsx-server": {
+    "kind": "module",
+    "runtime": [],
+    "declarations": [
+      "JSX"
+    ],
+    "types": [
+      "JSX"
+    ]
+  },
+  "@rivunex/compiler/jsx-hydration": {
+    "kind": "module",
+    "runtime": [],
+    "declarations": [
+      "JSX"
+    ],
+    "types": [
+      "JSX"
+    ]
+  },
+  "@rivunex/compiler/jsx-server/jsx-runtime": {
+    "kind": "module",
+    "runtime": [],
+    "declarations": [
+      "JSX"
+    ],
+    "types": [
+      "JSX"
+    ]
+  },
+  "@rivunex/compiler/jsx-server/jsx-dev-runtime": {
+    "kind": "module",
+    "runtime": [],
+    "declarations": [
+      "JSX"
+    ],
+    "types": [
+      "JSX"
+    ]
+  },
+  "@rivunex/compiler/jsx-hydration/jsx-runtime": {
+    "kind": "module",
+    "runtime": [],
+    "declarations": [
+      "JSX"
+    ],
+    "types": [
+      "JSX"
+    ]
+  },
+  "@rivunex/compiler/jsx-hydration/jsx-dev-runtime": {
+    "kind": "module",
+    "runtime": [],
+    "declarations": [
+      "JSX"
+    ],
+    "types": [
+      "JSX"
+    ]
+  },
+  "@rivunex/compiler/analysis": {
+    "kind": "module",
+    "runtime": [
+      "analyzeApplication:function",
+      "analyzeModule:function"
+    ],
+    "declarations": [
+      "AnalysisInput",
+      "ApplicationManifest",
+      "ComponentFact",
+      "ElementFact",
+      "ImportFact",
+      "Location",
+      "ModuleAnalysis",
+      "ModuleEdge",
+      "ReactiveFact",
+      "analyzeApplication",
+      "analyzeModule"
+    ],
+    "types": [
+      "AnalysisInput",
+      "ApplicationManifest",
+      "ComponentFact",
+      "ElementFact",
+      "ImportFact",
+      "Location",
+      "ModuleAnalysis",
+      "ModuleEdge",
+      "ReactiveFact"
+    ]
+  },
+  "@rivunex/core": {
+    "kind": "module",
+    "runtime": [
+      "batch:function",
+      "component:function",
+      "computed:function",
+      "createComponentOwner:function",
+      "createContext:function",
+      "effect:function",
+      "inject:function",
+      "instantiate:function",
+      "onDispose:function",
+      "provide:function",
+      "signal:function",
+      "untrack:function",
+      "watch:function"
+    ],
+    "declarations": [
+      "Component",
+      "ComponentInstance",
+      "ComponentOwner",
+      "Computed",
+      "Context",
+      "Signal",
+      "batch",
+      "component",
+      "computed",
+      "createComponentOwner",
+      "createContext",
+      "effect",
+      "inject",
+      "instantiate",
+      "onDispose",
+      "provide",
+      "signal",
+      "untrack",
+      "watch"
+    ],
+    "types": [
+      "Component",
+      "ComponentInstance",
+      "ComponentOwner",
+      "Computed",
+      "Context",
+      "Signal"
+    ]
+  },
+  "@rivunex/hydration": {
+    "kind": "module",
+    "runtime": [
+      "HydrationMismatch:function",
+      "child:function",
+      "each:function",
+      "element:function",
+      "fragment:function",
+      "hydrate:function",
+      "readState:function",
+      "registerIsland:function",
+      "text:function",
+      "when:function"
+    ],
+    "declarations": [
+      "HydrationMismatch",
+      "HydrationMount",
+      "IslandDefinition",
+      "IslandHandle",
+      "IslandStatus",
+      "IslandStrategy",
+      "child",
+      "each",
+      "element",
+      "fragment",
+      "hydrate",
+      "readState",
+      "registerIsland",
+      "text",
+      "when"
+    ],
+    "types": [
+      "HydrationMismatch",
+      "HydrationMount",
+      "IslandDefinition",
+      "IslandHandle",
+      "IslandStatus",
+      "IslandStrategy"
+    ]
+  },
+  "@rivunex/mcp": {
+    "kind": "module",
+    "runtime": [
+      "MCPError:function",
+      "createMCPClient:function",
+      "mcpAgentTool:function",
+      "protocolVersion:string"
+    ],
+    "declarations": [
+      "MCPClient",
+      "MCPClientOptions",
+      "MCPError",
+      "MCPTool",
+      "MCPTransport",
+      "RpcNotification",
+      "RpcRequest",
+      "createMCPClient",
+      "mcpAgentTool",
+      "protocolVersion"
+    ],
+    "types": [
+      "MCPClient",
+      "MCPClientOptions",
+      "MCPError",
+      "MCPTool",
+      "MCPTransport",
+      "RpcNotification",
+      "RpcRequest"
+    ]
+  },
+  "@rivunex/native": {
+    "kind": "module",
+    "runtime": [
+      "mountNative:function",
+      "nativeChild:function",
+      "nativeElement:function",
+      "nativeFragment:function",
+      "nativeProtocolVersion:number"
+    ],
+    "declarations": [
+      "NativeEvent",
+      "NativeHost",
+      "NativeMount",
+      "NativeOptions",
+      "NativeValue",
+      "ViewKind",
+      "mountNative",
+      "nativeChild",
+      "nativeElement",
+      "nativeFragment",
+      "nativeProtocolVersion"
+    ],
+    "types": [
+      "NativeEvent",
+      "NativeHost",
+      "NativeMount",
+      "NativeOptions",
+      "NativeValue",
+      "ViewKind"
+    ]
+  },
+  "@rivunex/native/ui": {
+    "kind": "module",
+    "runtime": [
+      "createNativeUI:function"
+    ],
+    "declarations": [
+      "createNativeUI"
+    ],
+    "types": []
+  },
+  "@rivunex/native/navigation": {
+    "kind": "module",
+    "runtime": [
+      "NativeScreenView:function",
+      "createNativeNavigation:function",
+      "openNativeLink:function"
+    ],
+    "declarations": [
+      "NativeNavigation",
+      "NativeScreenView",
+      "NavigationOptions",
+      "Screen",
+      "ScreenParams",
+      "createNativeNavigation",
+      "openNativeLink"
+    ],
+    "types": [
+      "NativeNavigation",
+      "NavigationOptions",
+      "Screen",
+      "ScreenParams"
+    ]
+  },
+  "@rivunex/native/device": {
+    "kind": "module",
+    "runtime": [
+      "createDeviceAPI:function"
+    ],
+    "declarations": [
+      "DeviceHost",
+      "HapticStyle",
+      "Permission",
+      "PermissionState",
+      "createDeviceAPI"
+    ],
+    "types": [
+      "DeviceHost",
+      "HapticStyle",
+      "Permission",
+      "PermissionState"
+    ]
+  },
+  "@rivunex/offline": {
+    "kind": "module",
+    "runtime": [
+      "createOfflineQueue:function",
+      "memoryStorage:function"
+    ],
+    "declarations": [
+      "Mutation",
+      "OfflineStorage",
+      "QueueOptions",
+      "SendResult",
+      "SyncStatus",
+      "createOfflineQueue",
+      "memoryStorage"
+    ],
+    "types": [
+      "Mutation",
+      "OfflineStorage",
+      "QueueOptions",
+      "SendResult",
+      "SyncStatus"
+    ]
+  },
+  "@rivunex/offline/indexeddb": {
+    "kind": "module",
+    "runtime": [
+      "indexedDBStorage:function"
+    ],
+    "declarations": [
+      "indexedDBStorage"
+    ],
+    "types": []
+  },
+  "@rivunex/react": {
+    "kind": "module",
+    "runtime": [
+      "useRivunexSelector:function",
+      "useRivunexStore:function"
+    ],
+    "declarations": [
+      "useRivunexSelector",
+      "useRivunexStore"
+    ],
+    "types": []
+  },
+  "@rivunex/reactivity": {
+    "kind": "module",
+    "runtime": [
+      "batch:function",
+      "computed:function",
+      "createScope:function",
+      "effect:function",
+      "onCleanup:function",
+      "signal:function",
+      "untrack:function",
+      "watch:function"
+    ],
+    "declarations": [
+      "Computed",
+      "Scope",
+      "Signal",
+      "batch",
+      "computed",
+      "createScope",
+      "effect",
+      "onCleanup",
+      "signal",
+      "untrack",
+      "watch"
+    ],
+    "types": [
+      "Computed",
+      "Scope",
+      "Signal"
+    ]
+  },
+  "@rivunex/renderer": {
+    "kind": "module",
+    "runtime": [
+      "bindEvent:function",
+      "bindProperty:function",
+      "mountText:function"
+    ],
+    "declarations": [
+      "HostRenderer",
+      "bindEvent",
+      "bindProperty",
+      "mountText"
+    ],
+    "types": [
+      "HostRenderer"
+    ]
+  },
+  "@rivunex/router": {
+    "kind": "module",
+    "runtime": [
+      "createBrowserHistory:function",
+      "createFileRouteRecords:function",
+      "createMatcher:function",
+      "createMemoryHistory:function",
+      "createRouter:function",
+      "fileRoutes:function",
+      "routeMeta:function"
+    ],
+    "declarations": [
+      "FileRoute",
+      "Guard",
+      "NavigationContext",
+      "NavigationResult",
+      "RouteMatch",
+      "RouteRecord",
+      "RouteState",
+      "Router",
+      "RouterHistory",
+      "RouterOptions",
+      "createBrowserHistory",
+      "createFileRouteRecords",
+      "createMatcher",
+      "createMemoryHistory",
+      "createRouter",
+      "fileRoutes",
+      "routeMeta"
+    ],
+    "types": [
+      "FileRoute",
+      "Guard",
+      "NavigationContext",
+      "NavigationResult",
+      "RouteMatch",
+      "RouteRecord",
+      "RouteState",
+      "Router",
+      "RouterHistory",
+      "RouterOptions"
+    ]
+  },
+  "@rivunex/router/dom": {
+    "kind": "module",
+    "runtime": [
+      "Link:function",
+      "RouterView:function",
+      "prefetchViews:function"
+    ],
+    "declarations": [
+      "Link",
+      "LinkOptions",
+      "RouteView",
+      "RouterView",
+      "ViewEntry",
+      "ViewOptions",
+      "prefetchViews"
+    ],
+    "types": [
+      "LinkOptions",
+      "RouteView",
+      "ViewEntry",
+      "ViewOptions"
+    ]
+  },
+  "@rivunex/router/server": {
+    "kind": "module",
+    "runtime": [
+      "resolveServerView:function"
+    ],
+    "declarations": [
+      "ServerRouteView",
+      "resolveServerView"
+    ],
+    "types": [
+      "ServerRouteView"
+    ]
+  },
+  "@rivunex/runtime-dom": {
+    "kind": "module",
+    "runtime": [
+      "child:function",
+      "createDOMHost:function",
+      "each:function",
+      "element:function",
+      "fragment:function",
+      "mount:function",
+      "setDOMProperty:function",
+      "text:function",
+      "when:function"
+    ],
+    "declarations": [
+      "DOMBinding",
+      "DOMContainer",
+      "DOMMount",
+      "ElementOptions",
+      "child",
+      "createDOMHost",
+      "each",
+      "element",
+      "fragment",
+      "mount",
+      "setDOMProperty",
+      "text",
+      "when"
+    ],
+    "types": [
+      "DOMBinding",
+      "DOMContainer",
+      "DOMMount",
+      "ElementOptions"
+    ]
+  },
+  "@rivunex/runtime-dom/hot": {
+    "kind": "module",
+    "runtime": [
+      "createHotState:function",
+      "mountHot:function",
+      "replaceHotRoot:function"
+    ],
+    "declarations": [
+      "HotComponent",
+      "HotContext",
+      "HotData",
+      "HotMount",
+      "HotState",
+      "createHotState",
+      "mountHot",
+      "replaceHotRoot"
+    ],
+    "types": [
+      "HotComponent",
+      "HotContext",
+      "HotData",
+      "HotMount",
+      "HotState"
+    ]
+  },
+  "@rivunex/runtime-server": {
+    "kind": "module",
+    "runtime": [
+      "child:function",
+      "each:function",
+      "element:function",
+      "escapeHTML:function",
+      "fragment:function",
+      "renderHydratable:function",
+      "renderIsland:function",
+      "renderToStream:function",
+      "renderToString:function",
+      "renderWithData:function",
+      "serializeState:function",
+      "text:function",
+      "when:function"
+    ],
+    "declarations": [
+      "ElementOptions",
+      "ServerMount",
+      "child",
+      "each",
+      "element",
+      "escapeHTML",
+      "fragment",
+      "renderHydratable",
+      "renderIsland",
+      "renderToStream",
+      "renderToString",
+      "renderWithData",
+      "serializeState",
+      "text",
+      "when"
+    ],
+    "types": [
+      "ElementOptions",
+      "ServerMount"
+    ]
+  },
+  "@rivunex/seo": {
+    "kind": "module",
+    "runtime": [
+      "canonicalURL:function",
+      "mergeSEO:function",
+      "renderHead:function",
+      "renderJSONLD:function",
+      "renderRobots:function",
+      "renderSitemap:function"
+    ],
+    "declarations": [
+      "SEO",
+      "SitemapEntry",
+      "canonicalURL",
+      "mergeSEO",
+      "renderHead",
+      "renderJSONLD",
+      "renderRobots",
+      "renderSitemap"
+    ],
+    "types": [
+      "SEO",
+      "SitemapEntry"
+    ]
+  },
+  "@rivunex/server": {
+    "kind": "module",
+    "runtime": [
+      "HTTPError:function",
+      "createServer:function",
+      "html:function",
+      "json:function",
+      "pageHandler:function",
+      "publicPageHandler:function",
+      "readCookies:function",
+      "readJSON:function"
+    ],
+    "declarations": [
+      "HTTPError",
+      "HTTPRoute",
+      "Handler",
+      "Middleware",
+      "RenderPage",
+      "RequestContext",
+      "ServerApp",
+      "ServerOptions",
+      "createServer",
+      "html",
+      "json",
+      "pageHandler",
+      "publicPageHandler",
+      "readCookies",
+      "readJSON"
+    ],
+    "types": [
+      "HTTPError",
+      "HTTPRoute",
+      "Handler",
+      "Middleware",
+      "RenderPage",
+      "RequestContext",
+      "ServerApp",
+      "ServerOptions"
+    ]
+  },
+  "@rivunex/server/node": {
+    "kind": "module",
+    "runtime": [
+      "createNodeServer:function"
+    ],
+    "declarations": [
+      "NodeOptions",
+      "createNodeServer"
+    ],
+    "types": [
+      "NodeOptions"
+    ]
+  },
+  "@rivunex/server/actions": {
+    "kind": "module",
+    "runtime": [
+      "actionRoutes:function",
+      "defineAction:function",
+      "validatedJSON:function"
+    ],
+    "declarations": [
+      "ActionOptions",
+      "ActionRoute",
+      "actionRoutes",
+      "defineAction",
+      "validatedJSON"
+    ],
+    "types": [
+      "ActionOptions",
+      "ActionRoute"
+    ]
+  },
+  "@rivunex/server/client": {
+    "kind": "module",
+    "runtime": [
+      "ActionClientError:function",
+      "createActionClient:function",
+      "defineContract:function"
+    ],
+    "declarations": [
+      "ActionCallOptions",
+      "ActionClientError",
+      "Contract",
+      "createActionClient",
+      "defineContract"
+    ],
+    "types": [
+      "ActionCallOptions",
+      "ActionClientError",
+      "Contract"
+    ]
+  },
+  "@rivunex/server/contracts": {
+    "kind": "module",
+    "runtime": [
+      "ActionClientError:function",
+      "defineContract:function"
+    ],
+    "declarations": [
+      "ActionClientError",
+      "ActionEnvelope",
+      "Contract",
+      "defineContract"
+    ],
+    "types": [
+      "ActionClientError",
+      "ActionEnvelope",
+      "Contract"
+    ]
+  },
+  "@rivunex/server/security": {
+    "kind": "module",
+    "runtime": [
+      "authenticate:function",
+      "authorize:function",
+      "cors:function",
+      "createMemoryRateStore:function",
+      "principal:function",
+      "rateLimit:function",
+      "requireRoles:function",
+      "sameOrigin:function",
+      "securityHeaders:function",
+      "serializeCookie:function"
+    ],
+    "declarations": [
+      "CORSOptions",
+      "CookieOptions",
+      "Principal",
+      "RateDecision",
+      "RateStore",
+      "authenticate",
+      "authorize",
+      "cors",
+      "createMemoryRateStore",
+      "principal",
+      "rateLimit",
+      "requireRoles",
+      "sameOrigin",
+      "securityHeaders",
+      "serializeCookie"
+    ],
+    "types": [
+      "CORSOptions",
+      "CookieOptions",
+      "Principal",
+      "RateDecision",
+      "RateStore"
+    ]
+  },
+  "@rivunex/ssg": {
+    "kind": "module",
+    "runtime": [
+      "expandStaticRoutes:function",
+      "generateStaticSite:function",
+      "normalizeStaticPath:function",
+      "pageOutputPath:function"
+    ],
+    "declarations": [
+      "RouteExpansion",
+      "StaticFile",
+      "StaticOptions",
+      "StaticPage",
+      "StaticResult",
+      "expandStaticRoutes",
+      "generateStaticSite",
+      "normalizeStaticPath",
+      "pageOutputPath"
+    ],
+    "types": [
+      "RouteExpansion",
+      "StaticFile",
+      "StaticOptions",
+      "StaticPage",
+      "StaticResult"
+    ]
+  },
+  "@rivunex/ssg/node": {
+    "kind": "module",
+    "runtime": [
+      "writeStaticSite:function"
+    ],
+    "declarations": [
+      "writeStaticSite"
+    ],
+    "types": []
+  },
+  "@rivunex/ssg/isr": {
+    "kind": "module",
+    "runtime": [
+      "createMemoryPageCache:function",
+      "createRegenerator:function"
+    ],
+    "declarations": [
+      "CachedPage",
+      "PageCache",
+      "RegenerationOptions",
+      "RegenerationPage",
+      "RegenerationResult",
+      "createMemoryPageCache",
+      "createRegenerator"
+    ],
+    "types": [
+      "CachedPage",
+      "PageCache",
+      "RegenerationOptions",
+      "RegenerationPage",
+      "RegenerationResult"
+    ]
+  },
+  "@rivunex/store": {
+    "kind": "module",
+    "runtime": [
+      "createHistory:function",
+      "createStore:function",
+      "createStoreRegistry:function",
+      "defineStore:function",
+      "optimisticUpdate:function",
+      "persistStore:function",
+      "persistStoreAsync:function",
+      "transaction:function"
+    ],
+    "declarations": [
+      "AsyncPersistenceOptions",
+      "AsyncStorageAdapter",
+      "History",
+      "Listener",
+      "Middleware",
+      "OptimisticResult",
+      "PersistenceOptions",
+      "StorageAdapter",
+      "Store",
+      "StoreOptions",
+      "StoreRegistry",
+      "StoreUpdate",
+      "UpdateContext",
+      "createHistory",
+      "createStore",
+      "createStoreRegistry",
+      "defineStore",
+      "optimisticUpdate",
+      "persistStore",
+      "persistStoreAsync",
+      "transaction"
+    ],
+    "types": [
+      "AsyncPersistenceOptions",
+      "AsyncStorageAdapter",
+      "History",
+      "Listener",
+      "Middleware",
+      "OptimisticResult",
+      "PersistenceOptions",
+      "StorageAdapter",
+      "Store",
+      "StoreOptions",
+      "StoreRegistry",
+      "StoreUpdate",
+      "UpdateContext"
+    ]
+  },
+  "@rivunex/svelte": {
+    "kind": "module",
+    "runtime": [
+      "toReadable:function",
+      "toStore:function"
+    ],
+    "declarations": [
+      "toReadable",
+      "toStore"
+    ],
+    "types": []
+  },
+  "@rivunex/ui": {
+    "kind": "module",
+    "runtime": [
+      "createUI:function",
+      "inputId:function",
+      "read:function",
+      "textTag:function",
+      "themes:object"
+    ],
+    "declarations": [
+      "ButtonProps",
+      "CardProps",
+      "ContainerProps",
+      "InputProps",
+      "Readable",
+      "Space",
+      "StackProps",
+      "TextProps",
+      "ThemeMode",
+      "ThemeProps",
+      "ThemeTokens",
+      "Tone",
+      "UIBackend",
+      "createUI",
+      "inputId",
+      "read",
+      "textTag",
+      "themes"
+    ],
+    "types": [
+      "ButtonProps",
+      "CardProps",
+      "ContainerProps",
+      "InputProps",
+      "Readable",
+      "Space",
+      "StackProps",
+      "TextProps",
+      "ThemeMode",
+      "ThemeProps",
+      "ThemeTokens",
+      "Tone",
+      "UIBackend"
+    ]
+  },
+  "@rivunex/ui/dom": {
+    "kind": "module",
+    "runtime": [
+      "Button:function",
+      "Card:function",
+      "Container:function",
+      "Input:function",
+      "Stack:function",
+      "Text:function",
+      "Theme:function"
+    ],
+    "declarations": [
+      "Button",
+      "Card",
+      "Container",
+      "Input",
+      "Stack",
+      "Text",
+      "Theme"
+    ],
+    "types": []
+  },
+  "@rivunex/ui/server": {
+    "kind": "module",
+    "runtime": [
+      "Button:function",
+      "Card:function",
+      "Container:function",
+      "Input:function",
+      "Stack:function",
+      "Text:function",
+      "Theme:function"
+    ],
+    "declarations": [
+      "Button",
+      "Card",
+      "Container",
+      "Input",
+      "Stack",
+      "Text",
+      "Theme"
+    ],
+    "types": []
+  },
+  "@rivunex/ui/theme.css": {
+    "kind": "asset"
+  },
+  "@rivunex/vite": {
+    "kind": "module",
+    "runtime": [
+      "boundaryViolation:function",
+      "default:function",
+      "rivunex:function",
+      "runtimeBoundaries:function"
+    ],
+    "declarations": [
+      "BoundaryOptions",
+      "RivunexOptions",
+      "RivunexTarget",
+      "boundaryViolation",
+      "default",
+      "rivunex",
+      "runtimeBoundaries"
+    ],
+    "types": [
+      "BoundaryOptions",
+      "RivunexOptions",
+      "RivunexTarget"
+    ]
+  },
+  "@rivunex/vue": {
+    "kind": "module",
+    "runtime": [
+      "useRivunexSelector:function",
+      "useRivunexStore:function"
+    ],
+    "declarations": [
+      "VueStoreBinding",
+      "useRivunexSelector",
+      "useRivunexStore"
+    ],
+    "types": [
+      "VueStoreBinding"
+    ]
+  }
+}
