@@ -29,17 +29,6 @@ export function Suspense<T>(options: SuspenseOptions<T>): DOMMount {
     const revision = signal(0);
     let attempts = 0;
     let branch: ComponentOwner | undefined;
-    function show(factory: () => DOMMount) {
-      untrack(() => branch?.dispose());
-      const scope = createComponentOwner(boundary);
-      branch = scope;
-      try {
-        scope.run(() => untrack(() => factory()(parent, scope, anchor)));
-      } catch (error) {
-        scope.dispose();
-        throw error;
-      }
-    }
     boundary.run(() => {
       onDispose(() => anchor.remove());
       effect(() => {
@@ -47,6 +36,29 @@ export function Suspense<T>(options: SuspenseOptions<T>): DOMMount {
         const attempt = ++attempts;
         const request = new AbortController();
         const live = () => boundary.active && !request.signal.aborted;
+        function release(scope: ComponentOwner) {
+          // Cleanup may change a tracked signal and synchronously start another load.
+          if (branch === scope) branch = undefined;
+          try { untrack(() => scope.dispose()); }
+          catch {
+            if (live()) report(options, { boundary: "async", phase: "cleanup", attempt });
+          }
+        }
+        function show(factory: () => DOMMount) {
+          if (branch) release(branch);
+          if (!live()) return;
+          const scope = createComponentOwner(boundary);
+          branch = scope;
+          try {
+            scope.run(() => untrack(() => {
+              const view = factory();
+              if (live() && scope.active) view(parent, scope, anchor);
+            }));
+          } catch (error) {
+            release(scope);
+            throw error;
+          }
+        }
         const retry = () => {
           if (live()) revision.update((n) => n + 1);
         };
@@ -61,7 +73,13 @@ export function Suspense<T>(options: SuspenseOptions<T>): DOMMount {
             if (live()) show(() => text("Unable to load content"));
           }
         };
-        show(() => options.pending ?? text("Loading…"));
+        try {
+          show(() => options.pending ?? text("Loading…"));
+        } catch {
+          if (live()) report(options, { boundary: "async", phase: "fallback", attempt });
+          if (live()) show(() => text("Loading…"));
+        }
+        if (!live()) return;
         try {
           const task = options.load(request.signal);
           void Promise.resolve(task).then((value) => {

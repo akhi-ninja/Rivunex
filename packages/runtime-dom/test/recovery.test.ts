@@ -135,3 +135,76 @@ test("cancelled async work cannot report a stale failure",async()=>{
   await tick();
   assert.deepEqual(events,[]);
 });
+
+test("a broken pending view is removed and the request still completes",async()=>{
+  const parent=root(), events:RuntimeDiagnostic[]=[];
+  let clicks=0,loads=0;
+  let button!:Element;
+  const stop=mount(parent,()=>fragment([text("shell "),Suspense({
+    pending:fragment([
+      element("button",{events:{click:()=>clicks++},ref:node=>{if(node)button=node;}}),
+      ()=>{throw Error("private pending details");}
+    ]),
+    load:async()=>{loads++;return "done";},
+    ready:text,
+    onDiagnostic:event=>{events.push(event);}
+  })]),{});
+  assert.equal(parent.textContent,"shell Loading…");
+  assert.equal(button.isConnected,false);
+  (button as HTMLButtonElement).click();
+  assert.equal(clicks,0);
+  await tick();
+  assert.equal(loads,1);
+  assert.equal(parent.textContent,"shell done");
+  assert.deepEqual(events,[{boundary:"async",phase:"fallback",attempt:1}]);
+  stop();assert.equal(parent.childNodes.length,0);
+});
+
+test("cleanup errors do not discard a ready result or block a reload",async()=>{
+  const parent=root(), key=signal("one"), events:RuntimeDiagnostic[]=[];
+  const stop=mount(parent,()=>Suspense({
+    pending:child(()=>{onDispose(()=>{throw Error("pending cleanup");});return text("wait");},{}),
+    load:async()=>key(),
+    ready:value=>{
+      if(value==="one")onDispose(()=>{throw Error("ready cleanup");});
+      return text(value);
+    },
+    onDiagnostic:event=>{events.push(event);}
+  }),{});
+  await tick();
+  assert.equal(parent.textContent,"one");
+  key.set("two");
+  await tick();
+  assert.equal(parent.textContent,"two");
+  assert.deepEqual(events.map(e=>[e.phase,e.attempt]),[["cleanup",1],["cleanup",2],["cleanup",2]]);
+  stop();
+});
+
+test("a cleanup-triggered reload cannot mount a superseded result",async()=>{
+  const parent=root(), key=signal("first"), rendered:string[]=[];
+  const stop=mount(parent,()=>Suspense({
+    pending:child(()=>{onDispose(()=>key.set("second"));return text("wait");},{}),
+    load:async()=>key(),
+    ready:value=>{rendered.push(value);return text(value);}
+  }),{});
+  await tick();
+  assert.deepEqual(rendered,["second"]);
+  assert.equal(parent.textContent,"second");
+  stop();
+});
+
+test("a failed ready view preserves its original error when teardown also fails",async()=>{
+  const parent=root(), failure=Error("render"), events:RuntimeDiagnostic[]=[];
+  let received:unknown;
+  const stop=mount(parent,()=>Suspense({
+    load:async()=>1,
+    ready:()=>{onDispose(()=>{throw Error("cleanup");});throw failure;},
+    error:error=>{received=error;return text("unavailable");},
+    onDiagnostic:event=>{events.push(event);}
+  }),{});
+  await tick();
+  assert.equal(received,failure);
+  assert.equal(parent.textContent,"unavailable");
+  assert.deepEqual(events.map(e=>e.phase),["cleanup","ready"]);
+  stop();
+});

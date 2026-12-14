@@ -45,7 +45,7 @@ An initial fallback failure propagates to an enclosing boundary or the root. If 
 
 ### Runtime diagnostics
 
-Pass an optional `onDiagnostic` callback to errorBoundary, Suspense or lazy. Each frozen event contains only the boundary kind (mount or async), the phase and a one-based attempt number. The mount phases are content, fallback and cleanup of a retry view. Async phases are load, ready and fallback. A cancelled request does not report late failures.
+Pass an optional `onDiagnostic` callback to errorBoundary, Suspense or lazy. Each frozen event contains only the boundary kind (mount or async), the phase and a one-based attempt number. The mount phases are content, fallback and cleanup of a retry view. Async phases are load, ready, fallback (pending or error UI) and cleanup (during view replacement). A cancelled request does not report late failures.
 
 The callback receives no exception, props or request data. The application decides where to send events. Reporting failures, including rejected promises, do not interrupt recovery. Keep reporters free of application state changes and display a safe message to users.
 
@@ -56,6 +56,8 @@ Pass `ref` in the element options to receive the inserted element after its chil
 ## Async content
 
 `Suspense` displays a pending view while loading data. Read signals synchronously in `load` to restart when the selection changes. Forward the abort signal to cancel work on replacement or disposal. A late result cannot replace the current view.
+
+If the pending view throws, Rivunex removes its owned content and displays `Loading…` while the request continues. If the error view throws, Rivunex displays `Unable to load content`. A cleanup error during replacement is reported through `onDiagnostic` and does not hide a valid result or replace the original render error. Cleanup that starts a newer request invalidates the previous result. Final unmount still propagates disposal errors to the caller.
 
 ```ts
 import { signal } from "@rivunex/core";
