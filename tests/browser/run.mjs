@@ -1,3 +1,4 @@
+import {verifyHot} from "./hot.mjs";
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
 import {readFile} from "node:fs/promises";
@@ -84,6 +85,7 @@ try{
    await page.waitForFunction(()=>!!window.fixture);
    assert.deepEqual(await page.evaluate(()=>window.fixture.preferences(false)),{values:[true],draft:""});
    assert.deepEqual(errors,[]);
+   await verifyHot(browser);
    console.log(name+": rendering, keyed identity, forms, history, hydration, IndexedDB and preliminary accessibility passed");
   }finally{await browser.close();}
  }
