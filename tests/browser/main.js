@@ -1,5 +1,5 @@
 import {signal,createResource,createForm} from "@rivunex/core";
-import {bindField,bindForm,Suspense,mount,element,text,each} from "@rivunex/runtime-dom";
+import {child,errorBoundary,bindField,bindForm,Suspense,mount,element,text,each} from "@rivunex/runtime-dom";
 import * as HYD from "@rivunex/hydration";
 import {createRouter,createBrowserHistory} from "@rivunex/router";
 import {RouterView,Link} from "@rivunex/router/dom";
@@ -16,6 +16,7 @@ const report=createResource(async key=>{
  if(++attempts===1)throw Error("offline");
  return key;
 });
+let panelAttempts=0;
 const saved=signal("");
 const profile=createForm({nickname:"",alerts:false},{
  validate:values=>({nickname:values.nickname.trim()?"":"Enter a nickname"}),
@@ -32,6 +33,10 @@ const stop=mount(document.querySelector("#app"),()=>Theme({mode:"light",children
    element("button",{attrs:{type:"reset"}},[text("Reset profile")]),
    element("output",{},[text(saved)])
  ]),
+ errorBoundary(child(()=>{
+   if(++panelAttempts===1)throw Error("unavailable");
+   return element("p",{attrs:{id:"panel"}},[text("Panel restored")]);
+ },{}),(_,retry)=>Button({label:"Retry panel",onPress:retry})),
  Suspense({
    load:signal=>report.load("Report ready",signal),
    error:(_,retry)=>Button({label:"Retry report",onPress:retry}),

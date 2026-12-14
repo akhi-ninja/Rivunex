@@ -9,7 +9,9 @@ import {
 } from "@rivunex/core";
 import { child, text, type DOMMount } from "./index.js";
 
-export interface AsyncFallbacks {
+import { report, type BoundaryOptions } from "./diagnostics.js";
+
+export interface AsyncFallbacks extends BoundaryOptions {
   pending?: DOMMount;
   error?: (error: unknown, retry: () => void) => DOMMount;
 }
@@ -25,6 +27,7 @@ export function Suspense<T>(options: SuspenseOptions<T>): DOMMount {
     const anchor = parent.ownerDocument.createComment("rivunex:async");
     parent.insertBefore(anchor, before ?? null);
     const revision = signal(0);
+    let attempts = 0;
     let branch: ComponentOwner | undefined;
     function show(factory: () => DOMMount) {
       untrack(() => branch?.dispose());
@@ -41,29 +44,33 @@ export function Suspense<T>(options: SuspenseOptions<T>): DOMMount {
       onDispose(() => anchor.remove());
       effect(() => {
         revision();
+        const attempt = ++attempts;
         const request = new AbortController();
         const live = () => boundary.active && !request.signal.aborted;
         const retry = () => {
           if (live()) revision.update((n) => n + 1);
         };
-        const fail = (error: unknown) => {
+        const fail = (error: unknown, phase: "load" | "ready") => {
+          if (!live()) return;
+          report(options, { boundary: "async", phase, attempt });
           if (!live()) return;
           try {
             show(() => options.error?.(error, retry) ?? text("Unable to load content"));
           } catch {
+            if (live()) report(options, { boundary: "async", phase: "fallback", attempt });
             if (live()) show(() => text("Unable to load content"));
           }
         };
         show(() => options.pending ?? text("Loading…"));
         try {
           const task = options.load(request.signal);
-          void Promise.resolve(task)
-            .then((value) => {
-              if (live()) show(() => options.ready(value));
-            })
-            .catch(fail);
+          void Promise.resolve(task).then((value) => {
+            if (!live()) return;
+            try { show(() => options.ready(value)); }
+            catch (error) { fail(error, "ready"); }
+          }, error => fail(error, "load"));
         } catch (error) {
-          fail(error);
+          fail(error, "load");
         }
         return () => request.abort();
       });

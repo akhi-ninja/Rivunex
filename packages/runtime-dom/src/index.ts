@@ -1,3 +1,5 @@
+import { report, type BoundaryOptions } from "./diagnostics.js";
+export type { BoundaryOptions, RuntimeDiagnostic } from "./diagnostics.js";
 import { reconcileKeyedRanges } from "./keyed.js";
 export { reconcileKeyedRanges };
 import { createComponentOwner, instantiate, effect, onDispose, signal, untrack, type ComponentOwner, type Component } from "@rivunex/core";
@@ -137,20 +139,55 @@ export function mount<P>(parent:DOMContainer,setup:Component<P,DOMMount>,props:R
 }
 
 /** Recover synchronous setup, attachment and mount-hook failures in one DOM subtree. */
-export function errorBoundary(content: DOMMount, fallback: (error: unknown) => DOMMount): DOMMount {
+export function errorBoundary(
+  content: DOMMount,
+  fallback: (error: unknown, retry: () => void) => DOMMount,
+  options: BoundaryOptions = {}
+): DOMMount {
   return (parent, owner, before) => {
-    function attempt(render: () => DOMMount): void {
+    let anchor: Comment | undefined;
+    let attempt = 0;
+    function attach(render: () => DOMMount): ComponentOwner {
       const scope = createComponentOwner(owner);
       try {
-        scope.run(() => untrack(() => render()(parent,scope,before)));
+        scope.run(() => untrack(() => render()(parent,scope,anchor ?? before)));
+        return scope;
       } catch (error) {
         try { scope.dispose(); }
         catch (cleanup) { throw new AggregateError([error,cleanup],"Boundary mount and cleanup failed"); }
         throw error;
       }
     }
-    try { attempt(() => content); }
-    catch (error) { attempt(() => fallback(error)); }
+    function run(): void {
+      attempt++;
+      try { attach(() => content); }
+      catch (error) {
+        report(options,{boundary:"mount",phase:"content",attempt});
+        if (!owner.active) return;
+        // Only failed mounts need a stable insertion point for later retries.
+        if (!anchor) {
+          anchor = parent.ownerDocument.createComment("rivunex:retry");
+          ownNode(parent,anchor,owner,before);
+        }
+        let view: ComponentOwner | undefined;
+        const retry = () => {
+          if (!view?.active || !owner.active) return;
+          const previous = view;
+          view = undefined;
+          try { previous.dispose(); }
+          catch { report(options,{boundary:"mount",phase:"cleanup",attempt}); }
+          if (owner.active) run();
+        };
+        try { view = attach(() => fallback(error,retry)); }
+        catch (failure) {
+          report(options,{boundary:"mount",phase:"fallback",attempt});
+          // Only the initial mount has an enclosing synchronous catch boundary.
+          if (attempt === 1) throw failure;
+          if (owner.active) attach(() => text("Unable to display content"));
+        }
+      }
+    }
+    run();
   };
 }
 

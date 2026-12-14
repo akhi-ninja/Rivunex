@@ -27,16 +27,27 @@ Moving a range can temporarily detach its elements. Rivunex attempts to restore 
 ## Mount failures
 
 ```ts
-import { child, errorBoundary, text } from "@rivunex/runtime-dom";
+import { child, element, errorBoundary, text } from "@rivunex/runtime-dom";
 
-const status = errorBoundary(
+const panel = errorBoundary(
   child(() => text("Connected"), {}),
-  () => text("Status unavailable")
+  (_, retry) => element("button", {
+    attrs: { type: "button" },
+    events: { click: retry }
+  }, [text("Retry connection")]),
+  { onDiagnostic: event => console.info(event.phase, event.attempt) }
 );
 ```
 
-The boundary disposes an unsuccessful subtree before invoking the fallback. A failed fallback propagates to the enclosing boundary or root. This covers synchronous initial setup, DOM insertion and mount hooks. Event handlers, later reactive updates, asynchronous work and hydration are outside this boundary. Prefer a short user-facing fallback message over displaying raw exceptions.
+Use the retry callback from a user action after the fallback has mounted. It removes the fallback and remounts just the failed subtree. Other inputs keep their edits. Older retry callbacks stop working after use or disposal. Each attempt starts fresh, so release resources in component cleanup and keep setup safe to repeat.
 
+An initial fallback failure propagates to an enclosing boundary or the root. If the fallback itself fails on a later retry, a generic message replaces it. This boundary covers synchronous setup, DOM insertion and mount hooks. Handle event handlers, later reactive updates and hydration separately. Use Suspense for asynchronous loading.
+
+### Runtime diagnostics
+
+Pass an optional `onDiagnostic` callback to errorBoundary, Suspense or lazy. Each frozen event contains only the boundary kind (mount or async), the phase and a one-based attempt number. The mount phases are content, fallback and cleanup of a retry view. Async phases are load, ready and fallback. A cancelled request does not report late failures.
+
+The callback receives no exception, props or request data. The application decides where to send events. Reporting failures, including rejected promises, do not interrupt recovery. Keep reporters free of application state changes and display a safe message to users.
 
 ## Element refs
 
