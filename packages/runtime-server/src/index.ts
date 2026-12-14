@@ -15,7 +15,8 @@ const blockedNames = new Set(["innerhtml","outerhtml","srcdoc","innertext","text
 const booleanNames = new Set(["checked","selected","disabled","multiple","readonly","required","hidden","autoplay","controls","loop","muted","open","novalidate","formnovalidate","reversed","allowfullscreen","inert"]);
 
 export function escapeHTML(value: string): string {
-  return value.replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]!));
+  // Literal carriage returns are normalized to LF by the HTML parser.
+  return value.replace(/[&<>"'\r]/g,ch=>({"\r":"&#13;","&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]!));
 }
 function safeURL(value:string):string {
   const normalized=value.replace(/[\u0000-\u0020\u007f]/g,"");

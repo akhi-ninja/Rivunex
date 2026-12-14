@@ -311,3 +311,46 @@ export function readState<T>(node: HTMLScriptElement, decode: (value:unknown)=>T
 
 export { registerIsland } from "./islands.js";
 export type { IslandStrategy, IslandStatus, IslandDefinition, IslandHandle } from "./islands.js";
+
+export interface StreamHydrationOptions extends HydrationOptions {
+  /** Cancels waiting only. Use the returned disposer after attachment. */
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}
+
+/** Wait for the server's closing root comment before validating or attaching. */
+export async function hydrateWhenReady<P>(
+  parent: Element | DocumentFragment,
+  setup: Component<P,HydrationMount>,
+  props: Readonly<P>,
+  options: StreamHydrationOptions = {}
+): Promise<() => void> {
+  const {signal, timeoutMs = 10000} = options;
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2147483647)
+    throw new RangeError("Invalid hydration timeout");
+  signal?.throwIfAborted();
+  const completeRoot = () => parent.lastChild?.nodeType === 8 && parent.lastChild.nodeValue === "/rv:root:1";
+  if (!completeRoot()) {
+    const Observer = parent.ownerDocument.defaultView?.MutationObserver;
+    if (!Observer) throw new Error("Waiting for streamed HTML requires MutationObserver");
+    await new Promise<void>((resolve,reject) => {
+      const observer = new Observer(() => {
+        if (completeRoot()) { cleanup(); resolve(); }
+      });
+      const timer = setTimeout(() => {
+        cleanup();
+        reject(new HydrationMismatch("Timed out waiting for the closing root marker"));
+      },timeoutMs);
+      function cancel() { cleanup(); reject(signal?.reason); }
+      function cleanup() {
+        clearTimeout(timer);
+        observer.disconnect();
+        signal?.removeEventListener("abort",cancel);
+      }
+      observer.observe(parent,{childList:true});
+      signal?.addEventListener("abort",cancel,{once:true});
+    });
+  }
+  signal?.throwIfAborted();
+  return hydrate(parent,setup,props,options);
+}
