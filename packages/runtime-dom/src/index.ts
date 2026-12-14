@@ -1,5 +1,6 @@
 import { report, type BoundaryOptions } from "./diagnostics.js";
 export type { BoundaryOptions, RuntimeDiagnostic } from "./diagnostics.js";
+export { createRuntimeInspector, formatRuntimeDiagnostic, type RuntimeEntry, type RuntimeInspector } from "./inspector.js";
 import { reconcileKeyedRanges } from "./keyed.js";
 export { reconcileKeyedRanges };
 import { createComponentOwner, instantiate, effect, onDispose, signal, untrack, type ComponentOwner, type Component } from "@rivunex/core";
