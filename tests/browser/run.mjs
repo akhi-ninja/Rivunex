@@ -76,7 +76,8 @@ try{
    assert.equal(await draft.inputValue(),"Keep my changes");
    assert.equal(await page.evaluate(()=>window.fixture.reused()),true);
    assert.deepEqual(await page.evaluate(()=>window.fixture.rollbackInput()),
-     {same:true,focused:true,value:"user draft",start:1,end:6});
+     {same:true,focused:true,value:"user draft",start:1,end:6,
+       diagnostics:[{reason:"marker",path:[1],policy:"remount"}]});
    await page.locator("#hydrated-button").click();
    assert.equal(await page.locator("#hydrated-button").textContent(),"Hydrated 1");
    await page.locator("#toggle").click();assert.equal(await page.locator("#branch").count(),0);

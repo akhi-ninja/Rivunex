@@ -76,7 +76,14 @@ window.close();
 console.log("Packed consumer runtime smoke checks passed");`);
  run(process.execPath,["smoke.mjs"]);
  await writeFile(join(dir,"types.ts"),'import {signal} from "@rivunex/core";\nimport {createStore} from "@rivunex/store";\nimport {errorBoundary,text,type RuntimeDiagnostic} from "@rivunex/runtime-dom";\nconst panel=errorBoundary(text("ready"),(_,retry)=>{const run:()=>void=retry;return text("failed");},{onDiagnostic(event){const detail:RuntimeDiagnostic=event;}});\nconst n=signal(1);n.set(2);\nconst store=createStore(()=>({n:1}));store.setState({n:2});\n');
- run(process.execPath,["node_modules/typescript/bin/tsc","--noEmit","--strict","--target","ES2022","--module","NodeNext","--skipLibCheck","types.ts","consumer.ts"]);
+ await writeFile(join(dir,"diagnostics.ts"),`import {hydrate, text, formatHydrationDiagnostic, type HydrationDiagnostic} from "@rivunex/hydration";
+export function attach(root: Element) {
+  return hydrate(root, () => text("ready"), {}, {onDiagnostic(event) {
+    const detail: HydrationDiagnostic = event;
+    const hint: string = formatHydrationDiagnostic(detail);
+  }});
+}`);
+ run(process.execPath,["node_modules/typescript/bin/tsc","--noEmit","--strict","--target","ES2022","--module","NodeNext","--skipLibCheck","types.ts","consumer.ts","diagnostics.ts"]);
  console.log("Clean packed consumer installation and selected API checks passed");
  if(report.mode==="public-candidate-validation")await testStarters(dir,report,deps);
 }finally{await rm(dir,{recursive:true,force:true});}

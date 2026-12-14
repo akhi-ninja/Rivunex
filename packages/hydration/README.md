@@ -8,6 +8,32 @@ Supported: fragments, nested components, ordinary HTML/SVG, static shape, condit
 
 Structural boundaries retain existing matching nodes, replace conditional branches on changes, and move keyed ranges while updating item/index signals. Duplicate keys are rejected before reconciliation. Root disposal detaches resources and preserves visible nodes; rehydrating mutated markup with different initial data is not guaranteed. Structural updates are not globally transactional if application callbacks or cleanup throw.
 
+## Locating a mismatch
+
+Pass an optional reporter to `hydrate`, `hydrateWhenReady` or the `hydration` field of an island definition.
+
+```ts
+import { hydrate, formatHydrationDiagnostic } from "@rivunex/hydration";
+
+hydrate(root, Page, props, {
+  onDiagnostic(event) {
+    console.warn(formatHydrationDiagnostic(event));
+  }
+});
+```
+
+For a text mismatch, the formatter can produce this message.
+
+```text
+Hydration text at root.childNodes[1].childNodes[0].childNodes[1] (throw). Compare initial data, locale and time formatting.
+```
+
+Use the path against the DOM at the time of the callback. Indices start at zero and include comment markers, text and whitespace. A missing node can point one position past the last child. A custom mismatch or stream timeout has a null path. Remount can replace the nodes afterward.
+
+The frozen event contains only `reason`, `path` and `policy`. Policy describes the configured response, without predicting whether recovery will succeed. Timeouts always report `throw`. Successful matches and cancellations stay silent. The callback runs before `onMismatch`. Reporter failures are ignored and synchronous signal reads do not subscribe the caller. Avoid changing application state in a reporter.
+
+No logger is installed by default. The structured event excludes markup, text values, list keys and exception messages. The existing `onMismatch` callback still receives the original error, which can contain marker details.
+
 ## Independent islands
 
 Use server renderIsland(id, setup, props) to emit a div with an independent hydratable root. On the browser, registerIsland(root, {strategy, load, props}) accepts a trusted asynchronous component loader (for example, a dynamic import of a hydration-compiled entry) and matching props. Strategies are immediate, idle, visible, interaction and manual. Unsupported browser scheduling APIs fall back to a timer or microtask. Static surrounding HTML need not be hydrated. activate() is idempotent while pending or hydrated; dispose() cancels scheduling and detaches resources. A failed handle must be disposed before registration again. By default the first interaction is not replayed or prevented; use immediate hydration for critical controls. Nested/overlapping islands are rejected, and registration is explicit. No automatic discovery, bundler code splitting, shared state orchestration or general event replay is provided. Do not hydrate an enclosing root around these independent roots.
