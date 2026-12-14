@@ -18,9 +18,11 @@ Code scanning, dependency review and alert features depend on repository visibil
 
 Review findings before merge and release. High/critical actionable findings block changes until fixed; no automated blanket exclusions. Lower severity findings are triaged and tracked with rationale and ownership. License exceptions and non-exploitability determinations require documented evidence and maintainer review; this workflow does not implement a VEX exception mechanism. Security fixes must include regression tests when practical. Never put sensitive exploit details in public tickets.
 
-## Remaining work
+## Pinned actions and browser tools
 
-The npm lockfile is included in the Phase 43B change. CI and Security require npm ci and validate lockfile metadata; successful locked runs and human dependency review are required before release. Actions are version-tagged rather than SHA-pinned; pin and review them before release. Coverage thresholds, real-browser tests, threat modeling, provenance, Scorecard and comprehensive license policy remain follow-up tasks.
+Workflow actions use full commit IDs. The initial pins match the commits downloaded by the successful RV13 runs. The version comments identify the upstream release lines. Review each Dependabot update against the upstream repository, including the commit behind annotated tags. Retain the readable version comment and review changes to inputs and permissions.
+
+The browser integration and comparative jobs share the private manifest and lockfile under `tests/browser/tools`. The dependency audit checks that lockfile separately from the root workspace. To upgrade Playwright, update the exact version and regenerate its lockfile together. Review the resolved packages and run both browser workflows. The browser binaries and OS packages are installed separately.
 
 ## Dependency compatibility policy
 
@@ -28,7 +30,9 @@ Keep Node typings aligned with the Node 22 CI baseline, Angular within the suppo
 
 ## Readiness inventory
 
-Run npm run security:readiness for a JSON inventory of obvious repository-local blockers (missing lockfile, tag-based Actions references, unlocked installs and accidentally public workspaces). Use -- --strict to fail on detected blockers. This is a conservative static inventory, not a YAML parser, dependency scan, lockfile consistency check or verification of GitHub settings. The current workflow runs it informationally; it does not bypass existing checks. See the threat model and release security gate for manual evidence. Scorecard integration, trusted publishing and immutable pins remain pending until upstream references and repository prerequisites are verified.
+CI runs `npm run security:readiness -- --strict` and fails on detected findings. Reproduce the negative tests with `node --test scripts/readiness.test.mjs`. The scanner checks action references and install commands line by line, validates the isolated browser lockfile and checks workspace privacy. Run `node scripts/verify-lockfile.mjs` to check both dependency trees.
+
+The scanner covers the workflow patterns used in this repository. It cannot interpret arbitrary YAML or shell scripts. Review branch protections, trusted publishing, provenance, licenses and release evidence separately.
 
 ## Lockfile bootstrap
 

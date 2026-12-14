@@ -1,3 +1,4 @@
+import {verifyBrowserLock} from "./browser-lock.mjs";
 import {readFile,readdir} from "node:fs/promises";
 import assert from "node:assert/strict";
 const root=new URL("../",import.meta.url);
@@ -31,4 +32,6 @@ for(const [path,entry] of Object.entries(lock.packages)){
  assert.ok(url.protocol==="https:"&&url.hostname==="registry.npmjs.org"&&!url.username&&!url.password&&!url.port&&!url.search&&!url.hash,"Unexpected dependency source: "+path);
  assert.match(entry.integrity??"",/^sha(?:512|384|256|1)-[A-Za-z0-9+/=]+(?:\s+sha(?:512|384|256|1)-[A-Za-z0-9+/=]+)*$/,"Missing or invalid integrity metadata: "+path);
 }
+await verifyBrowserLock();
+console.log("Verified browser tooling lockfile");
 console.log("Verified lockfile metadata, workspace links and registry integrity fields for",Object.keys(lock.packages).length,"entries");
