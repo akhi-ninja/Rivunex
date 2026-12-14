@@ -59,6 +59,12 @@ export function slot(value: HydrationMount | string | number | null | undefined)
 export function fragment(children: readonly HydrationMount[]): HydrationMount {
   return (cursor, owner) => { for (const child of children) child(cursor, owner); };
 }
+function commitRef(cursor:Cursor, owner:ComponentOwner, el:Element, ref:ElementOptions["ref"]):void {
+  if(ref==null)return;
+  const attach=()=>attachRef(owner,el,ref);
+  if(cursor.pending)cursor.pending.push(attach);
+  else attach();
+}
 const svg = "http://www.w3.org/2000/svg";
 const html = "http://www.w3.org/1999/xhtml";
 const blocked = new Set(["script","iframe","object","embed","base","link","meta","style","plaintext","xmp","noscript","textarea","title","select","option","template"]);
@@ -76,8 +82,8 @@ export function element(tag: string, options: ElementOptions = {}, children: rea
         for(const [name,read] of Object.entries(options.bindings??{}))effect(()=>setDOMProperty(el,name,read()));
         for(const [event,handler] of Object.entries(options.events??{})){el.addEventListener(event,handler);onDispose(()=>el.removeEventListener(event,handler));}
         cursor.parent.insertBefore(el,cursor.next);
-        for(const mount of children)mount({parent:el,next:null,creating:true},owned);
-        if(options.ref!=null)attachRef(owned,el,options.ref);
+        for(const mount of children)mount({parent:el,next:null,creating:true,pending:cursor.pending},owned);
+        commitRef(cursor,owned,el,options.ref);
       });
       return;
     }
@@ -105,12 +111,7 @@ export function element(tag: string, options: ElementOptions = {}, children: rea
       const inner: Cursor = { parent: el, next: el.firstChild, pending: cursor.pending };
       for (const mount of children) mount(inner, owned);
       complete(inner);
-      const ref=options.ref;
-      if(ref!=null){
-        const attach=()=>attachRef(owned,el,ref);
-        if(cursor.pending)cursor.pending.push(attach);
-        else attach();
-      }
+      commitRef(cursor,owned,el,options.ref);
       for (const [name, read] of Object.entries(dynamic)) {
         let initial = true;
         effect(() => { const next = read(); if (initial) { initial = false; return; } setDOMProperty(el,name,next); });
@@ -150,8 +151,8 @@ function keyLabel(key: unknown): string {
 /** A fresh branch is created in a temporary range with the same marker protocol.
  * New client nodes are mounted using hydration instructions in creation mode.
  */
-function freshCursor(parent: Element | DocumentFragment, before: Node): Cursor {
-  return {parent,next:before,creating:true};
+function freshCursor(parent: Element | DocumentFragment, before: Node, pending?:Cursor["pending"]): Cursor {
+  return {parent,next:before,creating:true,pending};
 }
 export function when(condition: () => boolean, yes: HydrationMount, no?: HydrationMount): HydrationMount {
   return (cursor,owner) => {
@@ -162,7 +163,7 @@ export function when(condition: () => boolean, yes: HydrationMount, no?: Hydrati
     let branch=createComponentOwner(owner);
     if(cursor.creating){
       [start,end]=createRange(parent,cursor.next!,label);
-      (initial?yes:no)?.(freshCursor(parent,end),branch);
+      (initial?yes:no)?.(freshCursor(parent,end,cursor.pending),branch);
     }else{
       start=marker(cursor,label);
       (initial?yes:no)?.(cursor,branch);
@@ -206,10 +207,10 @@ export function each<T,K>(read: () => readonly T[], key: (item:T)=>K, render:(it
     if(cursor.creating){
       [,end]=createRange(parent,cursor.next!,"rv:each");
     }else marker(cursor,"rv:each");
-    const create=(data:ReturnType<typeof snapshot>[number],before:Node):Entry=>{
+    const create=(data:ReturnType<typeof snapshot>[number],before:Node,pending?:Cursor["pending"]):Entry=>{
       const owned=createComponentOwner(owner),item=signal(data.item),index=signal(data.index);
       const [start,end]=createRange(parent,before,data.label);
-      try{owned.run(()=>render(item,index)(freshCursor(parent,end),owned));}
+      try{owned.run(()=>render(item,index)(freshCursor(parent,end,pending),owned));}
       catch(error){
         try { owned.dispose(); }
         finally { removeBetween(start,end);start.remove();end.remove(); }
@@ -218,7 +219,7 @@ export function each<T,K>(read: () => readonly T[], key: (item:T)=>K, render:(it
       return {owner:owned,start,end,item,index};
     };
     for(const data of initial){
-      if(cursor.creating){entries.set(data.id,create(data,end!));continue;}
+      if(cursor.creating){entries.set(data.id,create(data,end!,cursor.pending));continue;}
       const owned=createComponentOwner(owner),item=signal(data.item),index=signal(data.index);
       const start=marker(cursor,data.label);
       owned.run(()=>render(item,index)(cursor,owned));
@@ -253,12 +254,34 @@ export interface HydrationOptions {
   mismatch?: "throw" | "remount";
   onMismatch?: (error:HydrationMismatch)=>void;
 }
+// Moving the original nodes to a fragment blurs the focused control. Keep
+// only the original node and selection, never a copy of the user's input.
+function captureFocus(parent:Element | DocumentFragment): (()=>void) | undefined {
+  const doc=parent.ownerDocument;
+  const focused=doc.activeElement as HTMLElement | null;
+  if(!focused || focused===parent || !parent.contains(focused) || typeof focused.focus!=="function")return;
+  let selection:[number,number,"forward"|"backward"|"none"] | undefined;
+  if(focused.localName==="input" || focused.localName==="textarea"){
+    const field=focused as HTMLInputElement | HTMLTextAreaElement;
+    if(field.selectionStart!=null && field.selectionEnd!=null)
+      selection=[field.selectionStart,field.selectionEnd,field.selectionDirection??"none"];
+  }
+  return ()=>{
+    if(!focused.isConnected || !parent.contains(focused))return;
+    // Respect focus intentionally moved to another control during recovery.
+    if(doc.activeElement && doc.activeElement!==doc.body)return;
+    focused.focus({preventScroll:true});
+    if(selection && doc.activeElement===focused)
+      (focused as HTMLInputElement | HTMLTextAreaElement).setSelectionRange(...selection);
+  };
+}
 /** Strict by default. Explicit recovery replaces only the requested root's children. */
 export function hydrate<P>(parent: Element | DocumentFragment, setup: Component<P,HydrationMount>, props: Readonly<P>, options: HydrationOptions = {}): () => void {
   if (active.has(parent)) throw new Error("Root is already hydrated");
   active.add(parent);
   let instance: MountableComponentInstance<HydrationMount> | undefined;
   let original: DocumentFragment | undefined;
+  let restoreFocus: (()=>void) | undefined;
   try {
     const attached = instantiate(setup,props);
     instance = attached;
@@ -277,22 +300,27 @@ export function hydrate<P>(parent: Element | DocumentFragment, setup: Component<
       pending.length=0;
       const fresh=instantiate(setup,props);
       instance=fresh;
+      restoreFocus=captureFocus(parent);
       original=parent.ownerDocument.createDocumentFragment();
       while(parent.firstChild)original.appendChild(parent.firstChild);
       const [,end]=createRange(parent,null,"rv:root:1");
-      fresh.owner.run(()=>fresh.output(freshCursor(parent,end),fresh.owner));
+      fresh.owner.run(()=>fresh.output(freshCursor(parent,end,pending),fresh.owner));
     }
     // A throwing mount hook must never trigger a second setup.
     for (const commit of pending.splice(0)) commit();
     instance.commitMount();
     original=undefined;
   } catch (error) {
-    try { instance?.dispose(); }
-    catch (cleanup) { throw new AggregateError([error,cleanup],"Hydration and cleanup failed"); }
-    finally {
-      active.delete(parent);
-      if (original) parent.replaceChildren(original);
-    }
+    const failures=[error];
+    try { instance?.dispose(); } catch (cleanup) { failures.push(cleanup); }
+    try {
+      if (original) {
+        parent.replaceChildren(original);
+        restoreFocus?.();
+      }
+    } catch (rollback) { failures.push(rollback); }
+    finally { active.delete(parent); }
+    if(failures.length>1)throw new AggregateError(failures,"Hydration and cleanup failed");
     throw error;
   }
   const owned = instance;

@@ -1,4 +1,4 @@
-import {signal,createResource,createForm} from "@rivunex/core";
+import {signal,createResource,createForm,onMount} from "@rivunex/core";
 import {child,errorBoundary,bindField,bindForm,Suspense,mount,element,text,each} from "@rivunex/runtime-dom";
 import * as HYD from "@rivunex/hydration";
 import {createRouter,createBrowserHistory} from "@rivunex/router";
@@ -96,6 +96,29 @@ const island=HYD.registerIsland(lazy,{
  }
 });
 window.fixture={
+ rollbackInput(){
+   const host=document.createElement("div");
+   host.innerHTML='<!--rv:root:1--><input value="original"><!--/rv:root:1-->';
+   document.body.append(host);
+   try {
+     const input=host.querySelector("input");
+     input.value="user draft";
+     input.focus();
+     input.setSelectionRange(1,6);
+     const failure=new Error("recovery failed");
+     try {
+       HYD.hydrate(host,()=>{
+         onMount(()=>{throw failure;});
+         return HYD.text("replacement");
+       },{},{mismatch:"remount"});
+       throw Error("Expected hydration rollback");
+     } catch(error) {
+       if(error!==failure)throw error;
+     }
+     return {same:host.querySelector("input")===input,focused:document.activeElement===input,
+       value:input.value,start:input.selectionStart,end:input.selectionEnd};
+   } finally {host.remove();}
+ },
  finishLoad:async()=>{finish();await island.activate();},
  audit:()=>auditDOM(document),
  reused:()=>original===root.querySelector("button"),
