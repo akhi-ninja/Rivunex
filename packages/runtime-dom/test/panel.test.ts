@@ -1,0 +1,61 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { JSDOM } from "jsdom";
+import { createRuntimeInspector, mountRuntimePanel } from "@rivunex/runtime-dom";
+
+const failure = { boundary: "mount", phase: "content", attempt: 1 } as const;
+
+test("panels show existing entries and stay in sync through eviction, filtering and clear", async () => {
+  const { window } = new JSDOM("<aside>Tools</aside>");
+  const host = window.document.querySelector("aside")!;
+  const inspector = createRuntimeInspector(2);
+  const record = inspector.forComponent("Checkout");
+  record(failure);
+  const stop = mountRuntimePanel(host, inspector);
+  const panel = host.lastElementChild!.shadowRoot!;
+  const close = mountRuntimePanel(host, inspector);
+  const second = host.lastElementChild!.shadowRoot!;
+  assert.match(panel.querySelector("li")!.textContent!, /Checkout.*attempt 1.*mount hooks/);
+  const search = panel.querySelector("input")!;
+  search.value = "cart";
+  search.dispatchEvent(new window.Event("input"));
+  assert.equal(panel.querySelector("p")!.textContent, "No matching failures.");
+  inspector.forComponent("Cart")(failure);
+  record({ ...failure, attempt: 2 });
+  await Promise.resolve();
+  assert.equal(panel.querySelector("output")!.textContent, "1 of 2");
+  assert.equal(second.querySelectorAll("li").length, 2);
+  assert.match(second.querySelector("li")!.textContent!, /Checkout.*attempt 2/);
+  panel.querySelector("button")!.click();
+  await Promise.resolve();
+  assert.equal(second.querySelectorAll("li").length, 0);
+  assert.equal(inspector.snapshot().length, 0);
+  record(failure);
+  stop();
+  stop();
+  await Promise.resolve();
+  assert.equal(panel.querySelectorAll("li").length, 0);
+  assert.equal(second.querySelectorAll("li").length, 1);
+  panel.querySelector("button")!.click();
+  close();
+  assert.equal(inspector.snapshot().length, 1);
+  assert.equal(host.innerHTML, "Tools");
+  window.close();
+});
+
+test("notifications batch changes, isolate faulty listeners and respect unsubscribe", async () => {
+  const inspector = createRuntimeInspector();
+  const record = inspector.forComponent("Cart");
+  const lengths: number[] = [];
+  inspector.subscribe(() => { throw Error("display unavailable"); });
+  inspector.subscribe(async () => { throw Error("async failure"); });
+  const stop = inspector.subscribe(() => { lengths.push(inspector.snapshot().length); });
+  record(failure);
+  record(failure);
+  await Promise.resolve();
+  assert.deepEqual(lengths, [2]);
+  inspector.clear();
+  stop();
+  await Promise.resolve();
+  assert.deepEqual(lengths, [2]);
+});

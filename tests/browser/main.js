@@ -1,5 +1,5 @@
 import {signal,createResource,createForm,onMount} from "@rivunex/core";
-import {child,errorBoundary,bindField,bindForm,Suspense,mount,element,text,each} from "@rivunex/runtime-dom";
+import {createRuntimeInspector,mountRuntimePanel,child,errorBoundary,bindField,bindForm,Suspense,mount,element,text,each} from "@rivunex/runtime-dom";
 import * as HYD from "@rivunex/hydration";
 import {createRouter,createBrowserHistory} from "@rivunex/router";
 import {RouterView,Link} from "@rivunex/router/dom";
@@ -13,6 +13,9 @@ const count=signal(0),items=signal([{id:1,label:"First"},{id:2,label:"Second"}])
 const router=createRouter({history:createBrowserHistory(window),routes:[{path:"/",name:"shell",children:[{path:"",name:"home"},{path:"details/:id",name:"details"}]}]});
 let attempts=0;
 const asyncEvents=[];
+const inspector=createRuntimeInspector();
+const recordReport=inspector.forComponent("Dashboard.Report");
+const disposePanel=mountRuntimePanel(document.body,inspector);
 const report=createResource(async key=>{
  if(++attempts===1)throw Error("offline");
  return key;
@@ -37,10 +40,10 @@ const stop=mount(document.querySelector("#app"),()=>Theme({mode:"light",children
  errorBoundary(child(()=>{
    if(++panelAttempts===1)throw Error("unavailable");
    return element("p",{attrs:{id:"panel"}},[text("Panel restored")]);
- },{}),(_,retry)=>Button({label:"Retry panel",onPress:retry})),
+ },{}),(_,retry)=>Button({label:"Retry panel",onPress:retry}),{onDiagnostic:inspector.forComponent("Dashboard.Panel")}),
  Suspense({
    pending:()=>{throw Error("failed loading view");},
-   onDiagnostic:event=>asyncEvents.push(event),
+   onDiagnostic:event=>{recordReport(event);asyncEvents.push(event);},
    load:signal=>report.load("Report ready",signal),
    error:(_,retry)=>Button({label:"Retry report",onPress:retry}),
    ready:value=>element("p",{},[text(value)])
@@ -127,7 +130,7 @@ window.fixture={
  audit:()=>auditDOM(document),
  reused:()=>original===root.querySelector("button"),
  disposeHydration,
- dispose(){island.dispose();disposeHydration();stop();router.dispose();},
+ dispose(){disposePanel();island.dispose();disposeHydration();stop();router.dispose();},
  preferences(save){
   const prefs=createStore(()=>({compact:false,draft:""}));
   const stop=persistStore(prefs,{
