@@ -1,3 +1,4 @@
+import { readSnapshot, serializeSnapshot } from "./persistence.js";
 import { signal, computed, untrack, batch, type Computed } from "@rivunex/reactivity";
 
 export type Listener = () => void;
@@ -26,6 +27,8 @@ export interface StorageAdapter {
   setItem(key: string, value: string): void;
 }
 export interface PersistenceOptions<S> {
+  /** Skip consecutive identical successful writes for an exclusively owned key. */
+  deduplicate?: boolean;
   key: string;
   storage: StorageAdapter;
   version: number;
@@ -149,25 +152,28 @@ export function defineStore<S, A>(
 
 /** Opt-in synchronous persistence; returns a function that stops writes. */
 export function persistStore<S>(store: Store<S>, options: PersistenceOptions<S>): () => void {
+  let last: string | undefined;
   const { key, storage, version, decode, encode, onError } = options;
   try {
     const raw = storage.getItem(key);
     if (raw !== null) {
-      const parsed: unknown = JSON.parse(raw);
-      if (typeof parsed !== "object" || parsed === null ||
-          !("version" in parsed) || typeof parsed.version !== "number" || !("data" in parsed)) {
-        throw new Error("Invalid persisted store envelope");
-      }
-      store.setState(decode(parsed.data, parsed.version));
+      store.setState(readSnapshot(raw,decode));
+      if (options.deduplicate) last = raw;
     }
   } catch (error) { if (onError) onError(error); else throw error; }
   return store.subscribe(() => {
     try {
       const state = store.getState();
-      storage.setItem(key, JSON.stringify({ version, data: encode ? encode(state) : state }));
+      const serialized = serializeSnapshot(version, encode ? encode(state) : state);
+      if (options.deduplicate && serialized === last) return;
+      storage.setItem(key, serialized);
+      if (options.deduplicate) last = serialized;
     } catch (error) { if (onError) onError(error); else throw error; }
   });
 }
 
 export { createHistory, transaction, optimisticUpdate, createStoreRegistry, persistStoreAsync } from "./advanced.js";
 export type { History, AsyncStorageAdapter, AsyncPersistenceOptions, StoreRegistry, OptimisticResult } from "./advanced.js";
+
+export { inspectStore } from "./inspect.js";
+export type { Inspection, InspectorOptions } from "./inspect.js";

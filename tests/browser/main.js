@@ -6,6 +6,7 @@ import {RouterView,Link} from "@rivunex/router/dom";
 import {Input,Button,Theme} from "@rivunex/ui/dom";
 import "@rivunex/ui/theme.css";
 import {auditDOM} from "@rivunex/a11y";
+import {createStore,inspectStore,persistStore} from "@rivunex/store";
 import {createOfflineQueue} from "@rivunex/offline";
 import {indexedDBStorage} from "@rivunex/offline/indexeddb";
 const count=signal(0),items=signal([{id:1,label:"First"},{id:2,label:"Second"}]),value=signal(""),error=signal("");
@@ -71,6 +72,25 @@ window.fixture={
  reused:()=>original===root.querySelector("button"),
  disposeHydration,
  dispose(){island.dispose();disposeHydration();stop();router.dispose();},
+ preferences(save){
+  const prefs=createStore(()=>({compact:false,draft:""}));
+  const stop=persistStore(prefs,{
+   storage:localStorage,key:"rv-prefs",version:1,deduplicate:true,
+   encode:s=>s.compact,
+   decode:(value,version)=>{
+    if(version!==1||typeof value!=="boolean")throw Error("Bad preference");
+    return {compact:value,draft:""};
+   }
+  });
+  const log=inspectStore(prefs,{select:s=>({compact:s.compact})});
+  if(save){
+   prefs.setState({compact:true,draft:"temporary"});
+   prefs.setState({compact:true,draft:"edited"});
+  }
+  const result={values:log.entries().map(e=>e.values.compact),draft:prefs.getState().draft};
+  log.dispose();stop();prefs.destroy();
+  return result;
+ },
  async offline(){
   const storage=await indexedDBStorage(indexedDB,"rivunex-browser-test");
   try{

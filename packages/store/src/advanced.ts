@@ -1,3 +1,4 @@
+import { readSnapshot, serializeSnapshot } from "./persistence.js";
 import type { Store, StoreUpdate, PersistenceOptions } from "./index.js";
 
 /** Single-store staged synchronous transaction: one commit, no intermediate writes.
@@ -144,6 +145,7 @@ export function persistStoreAsync<S>(store: Store<S>, options: AsyncPersistenceO
   ready: Promise<void>; flush(): Promise<void>; dispose(): void;
 } {
   let active = true, changed = false, hydrating = false;
+  let last: string | undefined;
   let queue: Promise<void> = Promise.resolve();
   const report = (error: unknown) => { options.onError(error); };
   const stop = store.subscribe(() => {
@@ -152,21 +154,26 @@ export function persistStoreAsync<S>(store: Store<S>, options: AsyncPersistenceO
     let serialized: string;
     try {
       const state = store.getState();
-      serialized = JSON.stringify({version:options.version,data:options.encode ? options.encode(state) : state});
+      serialized = serializeSnapshot(options.version, options.encode ? options.encode(state) : state);
     } catch (error) { report(error); return; }
-    queue = queue.then(() => options.storage.setItem(options.key,serialized)).catch(report);
+    queue = queue.then(async () => {
+      // Compare at execution time so a failed write can be retried by a queued duplicate.
+      if (options.deduplicate && serialized === last) return;
+      await options.storage.setItem(options.key,serialized);
+      if (options.deduplicate) last = serialized;
+    }).catch(report);
   });
   const ready = (async () => {
     try {
       const raw = await options.storage.getItem(options.key);
       if (!active || changed || raw === null) return;
-      const parsed: unknown = JSON.parse(raw);
-      if (typeof parsed !== "object" || parsed === null || !("version" in parsed) ||
-          typeof parsed.version !== "number" || !("data" in parsed)) throw new Error("Invalid persisted store envelope");
-      const next = options.decode(parsed.data,parsed.version);
+      const next = readSnapshot(raw,options.decode);
       if (!active || changed) return;
       hydrating = true;
-      try { store.setState(next); } finally { hydrating = false; }
+      try {
+        store.setState(next);
+        if (options.deduplicate) last = raw;
+      } finally { hydrating = false; }
     } catch (error) { report(error); }
   })();
   return {

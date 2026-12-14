@@ -69,6 +69,10 @@ try{
    await page.evaluate(()=>window.fixture.disposeHydration());
    await page.locator("#hydrated-button").click();
    assert.equal(await page.locator("#hydrated-button").textContent(),"Hydrated 1");
+   assert.deepEqual(await page.evaluate(()=>window.fixture.preferences(true)),{values:[false,true],draft:"edited"});
+   await page.reload();
+   await page.waitForFunction(()=>!!window.fixture);
+   assert.deepEqual(await page.evaluate(()=>window.fixture.preferences(false)),{values:[true],draft:""});
    assert.deepEqual(errors,[]);
    console.log(name+": rendering, keyed identity, forms, history, hydration, IndexedDB and preliminary accessibility passed");
   }finally{await browser.close();}
