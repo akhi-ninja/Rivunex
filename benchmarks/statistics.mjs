@@ -25,3 +25,13 @@ export function compareReports(baseline,current){
     return [{name:r.name,baselineMedianMs:old.ms.median,currentMedianMs:r.ms.median,changePercent:(r.ms.median/old.ms.median-1)*100}];
   })};
 }
+
+/** Aggregate byte ceilings for the production Vite counter, across all JS chunks. */
+export function checkCounterBudget(totals){
+  const limits={rawBytes:6656,gzipBytes:2750,brotliBytes:2500};
+  for(const [name,limit] of Object.entries(limits)){
+    const size=totals[name];
+    if(!Number.isSafeInteger(size)||size<=0)throw Error("Invalid counter size: "+name);
+    if(size>limit)throw Error("Counter exceeds "+name+" budget ("+size+" > "+limit+")");
+  }
+}

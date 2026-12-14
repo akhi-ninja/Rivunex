@@ -1,14 +1,14 @@
 /** Platform-independent synchronous reactive primitives. */
 type Cleanup = () => void;
 type Dependency = Set<Observer>;
-interface Observer {
+interface Lifetime { active: boolean; cleanups?: Set<Cleanup>; }
+interface Observer extends Lifetime {
   deps: Set<Dependency>;
-  active: boolean;
   invalidate(): void;
   run(): void;
 }
 let current: Observer | undefined;
-let owner: Scope | undefined;
+let owner: Lifetime | undefined;
 let depth = 0;
 let flushing = false;
 let computing = 0;
@@ -24,8 +24,9 @@ function track(dep: Dependency) {
   }
 }
 function notify(dep: Dependency) {
-  // Invalidation is synchronous and completes before effects flush.
-  for (const observer of [...dep]) if (observer.active) observer.invalidate();
+  // Invalidation only marks computed values dirty and queues effects.
+  // Subscription changes run later in flush(), so this set stays stable.
+  for (const observer of dep) if (observer.active) observer.invalidate();
 }
 function flush() {
   if (depth || flushing || !pending.size) return;
@@ -98,48 +99,47 @@ export interface Scope {
   run<T>(fn: () => T): T;
   dispose(): void;
 }
-interface InternalScope extends Scope { add(cleanup: Cleanup): Cleanup; }
 function register(cleanup: Cleanup): Cleanup {
-  return owner ? (owner as InternalScope).add(cleanup) : () => {};
+  if (!owner) return () => {};
+  if (!owner.active) throw new Error("Scope is disposed");
+  const entries = owner.cleanups ??= new Set<Cleanup>();
+  entries.add(cleanup);
+  return () => { entries.delete(cleanup); };
+}
+function release(lifetime: Lifetime): void {
+  const entries = lifetime.cleanups;
+  if (!entries?.size) return;
+  // Detach before calling user code. Unlink handles belong to this run only.
+  lifetime.cleanups = undefined;
+  const errors: unknown[] = [];
+  batch(() => {
+    for (const cleanup of [...entries].reverse()) {
+      try { untrack(cleanup); } catch (error) { errors.push(error); }
+    }
+    entries.clear();
+    if (errors.length) throw new AggregateError(errors, "Scope cleanup errors");
+  });
 }
 /** Creates an explicitly disposable ownership scope, nested under the current scope. */
 export function createScope(): Scope {
-  let active = true;
-  // Most effect runs never register a nested scope or cleanup.
-  let cleanups: Set<Cleanup> | undefined;
-  let unlink: Cleanup = () => {};
-  const scope: InternalScope = {
-    get active() { return active; },
-    add(cleanup) {
-      if (!active) throw new Error("Scope is disposed");
-      const entries = cleanups ??= new Set<Cleanup>();
-      entries.add(cleanup);
-      return () => { entries.delete(cleanup); };
-    },
+  const lifetime: Lifetime = {active:true};
+  function dispose() {
+    if (!lifetime.active) return;
+    lifetime.active = false;
+    unlink();
+    release(lifetime);
+  }
+  const unlink = register(dispose);
+  return {
+    get active() { return lifetime.active; },
     run(fn) {
-      if (!active) throw new Error("Scope is disposed");
+      if (!lifetime.active) throw new Error("Scope is disposed");
       const previous = owner;
-      owner = scope;
+      owner = lifetime;
       try { return fn(); } finally { owner = previous; }
     },
-    dispose() {
-      if (!active) return;
-      active = false;
-      unlink();
-      const entries = cleanups;
-      if (!entries?.size) return;
-      const errors: unknown[] = [];
-      batch(() => {
-        for (const cleanup of [...entries].reverse()) {
-          try { untrack(cleanup); } catch (error) { errors.push(error); }
-        }
-        entries.clear();
-        if (errors.length) throw new AggregateError(errors, "Scope cleanup errors");
-      });
-    }
+    dispose
   };
-  unlink = register(() => scope.dispose());
-  return scope;
 }
 export function onCleanup(cleanup: Cleanup): void {
   if (!owner) throw new Error("onCleanup requires an active scope");
@@ -149,12 +149,10 @@ export function onCleanup(cleanup: Cleanup): void {
 export function effect(fn: () => void | Cleanup): Cleanup {
   if (computing) throw new Error("Effects cannot be created inside computed values");
   let cleanup: void | Cleanup;
-  let child: Scope | undefined;
   function releaseRun(): void {
-    const previousChild = child, previousCleanup = cleanup;
-    child = undefined;
+    const previousCleanup = cleanup;
     cleanup = undefined;
-    try { previousChild?.dispose(); }
+    try { release(observer); }
     catch (childError) {
       try { if (previousCleanup) untrack(previousCleanup); }
       catch (cleanupError) {
@@ -164,8 +162,6 @@ export function effect(fn: () => void | Cleanup): Cleanup {
     }
     if (previousCleanup) untrack(previousCleanup);
   }
-  const effectOwner = owner;
-  let unlink: Cleanup = () => {};
   const observer: Observer = {
     deps: new Set(),
     active: true,
@@ -180,9 +176,10 @@ export function effect(fn: () => void | Cleanup): Cleanup {
         try { releaseRun(); }
         catch (error) { dispose(); throw error; }
         if (!observer.active) return;
-        child = createScope();
+        // The observer owns nested work directly, without a scope per run.
+        owner = observer;
         current = observer;
-        const returned = child.run(fn);
+        const returned = fn();
         // The effect can dispose its own scope before its callback returns.
         if (observer.active) cleanup = returned;
         else if (returned) untrack(returned);
@@ -197,7 +194,7 @@ export function effect(fn: () => void | Cleanup): Cleanup {
     detach(observer);
     releaseRun();
   };
-  if (effectOwner) unlink = (effectOwner as InternalScope).add(dispose);
+  const unlink = register(dispose);
   try { batch(() => observer.run()); }
   catch (error) {
     try { dispose(); }

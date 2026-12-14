@@ -11,13 +11,15 @@ import * as DOM from "@rivunex/runtime-dom";
 import * as SSR from "@rivunex/runtime-server";
 import * as HYD from "@rivunex/hydration";
 import {compile} from "@rivunex/compiler";
-import {summarize,compareReports} from "./statistics.mjs";
+import {summarize,compareReports,checkCounterBudget} from "./statistics.mjs";
 
 const require=createRequire(import.meta.url);
 const args=process.argv.slice(2);
-let samples=15,warmups=5,output,baseline;
+let samples=15,warmups=5,output,baseline,checkSize=false;
 for(let i=0;i<args.length;i++){
-  const flag=args[i],value=args[++i];
+  const flag=args[i];
+  if(flag==="--check-size"){checkSize=true;continue;}
+  const value=args[++i];
   if(flag==="--samples")samples=Number(value);
   else if(flag==="--warmups")warmups=Number(value);
   else if(flag==="--output"&&value)output=value;
@@ -127,3 +129,4 @@ if(baseline)report.comparison=compareReports(JSON.parse(await readFile(baseline,
 const json=JSON.stringify(report,null,2)+"\n";
 if(output)await writeFile(output,json,{flag:"wx"});
 console.log(json);
+if(checkSize)checkCounterBudget(bundleTotals);

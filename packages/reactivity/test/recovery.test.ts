@@ -117,3 +117,60 @@ test("repeated watcher creation leaves no callbacks observing later updates",()=
   }
   n.set(-1);assert.equal(runs,5000);assert.equal(cleaned,5000);
 });
+
+test("alternating nested and plain runs isolate cleanup ownership",()=>{
+  const tick=signal(0), source=signal(0), log:string[]=[];
+  const stop=effect(()=>{
+    const i=tick();
+    if(i%2)return;
+    onCleanup(()=>log.push("first "+i));
+    const nested=createScope();
+    nested.run(()=>effect(()=>{
+      log.push("read "+i+"/"+source());
+      return ()=>{log.push("nested "+i);};
+    }));
+    onCleanup(()=>log.push("last "+i));
+    return ()=>{log.push("returned "+i);};
+  });
+  tick.set(1);
+  source.set(1);
+  tick.set(2);
+  stop();stop();
+  source.set(2);
+  assert.deepEqual(log,[
+    "read 0/0","last 0","nested 0","first 0","returned 0",
+    "read 2/1","last 2","nested 2","first 2","returned 2"
+  ]);
+});
+
+test("self-disposal releases nested work and rejects later cleanup registration",()=>{
+  const active=signal(false), log:string[]=[];
+  const stop=effect(()=>{
+    if(!active())return;
+    onCleanup(()=>log.push("nested"));
+    stop();
+    assert.throws(()=>onCleanup(()=>log.push("late")),/disposed/);
+    return ()=>{log.push("returned");};
+  });
+  active.set(true);
+  active.set(false);
+  assert.deepEqual(log,["nested","returned"]);
+});
+
+test("an earlier subscriber can replace a pending subscriber during a flush",()=>{
+  const source=signal(0), log:number[]=[];
+  const siblings=createScope();
+  let remove:()=>void=()=>{};
+  const stop=effect(()=>{
+    const value=source();
+    if(value===1){
+      remove();
+      remove=siblings.run(()=>effect(()=>{log.push(source()*10);}));
+    }
+  });
+  remove=effect(()=>{log.push(source());});
+  source.set(1);
+  source.set(2);
+  stop();siblings.dispose();
+  assert.deepEqual(log,[0,10,20]);
+});

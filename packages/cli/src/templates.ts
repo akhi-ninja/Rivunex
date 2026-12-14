@@ -18,7 +18,7 @@ export function projectFiles(name:string,template:Template):ProjectFiles{
     Object.assign(scripts,{dev:"vite",build:"npm run typecheck && vite build",preview:"vite preview",typecheck:"tsc --noEmit"});
     files["index.html"]='<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+name+'</title></head><body><main id="app"></main><script type="module" src="/src/main.tsx"></script></body></html>\n';
     files["src/main.tsx"]='import {signal} from "@rivunex/core";\nimport {mount} from "@rivunex/runtime-dom";\nconst App=()=>{\n  const count=signal(0);\n  return <section><h1>Welcome to Rivunex</h1><p>Count: {count()}</p><button type="button" onClick={()=>count.update(n=>n+1)}>Increment</button></section>;\n};\nmount(document.querySelector("#app")!,App,{});\n';
-    files["vite.config.mjs"]='import {defineConfig} from "vite";\nimport {rivunex,runtimeBoundaries} from "@rivunex/vite";\nexport default defineConfig({plugins:[runtimeBoundaries(),rivunex()]});\n';
+    files["vite.config.mjs"]='import {defineConfig} from "vite";\nimport {rivunex,runtimeBoundaries} from "@rivunex/vite";\nexport default defineConfig({plugins:[runtimeBoundaries(),rivunex()],build:{modulePreload:{polyfill:false}}});\n';
   }else if(template==="ssg"){
     add("ssg","runtime-server");
     Object.assign(scripts,{build:"npm run typecheck && tsc -p tsconfig.build.json && node build/main.js",typecheck:"tsc --noEmit"});
