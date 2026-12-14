@@ -49,6 +49,32 @@ Pass an optional `onDiagnostic` callback to errorBoundary, Suspense or lazy. Eac
 
 The callback receives no exception, props or request data. The application decides where to send events. Reporting failures, including rejected promises, do not interrupt recovery. Keep reporters free of application state changes and display a safe message to users.
 
+### Debug a component failure
+
+Create one inspector per app in development. Give each boundary a fixed code label so that two panels failing on the same attempt are distinguishable. For example, this deliberately failing loader lets you inspect a retry.
+
+```ts
+import { createRuntimeInspector, element, Suspense, text } from "@rivunex/runtime-dom";
+
+const inspector = createRuntimeInspector(20);
+const record = inspector.forComponent("Dashboard.Reports");
+const reports = Suspense({
+  async load(): Promise<string> { throw new Error("Demo failure"); },
+  ready: value => text(value),
+  error: (_, retry) => element("button", { events: { click: retry } }, [text("Retry")]),
+  onDiagnostic(event) {
+    record(event);
+    console.table(inspector.snapshot());
+  }
+});
+```
+
+Mount `reports` in the app and click Retry. The console shows two rows for Dashboard.Reports with phase `load`, attempts 1 and 2, and a hint to check the loader or lazy import. A failure rendering the loaded result instead reports `ready`. For just the hint, call `formatRuntimeDiagnostic(event)` without creating an inspector.
+
+Pass `inspector.forComponent("Cart")` directly as `onDiagnostic` to record silently. Snapshots are frozen, oldest first, and keep the latest 50 failures by default. Choose an integer limit from 1 to 1000. Use `inspector.clear()` to reset the history without disconnecting reporters. Older snapshots remain unchanged. Successful retries do not produce entries.
+
+Labels start with an ASCII letter, underscore or dollar sign and allow digits, dots and hyphens after the first character. The maximum length is 80 characters. Never derive labels from user input. Invalid labels and limits throw during setup. Omit the inspector in production. No global hooks, network requests or automatic logging are installed.
+
 ## Element refs
 
 Pass `ref` in the element options to receive the inserted element after its children attach. Callback refs receive `null` on disposal. Object refs clear only if they still point at the disposed node. Use one ref per live element. A throwing ref participates in synchronous mount recovery.
