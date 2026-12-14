@@ -31,6 +31,8 @@ try{
  run("npm",["install","--ignore-scripts","--no-audit","--no-fund"]);
  await writeFile(join(dir,"smoke.mjs"),`import assert from "node:assert/strict";
 import {signal,computed} from "@rivunex/core";
+import {JSDOM} from "jsdom";
+import {mount,child,errorBoundary,element,text as domText} from "@rivunex/runtime-dom";
 import {createStore} from "@rivunex/store";
 import {createMatcher} from "@rivunex/router";
 import {compile} from "@rivunex/compiler";
@@ -48,9 +50,27 @@ assert.deepEqual(await (await app.fetch(new Request("https://example.test/"))).j
 const q=await createOfflineQueue({storage:memoryStorage(),key:"test",send:async()=>({status:"applied"})});
 await q.enqueue({id:"one",operation:"add",payload:1});await q.sync();assert.equal(q.items().length,0);q.dispose();
 assert.ok(templates.includes("basic"));for(const template of templates){const m=JSON.parse(projectFiles("demo",template)["package.json"]);for(const [name,version] of Object.entries({...m.dependencies,...m.devDependencies}))if(name.startsWith("@rivunex/"))assert.equal(version,"0.1.0-alpha.2");}
+const {window}=new JSDOM("<main></main>");
+const root=window.document.querySelector("main");
+let attempts=0;
+const diagnostics=[];
+const dispose=mount(root,()=>errorBoundary(child(()=>{
+  if(++attempts===1)throw Error("private detail");
+  return domText("ready");
+},{}),(_,retry)=>element("button",{events:{click:retry}},[domText("Retry")]),
+{onDiagnostic:event=>diagnostics.push(event)}),{});
+const retry=root.querySelector("button");
+retry.click();
+retry.click();
+assert.equal(attempts,2);
+assert.equal(root.textContent,"ready");
+assert.deepEqual(diagnostics,[{boundary:"mount",phase:"content",attempt:1}]);
+dispose();
+assert.equal(root.childNodes.length,0);
+window.close();
 console.log("Packed consumer runtime smoke checks passed");`);
  run(process.execPath,["smoke.mjs"]);
- await writeFile(join(dir,"types.ts"),'import {signal} from "@rivunex/core";\nimport {createStore} from "@rivunex/store";\nconst n=signal(1);n.set(2);\nconst store=createStore(()=>({n:1}));store.setState({n:2});\n');
+ await writeFile(join(dir,"types.ts"),'import {signal} from "@rivunex/core";\nimport {createStore} from "@rivunex/store";\nimport {errorBoundary,text,type RuntimeDiagnostic} from "@rivunex/runtime-dom";\nconst panel=errorBoundary(text("ready"),(_,retry)=>{const run:()=>void=retry;return text("failed");},{onDiagnostic(event){const detail:RuntimeDiagnostic=event;}});\nconst n=signal(1);n.set(2);\nconst store=createStore(()=>({n:1}));store.setState({n:2});\n');
  run(process.execPath,["node_modules/typescript/bin/tsc","--noEmit","--strict","--target","ES2022","--module","NodeNext","--skipLibCheck","types.ts"]);
  console.log("Clean packed consumer installation and selected API checks passed");
 }finally{await rm(dir,{recursive:true,force:true});}

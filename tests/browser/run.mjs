@@ -52,6 +52,10 @@ try{
    await page.getByRole("button",{name:"Save profile"}).click();
    assert.equal(await nickname.getAttribute("aria-describedby"),"nickname-error");
    await nickname.fill("Riya");
+   await page.getByRole("button",{name:"Retry panel"}).click();
+   await page.getByText("Panel restored",{exact:true}).waitFor();
+   assert.equal(await nickname.inputValue(),"Riya");
+   assert.equal(await page.getByRole("button",{name:"Retry panel"}).count(),0);
    await page.getByLabel("Alerts").check();
    await nickname.press("Enter");
    await page.getByText("Riya subscribed",{exact:true}).waitFor();
