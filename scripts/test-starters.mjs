@@ -5,6 +5,7 @@ import {mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
 import {createServer} from "node:net";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {pathToFileURL} from "node:url";
 import {setTimeout as delay} from "node:timers/promises";
 import {JSDOM} from "jsdom";
 
@@ -25,13 +26,39 @@ async function checkBrowser(cwd) {
   }
 }
 
-async function checkServer(cwd,template) {
+async function checkRoutes(template,request) {
+  const home=await request("/");
+  assert.equal(home.status,200);
+  assert.match(await home.text(),/<h1>Welcome to Rivunex<\/h1>/);
+  const health=await request("/api/health");
+  assert.equal(health.status,200);
+  assert.equal(health.headers.get("cache-control"),"no-store");
+  assert.deepEqual(await health.json(),{ok:true});
+  const catalog=await request("/api/products");
+  if(template==="fullstack") {
+    assert.equal(catalog.status,200);
+    assert.deepEqual(await catalog.json(),[{id:1,name:"Sample product"}]);
+  } else {
+    assert.equal(catalog.status,404);
+    await catalog.text();
+  }
+  const head=await request("/","HEAD");
+  assert.equal(head.status,200);
+  assert.equal(await head.text(),"");
+}
+
+async function checkServer(cwd,template,hosted=false) {
   const probe = createServer().listen(0,"127.0.0.1");
   await once(probe,"listening");
   const {port} = probe.address();
   await new Promise(resolve => probe.close(resolve));
   const origin = "http://127.0.0.1:"+port;
-  const child = spawn(process.execPath,["build/main.js"],{
+  const args=hosted ? ["--input-type=module","--eval",`
+    import {createServer} from "node:http";
+    import handler from "./build/handler.js";
+    createServer(handler).listen(Number(process.env.PORT),"127.0.0.1",()=>console.log("Listening on host"));
+  `] : ["build/main.js"];
+  const child = spawn(process.execPath,args,{
     cwd,env:{...process.env,PORT:String(port),SITE_ORIGIN:origin},stdio:["ignore","pipe","inherit"]
   });
   const exit = once(child,"exit");
@@ -41,16 +68,7 @@ async function checkServer(cwd,template) {
       exit.then(() => {throw Error("Starter stopped before listening");})
     ]);
     assert.match(line.toString(),/Listening on/);
-    async function request(path) {
-      const response = await fetch(origin+path,{signal:AbortSignal.timeout(5000)});
-      assert.equal(response.status,200,path);
-      return response;
-    }
-    assert.match(await (await request("/")).text(),/<h1>Welcome to Rivunex<\/h1>/);
-    assert.deepEqual(await (await request("/api/health")).json(),{ok:true});
-    if(template==="fullstack") {
-      assert.deepEqual(await (await request("/api/products")).json(),[{id:1,name:"Sample product"}]);
-    }
+    await checkRoutes(template,(path,method)=>fetch(origin+path,{method,signal:AbortSignal.timeout(5000)}));
   } finally {
     child.kill();
     await exit;
@@ -98,6 +116,9 @@ export async function testStarters(consumer,report,deps) {
       } else if(template==="ssg") {
         assert.match(await readFile(join(cwd,"dist/index.html"),"utf8"),/<h1>Welcome to Rivunex<\/h1>/);
       } else {
+        const {default:app}=await import(pathToFileURL(join(cwd,"build/app.js")).href);
+        await checkRoutes(template,(path,method)=>app.fetch(new Request("https://example.test"+path,{method})));
+        await checkServer(cwd,template,true);
         await checkServer(cwd,template);
       }
       console.log("Verified starter",template);

@@ -47,6 +47,6 @@ The public-format check runs the packed CLI in temporary directories. It replace
 
 - The basic counter runs in jsdom after a production build with the default Vite 8 range and again with Vite 7.3.8. The test clicks the button and checks the updated count.
 - The static site must generate a homepage with the expected heading.
-- The SSR and fullstack servers must respond on loopback with rendered HTML and a healthy JSON endpoint. The fullstack test also checks the sample products API.
+- SSR and fullstack starters run through the exported Fetch app, a host-managed Node HTTP handler and the standalone Node server. Each must serve the homepage, HEAD requests and the health endpoint. Only fullstack should return the sample product catalog.
 
 The separate browser workflow exercises the framework in real browsers. The starter checks use local archives and cannot verify npm registry availability.

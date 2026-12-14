@@ -27,10 +27,10 @@ test("basic template uses typed JSX and runtime boundaries",()=>{
 });
 test("creates project without overwriting any existing destination",()=>fixture(async root=>{
  const dest=join(root,"app");await createProject(dest,"fullstack");
- assert.match(await readFile(join(dest,"src/main.ts"),"utf8"),/api\/products/);
+ assert.match(await readFile(join(dest,"src/app.ts"),"utf8"),/api\/products/);
  await assert.rejects(createProject(dest,"basic"),/EEXIST/);
  await mkdir(join(root,"empty"));await assert.rejects(createProject(join(root,"empty")),/EEXIST/);
- assert.match(await readFile(join(dest,"src/main.ts"),"utf8"),/api\/products/);
+ assert.match(await readFile(join(dest,"src/app.ts"),"utf8"),/api\/products/);
 }));
 test("invalid project and template names fail before writes",()=>{
  assert.throws(()=>projectFiles("../bad","basic"));assert.throws(()=>projectFiles("UPPER","basic"));assert.throws(()=>projectFiles("app","unknown" as "basic"));

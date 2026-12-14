@@ -7,7 +7,21 @@ npm run rivunex -- create my-app --template basic
 npm run rivunex -- --help
 ```
 
-The four starter templates are basic (Vite TSX reactive counter), ssg (static SEO output), ssr (Node server-rendered page and health endpoint), and fullstack (SSR plus sample read-only JSON catalog). All are TypeScript projects with typecheck/build scripts. The basic starter enables runtime boundaries. The SSG starter requires a new output directory; it does not delete a previous build. SSR/fullstack bind to loopback. The CLI refuses existing project directories, including empty directories, and requires a trusted parent directory.
+The four starter templates are basic (Vite TSX reactive counter), ssg (static SEO output), ssr (Node server-rendered page and health endpoint), and fullstack (SSR plus sample read-only JSON catalog). All are TypeScript projects with typecheck/build scripts. The basic starter enables runtime boundaries. The SSG starter requires a new output directory; it does not delete a previous build. The standalone SSR and fullstack commands bind to loopback. The CLI refuses existing project directories, including empty directories, and requires a trusted parent directory.
+
+### SSR and fullstack entry points
+
+Run `npm run build` and select the entry point that matches the host. Edit routes once in `src/app.ts`.
+
+| Entry | Use |
+| --- | --- |
+| `build/app.js` | Default export with a Fetch-compatible `fetch(request)` method |
+| `build/handler.js` | Default Node HTTP handler for a host-owned listener. Set `SITE_ORIGIN` before import |
+| `build/main.js` | Standalone loopback server started by `npm run serve`. Set `PORT` and `SITE_ORIGIN` |
+
+Only the standalone entry starts a server. Forward page and API paths to the same app. Use `GET /api/health` for a basic process check. The fullstack example also exposes `GET /api/products`.
+
+### Project setup
 
 The basic template uses Vite 8 by default. Its single bundle skips the module preload polyfill. If you add code splitting and want preload support on browsers without native module preload, remove the `build.modulePreload.polyfill` override. Existing projects using Vite 7 can keep it. All templates target TypeScript 5.9 and Node 22.13 or newer.
 
