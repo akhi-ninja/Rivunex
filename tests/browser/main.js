@@ -105,17 +105,17 @@ window.fixture={
      input.value="user draft";
      input.focus();
      input.setSelectionRange(1,6);
-     const failure=new Error("recovery failed");
+     const failure=new Error("recovery failed"), diagnostics=[];
      try {
        HYD.hydrate(host,()=>{
          onMount(()=>{throw failure;});
          return HYD.text("replacement");
-       },{},{mismatch:"remount"});
+       },{},{mismatch:"remount",onDiagnostic:event=>diagnostics.push(event)});
        throw Error("Expected hydration rollback");
      } catch(error) {
        if(error!==failure)throw error;
      }
-     return {same:host.querySelector("input")===input,focused:document.activeElement===input,
+     return {diagnostics,same:host.querySelector("input")===input,focused:document.activeElement===input,
        value:input.value,start:input.selectionStart,end:input.selectionEnd};
    } finally {host.remove();}
  },

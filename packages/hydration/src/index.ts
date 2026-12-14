@@ -1,25 +1,37 @@
+import {locate,reportDiagnostic,type Trace,type HydrationDiagnostic} from "./diagnostics.js";
+export {formatHydrationDiagnostic,type HydrationDiagnostic} from "./diagnostics.js";
 import { instantiate, createComponentOwner, effect, onDispose, signal, untrack, batch, type Component, type ComponentOwner, type MountableComponentInstance } from "@rivunex/core";
 import { reconcileKeyedRanges, attachRef, setDOMProperty, type ElementOptions } from "@rivunex/runtime-dom";
 
 /** A forward-only cursor over existing server nodes. No virtual tree or DOM cloning. */
-interface Cursor { parent: Element | DocumentFragment; next: Node | null; creating?: boolean; pending?: Array<() => void>; }
+interface Cursor { trace?: Trace; parent: Element | DocumentFragment; next: Node | null; creating?: boolean; pending?: Array<() => void>; }
 export type HydrationMount = (cursor: Cursor, owner: ComponentOwner) => void;
 export class HydrationMismatch extends Error {
   constructor(message: string) { super(message); this.name = "HydrationMismatch"; }
 }
+function mismatch(cursor:Cursor,reason:HydrationDiagnostic["reason"],message:string,node:Node|null=cursor.next):never {
+  const error=new HydrationMismatch(message);
+  const trace=cursor.trace;
+  if(trace){
+    trace.error=error;
+    trace.reason=reason;
+    trace.path=locate(trace.root,cursor.parent,node);
+  }
+  throw error;
+}
 function take(cursor: Cursor): Node {
   const node = cursor.next;
-  if (!node) throw new HydrationMismatch("Missing server node");
+  if (!node) mismatch(cursor,"missing-node","Missing server node");
   cursor.next = node.nextSibling;
   return node;
 }
 function marker(cursor: Cursor, expected: string): Comment {
   const node = take(cursor);
-  if (node.nodeType !== 8 || node.nodeValue !== expected) throw new HydrationMismatch("Expected marker: " + expected);
+  if (node.nodeType !== 8 || node.nodeValue !== expected) mismatch(cursor,"marker","Expected marker: " + expected,node);
   return node as Comment;
 }
 function complete(cursor: Cursor): void {
-  if (cursor.next) throw new HydrationMismatch("Unexpected extra server node");
+  if (cursor.next) mismatch(cursor,"extra-node","Unexpected extra server node");
 }
 /** Text markers separate adjacent and empty text values after HTML parsing. */
 export function text(value: string | number | (() => string | number | null | undefined)): HydrationMount {
@@ -39,9 +51,9 @@ export function text(value: string | number | (() => string | number | null | un
     let node: Text;
     if (cursor.next?.nodeType === 3) {
       node = take(cursor) as Text;
-      if (node.data !== expected) throw new HydrationMismatch("Text differs");
+      if (node.data !== expected) mismatch(cursor,"text","Text differs",node);
     } else {
-      if (expected !== "") throw new HydrationMismatch("Missing text");
+      if (expected !== "") mismatch(cursor,"text","Missing text");
       node = cursor.parent.ownerDocument!.createTextNode("");
       cursor.parent.insertBefore(node, cursor.next);
       owner.run(() => onDispose(() => node.remove()));
@@ -72,12 +84,12 @@ export function element(tag: string, options: ElementOptions = {}, children: rea
   return (cursor, owner) => {
     const inherited = cursor.parent.nodeType === 1 && (cursor.parent as Element).namespaceURI === svg && (cursor.parent as Element).localName !== "foreignObject";
     const ns = options.namespace === "svg" || inherited || tag === "svg" ? svg : html;
-    if(blocked.has(tag.toLowerCase())||!/^[a-zA-Z][a-zA-Z0-9-]*$/.test(tag))throw new HydrationMismatch("Unsupported element: "+tag);
+    if(blocked.has(tag.toLowerCase())||!/^[a-zA-Z][a-zA-Z0-9-]*$/.test(tag))mismatch(cursor,"unsupported","Unsupported element: "+tag);
     if(cursor.creating){
       const el=cursor.parent.ownerDocument!.createElementNS(ns,tag);
       const owned=createComponentOwner(owner);
       owned.run(()=>{
-        if(Object.keys(options.styles??{}).length)throw new HydrationMismatch("Style bindings are not supported during hydration");
+        if(Object.keys(options.styles??{}).length)mismatch(cursor,"unsupported","Style bindings are not supported during hydration",el);
         for(const [name,value] of Object.entries(options.attrs??{}))setDOMProperty(el,name,value);
         for(const [name,read] of Object.entries(options.bindings??{}))effect(()=>setDOMProperty(el,name,read()));
         for(const [event,handler] of Object.entries(options.events??{})){el.addEventListener(event,handler);onDispose(()=>el.removeEventListener(event,handler));}
@@ -89,7 +101,7 @@ export function element(tag: string, options: ElementOptions = {}, children: rea
     }
     const node=take(cursor);
     if (node.nodeType !== 1 || (node as Element).namespaceURI !== ns ||
-      (node as Element).localName !== (ns === html ? tag.toLowerCase() : tag)) throw new HydrationMismatch("Expected element: " + tag);
+      (node as Element).localName !== (ns === html ? tag.toLowerCase() : tag)) mismatch(cursor,"element","Expected element: " + tag,node);
     const el = node as Element;
     const owned = createComponentOwner(owner);
     owned.run(() => {
@@ -104,11 +116,11 @@ export function element(tag: string, options: ElementOptions = {}, children: rea
         const attr = name === "className" ? "class" : name === "htmlFor" ? "for" : name === "readOnly" ? "readonly" : name;
         if (["value","checked","selected","disabled","multiple","readOnly","indeterminate"].includes(name) && name in probe) {
           if (name === "value" || name === "checked") continue;
-          if (!Object.is(Reflect.get(probe,name),Reflect.get(el,name))) throw new HydrationMismatch("Property differs: " + name);
-        } else if (probe.getAttribute(attr) !== el.getAttribute(attr)) throw new HydrationMismatch("Attribute differs: " + name);
+          if (!Object.is(Reflect.get(probe,name),Reflect.get(el,name))) mismatch(cursor,"property","Property differs: " + name,el);
+        } else if (probe.getAttribute(attr) !== el.getAttribute(attr)) mismatch(cursor,"attribute","Attribute differs: " + name,el);
       }
-      if (Object.keys(options.styles ?? {}).length) throw new HydrationMismatch("Style bindings are not supported during hydration");
-      const inner: Cursor = { parent: el, next: el.firstChild, pending: cursor.pending };
+      if (Object.keys(options.styles ?? {}).length) mismatch(cursor,"unsupported","Style bindings are not supported during hydration",el);
+      const inner: Cursor = { trace:cursor.trace, parent: el, next: el.firstChild, pending: cursor.pending };
       for (const mount of children) mount(inner, owned);
       complete(inner);
       commitRef(cursor,owned,el,options.ref);
@@ -252,6 +264,8 @@ export function each<T,K>(read: () => readonly T[], key: (item:T)=>K, render:(it
 const active = new WeakSet<Element | DocumentFragment>();
 export interface HydrationOptions {
   mismatch?: "throw" | "remount";
+  /** Opt-in metadata for initial mismatches and streamed root timeouts. */
+  onDiagnostic?: (event:HydrationDiagnostic)=>void | Promise<void>;
   onMismatch?: (error:HydrationMismatch)=>void;
 }
 // Moving the original nodes to a fragment blurs the focused control. Keep
@@ -286,7 +300,8 @@ export function hydrate<P>(parent: Element | DocumentFragment, setup: Component<
     const attached = instantiate(setup,props);
     instance = attached;
     const pending: Array<() => void> = [];
-    const cursor: Cursor = {parent,next:parent.firstChild,pending};
+    const trace:Trace|undefined=options.onDiagnostic ? {root:parent} : undefined;
+    const cursor: Cursor = {parent,next:parent.firstChild,pending,trace};
     try {
       marker(cursor,"rv:root:1");
       attached.owner.run(() => attached.output(cursor,attached.owner));
@@ -294,6 +309,8 @@ export function hydrate<P>(parent: Element | DocumentFragment, setup: Component<
       complete(cursor);
     } catch (error) {
       if (!(error instanceof HydrationMismatch)) throw error;
+      const issue=trace?.error===error ? trace : undefined;
+      reportDiagnostic(options.onDiagnostic,issue?.reason??"custom",issue?.path??null,options.mismatch??"throw");
       options.onMismatch?.(error);
       if (options.mismatch!=="remount") throw error;
       attached.dispose();
@@ -367,6 +384,7 @@ export async function hydrateWhenReady<P>(
       });
       const timer = setTimeout(() => {
         cleanup();
+        reportDiagnostic(options.onDiagnostic,"timeout",null,"throw");
         reject(new HydrationMismatch("Timed out waiting for the closing root marker"));
       },timeoutMs);
       function cancel() { cleanup(); reject(signal?.reason); }
