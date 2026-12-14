@@ -64,6 +64,7 @@ export const sections=[
 ["p","Use beforeLeave to protect unsaved edits. For data prefetching, define a read-only prefetch callback on the route. The router checks entry guards before warming data. Lazy imports can be shared with prefetchViews."],
 ["h","Choose a server entry point"],
 ["p","Build an SSR or fullstack starter with npm run build. Edit routes in src/app.ts. Use build/app.js on a Fetch host or build/handler.js on a Node host that owns the listener. Set SITE_ORIGIN before importing the Node handler. For a standalone loopback server, use npm run serve."],
+["p","See how the Summit planner renders a schedule on the server, hydrates the same view in the browser and exports selected talks to a calendar."],["link","Rivunex Summit source","examples/summit/README.md"],
 ["p","The Fetch-compatible server supports method routing, request-local middleware, bounded JSON parsing and explicit authorization. Server actions require input/output validation and same-origin checks. Applications still own identity verification and authorization policies."],["link","Router reference","packages/router/README.md"],["link","Server reference","packages/server/README.md"]]},
 {slug:"rendering",title:"SSR, SSG and hydration",group:"Web & server",description:"Generate HTML, static pages and request-independent regeneration.",blocks:[
 ["code",'import { renderToString, element, text } from "@rivunex/runtime-server";\nconst html = renderToString(() => element("h1", {}, [text("Hello")]), {});'],
