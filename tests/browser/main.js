@@ -12,6 +12,7 @@ import {indexedDBStorage} from "@rivunex/offline/indexeddb";
 const count=signal(0),items=signal([{id:1,label:"First"},{id:2,label:"Second"}]),value=signal(""),error=signal("");
 const router=createRouter({history:createBrowserHistory(window),routes:[{path:"/",name:"shell",children:[{path:"",name:"home"},{path:"details/:id",name:"details"}]}]});
 let attempts=0;
+const asyncEvents=[];
 const report=createResource(async key=>{
  if(++attempts===1)throw Error("offline");
  return key;
@@ -38,6 +39,8 @@ const stop=mount(document.querySelector("#app"),()=>Theme({mode:"light",children
    return element("p",{attrs:{id:"panel"}},[text("Panel restored")]);
  },{}),(_,retry)=>Button({label:"Retry panel",onPress:retry})),
  Suspense({
+   pending:()=>{throw Error("failed loading view");},
+   onDiagnostic:event=>asyncEvents.push(event),
    load:signal=>report.load("Report ready",signal),
    error:(_,retry)=>Button({label:"Retry report",onPress:retry}),
    ready:value=>element("p",{},[text(value)])
@@ -96,6 +99,7 @@ const island=HYD.registerIsland(lazy,{
  }
 });
 window.fixture={
+ asyncEvents,
  rollbackInput(){
    const host=document.createElement("div");
    host.innerHTML='<!--rv:root:1--><input value="original"><!--/rv:root:1-->';

@@ -29,6 +29,11 @@ try{
    await page.goto(origin);await page.waitForFunction(()=>!!window.fixture);
    await page.getByRole("button",{name:"Retry report"}).click();
    await page.getByText("Report ready",{exact:true}).waitFor();
+   assert.deepEqual(await page.evaluate(()=>window.fixture.asyncEvents),[
+     {boundary:"async",phase:"fallback",attempt:1},
+     {boundary:"async",phase:"load",attempt:1},
+     {boundary:"async",phase:"fallback",attempt:2}
+   ]);
    await page.getByRole("button",{name:"Lazy 0"}).click();
    await page.evaluate(()=>window.fixture.finishLoad());
    await page.getByRole("button",{name:"Lazy 1"}).click();

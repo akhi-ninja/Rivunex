@@ -37,7 +37,7 @@ try{
  await writeFile(join(dir,"smoke.mjs"),`import assert from "node:assert/strict";
 import {signal,computed} from "@rivunex/core";
 import {JSDOM} from "jsdom";
-import {mount,child,errorBoundary,element,text as domText} from "@rivunex/runtime-dom";
+import {mount,child,errorBoundary,element,Suspense,text as domText} from "@rivunex/runtime-dom";
 import {createStore} from "@rivunex/store";
 import {createMatcher} from "@rivunex/router";
 import {compile} from "@rivunex/compiler";
@@ -71,6 +71,19 @@ assert.equal(attempts,2);
 assert.equal(root.textContent,"ready");
 assert.deepEqual(diagnostics,[{boundary:"mount",phase:"content",attempt:1}]);
 dispose();
+assert.equal(root.childNodes.length,0);
+const asyncEvents=[];
+const stopAsync=mount(root,()=>Suspense({
+  pending:()=>{throw Error("unavailable pending view");},
+  load:async()=>"ready",
+  ready:domText,
+  onDiagnostic:event=>asyncEvents.push(event)
+}),{});
+assert.equal(root.textContent,"Loading…");
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(root.textContent,"ready");
+assert.deepEqual(asyncEvents,[{boundary:"async",phase:"fallback",attempt:1}]);
+stopAsync();
 assert.equal(root.childNodes.length,0);
 window.close();
 console.log("Packed consumer runtime smoke checks passed");`);

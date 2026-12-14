@@ -37,8 +37,11 @@ After a workspace build, run the following commands with a new output directory 
 
 ```sh
 npm run release:pack -- --public-candidate /tmp/rivunex-starter-check
+node scripts/publish-alpha.mjs /tmp/rivunex-starter-check --verify
 npm run release:consumer -- /tmp/rivunex-starter-check
 ```
+
+Before installing the public candidate, CI runs the release verifier in offline verification mode. It checks the 25 expected packages, file sizes, SHA-256 and SHA-512 digests, packed manifest settings, dependency order and directory contents. This step uses no npm credentials and cannot authorize publication. The isolated consumer also exercises recovery from a broken loading view.
 
 The public-format check runs the packed CLI in temporary directories. It replaces Rivunex version pins with verified local tarballs, adds the required transitive Rivunex packages and installs external dependencies with strict peer checks. Each project runs the CLI doctor and build commands.
 
