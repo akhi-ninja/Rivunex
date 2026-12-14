@@ -120,7 +120,15 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
         if(intrinsic){
           if(tag==="img"&&!names.has("alt"))report(node,"RIV-A11Y-001","Image is missing alternative text.","warning");
           if(tag==="button"&&!names.has("type"))report(node,"RIV-A11Y-002","Consider an explicit button type.","warning");
-          return runtime("element",[f.createStringLiteral(tag),obj([prop("attrs",obj(attrs)),prop("bindings",obj(bindings)),prop("events",obj(events)),...refs]),array(childNodes)]);
+          const options:ts.ObjectLiteralElementLike[]=[];
+          if(attrs.length)options.push(prop("attrs",obj(attrs)));
+          if(bindings.length)options.push(prop("bindings",obj(bindings)));
+          if(events.length && target!=="server")options.push(prop("events",obj(events)));
+          options.push(...refs);
+          const args:ts.Expression[]=[f.createStringLiteral(tag)];
+          if(options.length || childNodes.length)args.push(obj(options));
+          if(childNodes.length)args.push(array(childNodes));
+          return runtime("element",args);
         }
         if(!ts.isIdentifier(opening.tagName)&&!ts.isPropertyAccessExpression(opening.tagName)){
           report(node,"RIV-COMP-008","Unsupported component tag.");return empty();

@@ -10,7 +10,16 @@ export function compareReports(baseline,current){
   const keys=["node","v8","os","release","arch","cpu","logicalCPUs","totalMemoryBytes","jsdom"];
   const comparable=keys.every(k=>baseline.environment[k]===current.environment[k])&&["samples","warmups","dom","bundle"].every(k=>baseline.configuration[k]===current.configuration[k]);
   const previous=new Map(baseline.results.map(r=>[r.name,r]));
-  return {sameReportedEnvironment:comparable,measurements:current.results.flatMap(r=>{
+  const sizes={};
+  if(baseline.bundles?.length && current.bundles?.length &&
+      baseline.configuration.bundle===current.configuration.bundle){
+    sizes.bundleDeltaBytes={};
+    for(const key of ["rawBytes","gzipBytes","brotliBytes"]){
+      const total=report=>report.bundles.reduce((sum,file)=>sum+file[key],0);
+      sizes.bundleDeltaBytes[key]=total(current)-total(baseline);
+    }
+  }
+  return {sameReportedEnvironment:comparable,...sizes,measurements:current.results.flatMap(r=>{
     const old=previous.get(r.name);
     if(!old||old.operations!==r.operations||!Number.isFinite(old.ms.median)||old.ms.median<=0)return [];
     return [{name:r.name,baselineMedianMs:old.ms.median,currentMedianMs:r.ms.median,changePercent:(r.ms.median/old.ms.median-1)*100}];

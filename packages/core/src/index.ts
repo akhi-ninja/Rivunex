@@ -22,8 +22,10 @@ export interface ComponentOwner {
 interface OwnerState {
   scope: Scope;
   parent?: OwnerState;
-  values: Map<symbol, unknown>;
-  registering?: MountHook[];
+  values?: Map<symbol, unknown>;
+  registering?: boolean;
+  hooks?: MountHook[];
+  commit?: () => void;
 }
 const owners = new WeakMap<ComponentOwner,OwnerState>();
 let current: OwnerState | undefined;
@@ -33,7 +35,7 @@ export function createComponentOwner(parent?: ComponentOwner): ComponentOwner {
   const inherited = parent ? owners.get(parent) : current;
   if (parent && (!inherited || !parent.active)) throw new Error("Invalid parent component owner");
   const scope = inherited ? inherited.scope.run(createScope) : createScope();
-  const state: OwnerState = {scope,parent:inherited,values:new Map()};
+  const state: OwnerState = {scope,parent:inherited};
   const owner: ComponentOwner = {
     get active(){return scope.active;},
     run(fn) {
@@ -46,16 +48,16 @@ export function createComponentOwner(parent?: ComponentOwner): ComponentOwner {
     dispose(){scope.dispose();}
   };
   owners.set(owner,state);
-  scope.run(() => onCleanup(() => state.values.clear()));
+  scope.run(() => onCleanup(() => state.values?.clear()));
   return owner;
 }
 export function provide<T>(context: Context<T>, value: T): void {
   if (!current?.scope.active) throw new Error("provide requires an active component owner");
-  current.values.set(context.key,value);
+  (current.values ??= new Map()).set(context.key,value);
 }
 export function inject<T>(context: Context<T>): T {
   for (let node=current; node; node=node.parent) {
-    if (node.values.has(context.key)) return node.values.get(context.key) as T;
+    if (node.values?.has(context.key)) return node.values.get(context.key) as T;
   }
   if (context.hasDefault) return context.defaultValue as T;
   throw new Error("Missing component context");
@@ -69,7 +71,23 @@ type MountHook = () => void | (() => void);
 /** Register synchronous work after client attachment. Server rendering never commits. */
 export function onMount(hook: MountHook): void {
   if (!current?.scope.active || !current.registering) throw new Error("onMount requires component setup");
-  current.registering.push(hook);
+  const state = current;
+  if (!state.hooks) {
+    const hooks: MountHook[] = [];
+    state.hooks = hooks;
+    state.scope.run(() => onCleanup(() => { hooks.length = 0; }));
+    state.commit = () => {
+      for (const registered of hooks.splice(0)) {
+        if (!state.scope.active) break;
+        const cleanup = registered();
+        if (typeof cleanup === "function") {
+          if (state.scope.active) onDispose(() => cleanup());
+          else cleanup();
+        }
+      }
+    };
+  }
+  state.hooks.push(hook);
 }
 export interface ComponentInstance<R> {
   /** Renderer entry point. Only the first successful attachment runs hooks. */
@@ -83,25 +101,15 @@ export function instantiate<P,R>(setup: Component<P,R>,props: Readonly<P>,parent
   const owner = createComponentOwner(parent);
   try {
     const state = owners.get(owner)!;
-    const hooks: MountHook[] = [];
-    state.registering = hooks;
+    state.registering = true;
     const output = owner.run(() => untrack(() => {
-      try { return setup(props); } finally { delete state.registering; }
+      try { return setup(props); } finally { state.registering = false; }
     }));
-    if (hooks.length) owner.run(() => onCleanup(() => { hooks.length = 0; }));
     function commitMount(): void {
-      if (!owner.active || !hooks.length) return;
-      const pending = hooks.splice(0);
-      owner.run(() => untrack(() => {
-        for (const hook of pending) {
-          if (!owner.active) break;
-          const cleanup = hook();
-          if (typeof cleanup === "function") {
-            if (owner.active) onDispose(() => cleanup());
-            else cleanup();
-          }
-        }
-      }));
+      const commit = state.commit;
+      if (!owner.active || !commit) return;
+      state.commit = undefined;
+      owner.run(() => untrack(commit));
     }
     return {owner,output,commitMount,dispose:()=>owner.dispose()};
   } catch (error) {

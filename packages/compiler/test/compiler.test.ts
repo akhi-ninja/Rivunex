@@ -42,3 +42,23 @@ test("unsupported mapped JSX expressions fail explicitly",()=>{
   const r=compile("const x=<div>{items.map(i=><p>{i}</p>)}</div>;");
   assert.equal(r.code,null);assert.ok(r.diagnostics.some(d=>d.code==="RIV-COMP-004"));
 });
+
+test("empty JSX option groups and unused children arrays are omitted across targets",()=>{
+  for(const target of ["dom","server","hydration"] as const){
+    const result=compile("export const App=()=> <main><br/></main>",{target,sourceMap:false});
+    assert.ok(result.code);
+    assert.doesNotMatch(result.code,/attrs|bindings|events/);
+    assert.match(result.code,/\.element\("br"\)/);
+  }
+});
+
+test("server output omits client event wrappers while retaining event metadata",()=>{
+  const source='export const App=()=> <button type="button" onClick={handleClick}>Go</button>';
+  for(const target of ["dom","server","hydration"] as const){
+    const result=compile(source,{target,sourceMap:false});
+    assert.ok(result.code);
+    assert.deepEqual(result.metadata.elements[0].events,["click"]);
+    assert.equal(result.code.includes("handleClick"),target!=="server");
+    assert.match(result.code,/type/);
+  }
+});
