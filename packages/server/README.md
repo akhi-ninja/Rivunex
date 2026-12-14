@@ -12,8 +12,27 @@ const app=createServer({routes:[
 createNodeServer(app,{origin:"http://localhost:3000"}).listen(3000,"127.0.0.1");
 ```
 
-Use app.fetch(request) in compatible Fetch hosts. Explicit routes support named parameters, wildcard matches, HEAD fallback, OPTIONS/Allow, 404/405 and middleware composition. Request state is a new Map for each request. HTTPError messages are deliberately public; unexpected errors return a generic 500. JSON reading enforces a byte limit and strict UTF-8; validate the parsed value with application schemas. Cookie reading returns raw values (first duplicate wins). Responses default to no-store, nosniff and strict-origin-when-cross-origin. pageHandler composes server rendering with SEO; publicPageHandler adapts request-independent ISR pages without enabling HTTP caching by default. Node adapter uses an explicitly configured trusted origin, not forwarded host headers, and pipes Fetch response streams, preserving multiple Set-Cookie headers. Deploy behind a trusted HTTPS reverse proxy with request/header/time limits. No automatic authentication, general API CSRF middleware, CORS policy, cookie signing, file-based API discovery, multipart handling, WebSockets or provider-specific deployment adapters yet. Fetch compatibility does not certify individual edge hosts. Do not cache personalized HTML. SSR remains buffered. Invalid Node request targets currently produce generic 500. No production readiness claim.
+Use app.fetch(request) in compatible Fetch hosts. Explicit routes support named parameters, wildcard matches, HEAD fallback, OPTIONS/Allow, 404/405 and middleware composition. Request state is a new Map for each request. HTTPError messages are deliberately public; unexpected errors return a generic 500. JSON reading enforces a byte limit and strict UTF-8; validate the parsed value with application schemas. Cookie reading returns raw values (first duplicate wins). Responses default to no-store, nosniff and strict-origin-when-cross-origin. pageHandler composes server rendering with SEO; publicPageHandler adapts request-independent ISR pages without enabling HTTP caching by default. Node adapter uses an explicitly configured trusted origin, not forwarded host headers, and pipes Fetch response streams, preserving multiple Set-Cookie headers. Deploy behind a trusted HTTPS reverse proxy with request/header/time limits. No automatic authentication, general API CSRF middleware, CORS policy, cookie signing, file-based API discovery, multipart handling, WebSockets or provider-specific deployment adapters yet. Fetch compatibility does not certify individual edge hosts. Do not cache personalized HTML. SSR remains buffered. Malformed Node request targets return 400 before dispatch. Unexpected adapter failures before headers are sent return a generic 500. No production readiness claim.
 
+
+## Host-managed Node HTTP handler
+
+Use the Node handler when a host owns the listening socket. Export the handler once per process and pass each original Node request and response to it.
+
+```ts
+import {createNodeHandler} from "@rivunex/server/node";
+import app from "./app.js";
+
+const origin = process.env.SITE_ORIGIN;
+if (!origin) throw Error("Missing SITE_ORIGIN");
+export default createNodeHandler(app, {origin});
+```
+
+Set `SITE_ORIGIN` to a trusted HTTP or HTTPS origin such as `https://shop.example`. The handler uses this origin for the request URL. Raw request headers remain available to application code. Do not derive the public origin from client headers.
+
+Use a Node host that provides an unconsumed `IncomingMessage` and a writable `ServerResponse`. Mount the handler before body parsers. The host controls routing to the function, timeouts and connection limits. The handler does not open a socket. It forwards disconnects through `request.signal` and cancels a response body that arrives after the connection closes.
+
+For a Fetch host, pass the original Request to `app.fetch(request)` directly. For a standalone Node listener, keep using `createNodeServer`. Test the platform's request format, routing and stream support before deployment.
 
 ## Explicit server actions
 

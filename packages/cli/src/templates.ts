@@ -26,13 +26,38 @@ export function projectFiles(name:string,template:Template):ProjectFiles{
   }else{
     add("server","runtime-server");
     Object.assign(scripts,{dev:"npm run build && node --watch build/main.js",build:"tsc -p tsconfig.build.json",serve:"node build/main.js",typecheck:"tsc --noEmit"});
-    files["src/main.ts"]='import {createServer,json,pageHandler} from "@rivunex/server";\nimport {createNodeServer} from "@rivunex/server/node";\nimport {element,text} from "@rivunex/runtime-server";\nconst port=Number(process.env.PORT??3000);\nif(!Number.isInteger(port)||port<1||port>65535)throw Error("Invalid PORT");\nconst app=createServer({routes:[{method:"GET",path:"/",handler:pageHandler(()=>({meta:{title:"Welcome to Rivunex"},mount:element("main",{},[element("h1",{},[text("Welcome to Rivunex")])])}))},{method:"GET",path:"/api/health",handler:()=>json({ok:true})}'+(template==="fullstack"?',{method:"GET",path:"/api/products",handler:()=>json([{id:1,name:"Sample product"}])}':'')+']});\ncreateNodeServer(app,{origin:process.env.SITE_ORIGIN??"http://localhost:"+port}).listen(port,"127.0.0.1",()=>console.log("Listening on http://localhost:"+port));\n';
+    files["src/app.ts"]=`import {createServer,json,pageHandler} from "@rivunex/server";
+import {element,text} from "@rivunex/runtime-server";
+
+export default createServer({routes:[
+  {method:"GET",path:"/",handler:pageHandler(()=>({
+    meta:{title:"Welcome to Rivunex"},
+    mount:element("main",{},[element("h1",{},[text("Welcome to Rivunex")])])
+  }))},
+  {method:"GET",path:"/api/health",handler:()=>json({ok:true})},${template==="fullstack"?'\n  {method:"GET",path:"/api/products",handler:()=>json([{id:1,name:"Sample product"}])},':''}
+]});
+`;
+    files["src/handler.ts"]=`import {createNodeHandler} from "@rivunex/server/node";
+import app from "./app.js";
+
+const origin=process.env.SITE_ORIGIN;
+if(!origin)throw Error("Set SITE_ORIGIN before loading the Node handler");
+export default createNodeHandler(app,{origin});
+`;
+    files["src/main.ts"]=`import {createNodeServer} from "@rivunex/server/node";
+import app from "./app.js";
+
+const port=Number(process.env.PORT??3000);
+if(!Number.isInteger(port)||port<1||port>65535)throw Error("Invalid PORT");
+createNodeServer(app,{origin:process.env.SITE_ORIGIN??"http://localhost:"+port})
+  .listen(port,"127.0.0.1",()=>console.log("Listening on http://localhost:"+port));
+`;
   }
   files["package.json"]=json({name,version:"0.0.0",private:true,type:"module",engines:{node:">=22.13"},scripts,dependencies,devDependencies});
   files["tsconfig.json"]=json({compilerOptions:{target:"ES2022",module:web?"ESNext":"NodeNext",moduleResolution:web?"Bundler":"NodeNext",strict:true,noEmit:true,skipLibCheck:true,types:web?[]:["node"],...(web?{jsx:"react-jsx",jsxImportSource:"@rivunex/compiler"}:{})},include:["src/**/*"]});
   if(!web)files["tsconfig.build.json"]=json({extends:"./tsconfig.json",compilerOptions:{noEmit:false,outDir:"build",rootDir:"src"}});
   files[".gitignore"]="node_modules/\ndist/\nbuild/\n.env\n.env.*\n!.env.example\n";
   if(!web)files[".env.example"]=template==="ssg"?"SITE_ORIGIN=https://example.com\n":"PORT=3000\nSITE_ORIGIN=http://localhost:3000\n";
-  files["README.md"]="# "+name+"\n\nRivunex "+template+" starter (experimental).\n\nThis starter targets the Rivunex developer-preview candidate at version "+version+"; use verified release tarballs or the official npm packages once publication is confirmed. Do not install unverified packages claiming these names.\n\n"+(web?"Run npm run dev for development, npm run typecheck for semantic checking and npm run build for a static browser bundle.\n":template==="ssg"?"Set SITE_ORIGIN in your process environment and run npm run build. The static output directory must not exist; choose another via node build/main.js /path/to/new-output.\n":"Run npm run build then npm run serve. The server binds loopback only. Set PORT and SITE_ORIGIN in your process environment. This is a demo, not a production authentication or database implementation.\n")+"\nThe .env.example file is documentation only; environment files are not automatically loaded.\n";
+  files["README.md"]="# "+name+"\n\nRivunex "+template+" starter (experimental).\n\nThis starter targets the Rivunex developer-preview candidate at version "+version+"; use verified release tarballs or the official npm packages once publication is confirmed. Do not install unverified packages claiming these names.\n\n"+(web?"Run npm run dev for development, npm run typecheck for semantic checking and npm run build for a static browser bundle.\n":template==="ssg"?"Set SITE_ORIGIN in your process environment and run npm run build. The static output directory must not exist; choose another via node build/main.js /path/to/new-output.\n":"Run npm run build then npm run serve. The server binds loopback only. Set PORT and SITE_ORIGIN in your process environment. For an existing Node HTTP host, set SITE_ORIGIN and use the default export of build/handler.js with an unconsumed request stream. For a compatible Fetch host, use the default export of build/app.js. Only build/main.js opens a listener. This is a demo, not a production authentication or database implementation.\n")+"\nThe .env.example file is documentation only; environment files are not automatically loaded.\n";
   return Object.freeze(files);
 }
