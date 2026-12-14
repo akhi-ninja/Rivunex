@@ -7,3 +7,14 @@ test("comparison flags different environments and workloads",()=>{
  const current={...baseline,environment:{node:"v24"},results:[{name:"a",operations:1,ms:{median:15}},{name:"b",operations:3,ms:{median:1}}]};
  assert.deepEqual(compareReports(baseline,current),{sameReportedEnvironment:false,measurements:[{name:"a",baselineMedianMs:10,currentMedianMs:15,changePercent:50}]});
 });
+
+test("bundle comparison sums all chunks independently of filenames",()=>{
+ const before={version:1,configuration:{bundle:"counter"},environment:{},results:[],
+   bundles:[{name:"before.js",rawBytes:300,gzipBytes:150,brotliBytes:100}]};
+ const after={...before,bundles:[
+   {name:"main.js",rawBytes:180,gzipBytes:95,brotliBytes:70},
+   {name:"chunk.js",rawBytes:100,gzipBytes:50,brotliBytes:31}
+ ]};
+ assert.deepEqual(compareReports(before,after).bundleDeltaBytes,{rawBytes:-20,gzipBytes:-5,brotliBytes:1});
+ assert.equal(compareReports(before,{...after,configuration:{bundle:"other"}}).bundleDeltaBytes,undefined);
+});

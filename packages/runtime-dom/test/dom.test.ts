@@ -60,3 +60,64 @@ test("host can directly create and update text",()=>{
   const parent=root(),host=createDOMHost(parent.ownerDocument);
   const node=host.createText("a");host.insert(parent,node);host.setText(node,"b");assert.equal(parent.textContent,"b");host.remove(parent,node);assert.equal(parent.textContent,"");
 });
+
+test("a keyed refresh writes only the changed text and preserves row identity",()=>{
+  const parent=root();
+  const rows=Array.from({length:100},(_,id)=>({id,label:String(id)}));
+  const items=signal(rows);
+  const stop=mount(parent,()=>each(items,item=>item.id,item=>element("p",{},[text(()=>item().label)])),{});
+  const original=Array.from(parent.querySelectorAll("p"));
+  const observer=new parent.ownerDocument.defaultView!.MutationObserver(()=>{});
+  observer.observe(parent,{subtree:true,characterData:true,childList:true});
+  items.set(rows.map(item=>({...item,label:item.id===42?"updated":item.label})));
+  const changes=observer.takeRecords();
+  assert.equal(changes.length,1);
+  assert.equal(changes[0].target,original[42].firstChild);
+  assert.equal(original[42].textContent,"updated");
+  parent.querySelectorAll("p").forEach((node,i)=>assert.equal(node,original[i]));
+  observer.disconnect();
+  stop();
+});
+
+test("static text is populated when inserted",()=>{
+  const parent=root();
+  const insert=parent.insertBefore.bind(parent);
+  const values:(string|null)[]=[];
+  parent.insertBefore=(node,before)=>{
+    values.push(node.nodeValue);
+    return insert(node,before);
+  };
+  const stop=mount(parent,()=>text("ready"),{});
+  assert.deepEqual(values,["ready"]);
+  stop();
+});
+
+test("removed keyed rows release mounted effects and listeners while the source stays live",()=>{
+  const parent=root(), items=signal<number[]>([]), tick=signal(0);
+  let reads=0, clicks=0, live=0;
+  const stop=mount(parent,()=>each(items,id=>id,()=>child(()=>{
+    live++;
+    onDispose(()=>live--);
+    return element("button",{events:{click:()=>clicks++}},[text(()=>{reads++;return tick();})]);
+  },{})),{});
+  for(let i=0;i<100;i++){
+    items.set([1,2,3]);
+    const first=parent.querySelector("button")!;
+    first.click();
+    assert.equal(clicks,i+1);
+    items.set([3]);
+    assert.equal(live,1);
+    first.click();
+    assert.equal(clicks,i+1);
+    const before=reads;
+    tick.update(n=>n+1);
+    assert.equal(reads,before+1);
+  }
+  stop();
+  assert.equal(live,0);
+  const before=reads;
+  items.set([1]);
+  tick.set(-1);
+  assert.equal(reads,before);
+  assert.equal(parent.childNodes.length,0);
+});

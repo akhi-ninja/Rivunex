@@ -78,6 +78,25 @@ measure("dom-keyed-reverse-1000-rows",1000,()=>{
   const original=root.querySelector("li");
   return {run(){items.set([...rows].reverse());},verify(){const list=root.querySelectorAll("li");assert.equal(list.length,1000);assert.equal(list[0].textContent,"Row 999");assert.equal(list[999],original);},dispose(){dispose();window.close();}};
 });
+measure("dom-keyed-refresh-1000-rows",1000,()=>{
+  const {window,root}=domRoot(),items=signal(rows);
+  const updated=rows.map(row=>({...row,label:row.id===500?"Updated":row.label}));
+  const dispose=DOM.mount(root,()=>DOM.each(items,row=>row.id,
+    row=>DOM.element("p",{},[DOM.text(()=>row().label)])),{});
+  const original=root.querySelectorAll("p");
+  return {
+    run(){items.set(updated);},
+    verify(){
+      const current=root.querySelectorAll("p");
+      assert.equal(current.length,rows.length);
+      current.forEach((node,i)=>{
+        assert.equal(node,original[i]);
+        assert.equal(node.textContent,updated[i].label);
+      });
+    },
+    dispose(){dispose();window.close();}
+  };
+});
 measure("ssr-render-1000-rows",1000,()=>{
   let html="";
   return {run(){html=SSR.renderToString(()=>SSR.element("ul",{},rows.map(row=>SSR.element("li",{},[SSR.text(row.label)]))),{});},verify(){assert.equal((html.match(/<li>/g)||[]).length,1000);assert.ok(html.endsWith("<li>Row 999</li></ul>"));}};
@@ -100,7 +119,10 @@ for(const name of (await readdir(bundleDir)).filter(n=>n.endsWith(".js")).sort()
   bundles.push({name,rawBytes:bytes.length,gzipBytes:gzipSync(bytes).length,brotliBytes:brotliCompressSync(bytes).length});
 }
 assert.ok(bundles.length,"Build the production counter example first");
-const report={version:1,environment:{node:process.version,v8:process.versions.v8,os:platform(),release:release(),arch:arch(),cpu:cpus()[0]?.model,logicalCPUs:cpus().length,totalMemoryBytes:totalmem(),jsdom:require("jsdom/package.json").version,revision:process.env.GITHUB_SHA??null},configuration:{samples,warmups,dom:"jsdom",bundle:"production vite-counter JavaScript assets"},results,bundles};
+const bundleTotals=Object.fromEntries(["rawBytes","gzipBytes","brotliBytes"].map(key=>[
+  key,bundles.reduce((sum,file)=>sum+file[key],0)
+]));
+const report={version:1,bundleTotals,environment:{node:process.version,v8:process.versions.v8,os:platform(),release:release(),arch:arch(),cpu:cpus()[0]?.model,logicalCPUs:cpus().length,totalMemoryBytes:totalmem(),jsdom:require("jsdom/package.json").version,revision:process.env.GITHUB_SHA??null},configuration:{samples,warmups,dom:"jsdom",bundle:"production vite-counter JavaScript assets"},results,bundles};
 if(baseline)report.comparison=compareReports(JSON.parse(await readFile(baseline,"utf8")),report);
 const json=JSON.stringify(report,null,2)+"\n";
 if(output)await writeFile(output,json,{flag:"wx"});

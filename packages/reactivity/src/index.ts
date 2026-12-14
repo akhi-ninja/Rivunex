@@ -28,7 +28,7 @@ function notify(dep: Dependency) {
   for (const observer of [...dep]) if (observer.active) observer.invalidate();
 }
 function flush() {
-  if (depth || flushing) return;
+  if (depth || flushing || !pending.size) return;
   flushing = true;
   let rounds = 0;
   const errors: unknown[] = [];
@@ -88,7 +88,7 @@ export function signal<T>(initial: T): Signal<T> {
     if (computing) throw new Error("Signal writes are not allowed inside computed values");
     if (Object.is(value, next)) return;
     value = next;
-    batch(() => notify(dep));
+    if (dep.size) batch(() => notify(dep));
   };
   read.update = fn => read.set(untrack(() => fn(value)));
   return read;
@@ -105,14 +105,16 @@ function register(cleanup: Cleanup): Cleanup {
 /** Creates an explicitly disposable ownership scope, nested under the current scope. */
 export function createScope(): Scope {
   let active = true;
-  const cleanups = new Set<Cleanup>();
+  // Most effect runs never register a nested scope or cleanup.
+  let cleanups: Set<Cleanup> | undefined;
   let unlink: Cleanup = () => {};
   const scope: InternalScope = {
     get active() { return active; },
     add(cleanup) {
       if (!active) throw new Error("Scope is disposed");
-      cleanups.add(cleanup);
-      return () => { cleanups.delete(cleanup); };
+      const entries = cleanups ??= new Set<Cleanup>();
+      entries.add(cleanup);
+      return () => { entries.delete(cleanup); };
     },
     run(fn) {
       if (!active) throw new Error("Scope is disposed");
@@ -124,12 +126,14 @@ export function createScope(): Scope {
       if (!active) return;
       active = false;
       unlink();
+      const entries = cleanups;
+      if (!entries?.size) return;
       const errors: unknown[] = [];
       batch(() => {
-        for (const cleanup of [...cleanups].reverse()) {
+        for (const cleanup of [...entries].reverse()) {
           try { untrack(cleanup); } catch (error) { errors.push(error); }
         }
-        cleanups.clear();
+        entries.clear();
         if (errors.length) throw new AggregateError(errors, "Scope cleanup errors");
       });
     }

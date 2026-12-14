@@ -35,8 +35,9 @@ export function setDOMProperty(node: Element, name: string, value: unknown): voi
     else Reflect.set(node,name,Boolean(value));
     return;
   }
-  if (value == null || (value === false && !lower.startsWith("aria-") && !lower.startsWith("data-"))) node.removeAttribute(attr);
-  else node.setAttribute(attr, value === true && !lower.startsWith("aria-") && !lower.startsWith("data-") ? "" : String(value));
+  const explicit = lower.startsWith("aria-") || lower.startsWith("data-");
+  if (value == null || (value === false && !explicit)) node.removeAttribute(attr);
+  else node.setAttribute(attr, value === true && !explicit ? "" : String(value));
 }
 
 function createElement(document: Document, tag: string, namespace?: "svg"): Element {
@@ -63,12 +64,12 @@ function ownNode(parent: DOMContainer,node: Node,owner: ComponentOwner,before?: 
 }
 export function text(value: string | number | (()=>string|number|null|undefined)): DOMMount {
   return (parent,owner,before)=>{
-    const node=parent.ownerDocument!.createTextNode("");
+    const node=parent.ownerDocument!.createTextNode(typeof value==="function"?"":String(value));
     ownNode(parent,node,owner,before);
-    owner.run(()=>{
-      if(typeof value==="function") effect(()=>{node.data=String(value()??"");});
-      else node.data=String(value);
-    });
+    if(typeof value==="function") owner.run(()=>effect(()=>{
+      const next=String(value()??"");
+      if(node.data!==next) node.data=next;
+    }));
   };
 }
 export type ElementRef = ((node: Element | null) => void) | {current: Element | null};
@@ -102,15 +103,15 @@ export function element(tag:string,options:ElementOptions={},children:readonly D
       const inherited=parent.nodeType===1 && (parent as Element).namespaceURI===svgNS && (parent as Element).localName!=="foreignObject";
       const node=createElement(parent.ownerDocument!,tag,options.namespace??(inherited?"svg":undefined));
       childOwner.run(()=>{
-        for(const [key,value] of Object.entries(options.attrs??{}))setDOMProperty(node,key,value);
-        for(const [key,read] of Object.entries(options.bindings??{}))effect(()=>{setDOMProperty(node,key,read());});
-        for(const [key,read] of Object.entries(options.styles??{})){
+        if(options.attrs)for(const [key,value] of Object.entries(options.attrs))setDOMProperty(node,key,value);
+        if(options.bindings)for(const [key,read] of Object.entries(options.bindings))effect(()=>{setDOMProperty(node,key,read());});
+        if(options.styles)for(const [key,read] of Object.entries(options.styles)){
           if(!/^(--[a-zA-Z0-9_-]+|[a-zA-Z-]+)$/.test(key))throw new Error("Invalid CSS property");
           const style=(node as HTMLElement|SVGElement).style;
           const apply=(v:string|number|null)=>{if(v==null)style.removeProperty(key);else style.setProperty(key,String(v));};
           if(typeof read==="function")effect(()=>apply(read()));else apply(read);
         }
-        for(const [event,handler] of Object.entries(options.events??{})){
+        if(options.events)for(const [event,handler] of Object.entries(options.events)){
           node.addEventListener(event,handler);
           onDispose(()=>node.removeEventListener(event,handler));
         }
