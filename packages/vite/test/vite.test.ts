@@ -31,7 +31,14 @@ test("production build lowers JSX and emits JavaScript",async()=>{
 test("compiler errors reach Vite build diagnostics",async()=>{
   const root=await mkdtemp(join(tmpdir(),"rivunex-error-"));
   try{
-    await writeFile(join(root,"entry.tsx"),"export default () => <div {...{id:'x'}} />");
-    await assert.rejects(build({configFile:false,root,logLevel:"silent",plugins:[rivunex()],build:{write:false,lib:{entry:join(root,"entry.tsx"),formats:["es"]}}}),/RIV-COMP-001/);
+    await writeFile(join(root,"entry.tsx"),"export default () => (\n  <div {...{id:'x'}} />\n)");
+    await assert.rejects(build({configFile:false,root,logLevel:"silent",plugins:[rivunex()],build:{write:false,lib:{entry:join(root,"entry.tsx"),formats:["es"]}}}),(error:unknown)=>{
+      const diagnostic=error as {message:string;loc:{line:number;column:number};frame:string};
+      assert.match(diagnostic.message,/RIV-COMP-001.*Pass attributes individually/);
+      assert.equal(diagnostic.loc.line,2);
+      assert.equal(diagnostic.loc.column,7);
+      assert.match(diagnostic.frame,/\^/);
+      return true;
+    });
   }finally{await rm(root,{recursive:true,force:true});}
 });

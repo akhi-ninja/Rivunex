@@ -39,16 +39,35 @@ export interface HotMount<P>{
 export function mountHot<P>(parent:DOMContainer,component:HotComponent<P>,props:Readonly<P>,data:HotData={}):HotMount<P>{
   let stop:(()=>void)|undefined,disposed=false;
   const render=(setup:HotComponent<P>)=>{
-    const state=createHotState(data);
+    // Old asynchronous callbacks must not change the next generation's saved values.
+    const staged:HotData={rivunexState:new Map(data.rivunexState)};
+    const state=createHotState(staged);
     const adapted:Component<P,DOMMount>=p=>setup(p,state);
-    return mount(parent,adapted,props);
+    const cleanup=mount(parent,adapted,props);
+    data.rivunexState=staged.rivunexState;
+    return cleanup;
   };
   stop=render(component);
   return {
     replace(next){
       if(disposed)throw new Error("Hot mount disposed");
+      const focused=parent.ownerDocument.activeElement;
+      const key=focused && parent.contains(focused) ? focused.getAttribute("data-rv-focus") : null;
+      const field=focused as HTMLInputElement|null;
+      const selection=key && field && (field.localName==="input"||field.localName==="textarea") &&
+        field.selectionStart!==null ? [field.selectionStart,field.selectionEnd!,field.selectionDirection] as const : null;
       stop?.();stop=undefined;
       stop=render(next);
+      if(key && parent.ownerDocument.activeElement===parent.ownerDocument.body){
+        const matches=Array.from(parent.querySelectorAll<HTMLElement>("[data-rv-focus]"))
+          .filter(node=>node.getAttribute("data-rv-focus")===key);
+        if(matches.length!==1)return;
+        const target=matches[0];
+        target.focus({preventScroll:true});
+        const input=target as HTMLInputElement;
+        if(selection && input.selectionStart!=null && input.type===field?.type)
+          input.setSelectionRange(selection[0],selection[1],selection[2]??undefined);
+      }
     },
     dispose(){if(disposed)return;disposed=true;const cleanup=stop;stop=undefined;cleanup?.();}
   };
@@ -57,7 +76,7 @@ export function mountHot<P>(parent:DOMContainer,component:HotComponent<P>,props:
 export function replaceHotRoot<P>(hot:HotContext,root:HotMount<P>,module:unknown,exportName="App"):void{
   {
     const next=module&&typeof module==="object"&&Object.hasOwn(module,exportName)?(module as Record<string,unknown>)[exportName]:undefined;
-    if(typeof next!=="function"){hot.invalidate("Missing compatible Rivunex hot component export");return;}
-    try{root.replace(next as HotComponent<P>);}catch{hot.invalidate("Rivunex hot replacement failed");}
+    if(typeof next!=="function"){hot.invalidate("Expected a Rivunex component export named "+exportName);return;}
+    try{root.replace(next as HotComponent<P>);}catch{hot.invalidate("Rivunex hot replacement failed for "+exportName);}
   }
 }

@@ -29,4 +29,26 @@ For opt-in JSX semantic types run tsc --noEmit with jsx: react-jsx and jsxImport
 
 ## Explicit state-preserving root HMR
 
-Set rivunex({hmr:"explicit"}) to allow Vite's native dependency HMR propagation. A stable entry module must explicitly accept its component dependency with a literal import.meta.hot.accept("./App.tsx", callback). Use mountHot and replaceHotRoot from @rivunex/runtime-dom/hot. See examples/vite-hot; run npm run dev:hot-example after building the workspace. The root remounts and disposes prior owners, DOM nodes, effects and listeners; only values in explicitly keyed state.signal calls persist. Version keys when changing value shape. No automatic state inference, nested component preservation, DOM/focus preservation, SSR/hydration HMR, or compiler-driven refresh yet. Missing exports and mount failures invalidate the module, allowing Vite to propagate or reload. Unaccepted updates use Vite's normal fallback. Keep the default reload mode for existing apps. Do not put secrets in hot state. Browser HMR transport behavior still needs end-to-end verification; unit tests exercise replacement semantics and plugin mode.
+Set rivunex({hmr:"explicit"}) to allow Vite's native dependency HMR propagation. A stable entry module must explicitly accept its component dependency with a literal import.meta.hot.accept("./App.tsx", callback). Use mountHot and replaceHotRoot from @rivunex/runtime-dom/hot. See examples/vite-hot; run npm run dev:hot-example after building the workspace. The root remounts and disposes prior owners, DOM nodes, effects and listeners; only values in explicitly keyed state.signal calls persist. Version keys when changing value shape. Automatic state inference, nested component preservation, DOM identity preservation and SSR/hydration HMR remain unsupported. Missing exports and mount failures invalidate the module, allowing Vite to propagate or reload. Unaccepted updates use Vite's normal fallback. Keep the default reload mode for existing apps. Do not put secrets in hot state. The browser integration suite edits a temporary copy of the hot example through a live Vite server.
+
+### Keep editing a field across a hot update
+
+Bind the value to a keyed hot signal and give the input a stable, unique `data-rv-focus` value. The key identifies the replacement element within the mounted root. Use a dedicated container for each root.
+
+```tsx
+import type { HotComponent } from "@rivunex/runtime-dom/hot";
+
+export const App: HotComponent<{}> = (_props, state) => {
+  const draft = state.signal("draft:v1", "");
+  return <input aria-label="Draft" data-rv-focus="draft" value={draft()}
+    onInput={(event: Event) => draft.set((event.target as HTMLInputElement).value)} />;
+};
+```
+
+Focus returns when exactly one replacement matches and focus has fallen back to the document body. Compatible text controls also recover the selection. Keyed values are copied into a new map for each replacement so stale signal writes cannot overwrite the current map. Treat object values as immutable because their references are shared. Failed replacements leave the saved map intact and still invalidate the module.
+
+### Compile cache and diagnostics
+
+The dev server caches up to 32 successful transforms per plugin instance. Repeated requests must match the normalized file path, target and source exactly. A changed source is recompiled. Set `rivunex({ devCacheSize: 0 })` to disable the cache. Production builds bypass it. This reduces repeat compilation work when Vite requests the same transform again.
+
+Vite receives compiler offsets for source frames. A spread attribute diagnostic such as RIV-COMP-001 includes a suggestion to pass individual attributes. An event handler diagnostic such as RIV-COMP-006 shows how to pass a function.

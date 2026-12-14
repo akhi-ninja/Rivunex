@@ -33,3 +33,42 @@ test("invalid exports and failed replacements invalidate HMR",()=>{
   replaceHotRoot(hot,app,{App:()=>{throw Error("broken");}});assert.equal(messages.length,2);
   app.dispose();
 });
+
+test("stale callbacks and failed replacements cannot overwrite saved hot state",()=>{
+  const root=new JSDOM("<main></main>").window.document.querySelector("main")!;
+  let late!:()=>void;
+  const app=mountHot(root,(_,state)=>{
+    const count=state.signal("count",1);
+    late=()=>count.set(99);
+    return text(count);
+  },{});
+  const next:HotComponent<{}>=(_,state)=>text(state.signal("count",0));
+  app.replace(next);
+  late();
+  assert.throws(()=>app.replace((_,state)=>{
+    state.signal("count",0).set(3);
+    throw Error("broken");
+  }),/broken/);
+  app.replace(next);
+  assert.equal(root.textContent,"1");
+  app.dispose();
+});
+
+test("opt-in hot focus restores a matching control and its selection",()=>{
+  const doc=new JSDOM("<main></main><input>").window.document,root=doc.querySelector("main")!;
+  const component=()=>element("input",{attrs:{"data-rv-focus":"draft",value:"example"}});
+  const app=mountHot(root,component,{});
+  const first=root.querySelector("input")!;
+  first.focus();
+  first.setSelectionRange(1,4,"backward");
+  app.replace(component);
+  const next=root.querySelector("input")!;
+  assert.notEqual(next,first);
+  assert.equal(doc.activeElement,next);
+  assert.deepEqual([next.selectionStart,next.selectionEnd,next.selectionDirection],[1,4,"backward"]);
+  const outside=doc.querySelector<HTMLInputElement>("body > input")!;
+  outside.focus();
+  app.replace(component);
+  assert.equal(doc.activeElement,outside);
+  app.dispose();
+});
