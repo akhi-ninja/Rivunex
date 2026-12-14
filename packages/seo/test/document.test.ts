@@ -47,14 +47,16 @@ test("cancellation before body demand skips loading",async()=>{
 
 test("cancellation during loading aborts the signal and cancels late streams",async()=>{
   let resolve!:(stream:ReadableStream<Uint8Array>)=>void;
-  let signal!:AbortSignal, cancelled=false;
+  let started!:(value:AbortSignal)=>void;
+  const loading=new Promise<AbortSignal>(done=>{started=done;});
+  let cancelled=false;
   const reader=renderDocumentStream({},s=>{
-    signal=s;
+    started(s);
     return new Promise<ReadableStream<Uint8Array>>(done=>{resolve=done;});
   }).getReader();
   await reader.read();
   const pending=reader.read();
-  await Promise.resolve();
+  const signal=await loading;
   await reader.cancel("gone");
   assert.equal(signal.reason,"gone");
   resolve(new ReadableStream({cancel(){cancelled=true;}}));
