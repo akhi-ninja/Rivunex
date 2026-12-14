@@ -18,7 +18,11 @@ test("each starter is deterministic with matching scripts and dependencies",()=>
  }
 });
 test("basic template uses typed JSX and runtime boundaries",()=>{
- const files=projectFiles("app","basic");const config=JSON.parse(files["tsconfig.json"]);
+ const files=projectFiles("app","basic");
+ const {devDependencies}=JSON.parse(files["package.json"]);
+ assert.equal(devDependencies.vite,"^8.4.2");
+ assert.equal(devDependencies.typescript,"~5.9.3");
+ const config=JSON.parse(files["tsconfig.json"]);
  assert.equal(config.compilerOptions.jsxImportSource,"@rivunex/compiler");assert.equal(config.compilerOptions.noEmit,true);assert.match(files["vite.config.mjs"],/runtimeBoundaries/);
 });
 test("creates project without overwriting any existing destination",()=>fixture(async root=>{

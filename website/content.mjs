@@ -1,10 +1,10 @@
 // Curated guides, intentionally separate from rendering and deployment.
 export const sections=[
 {slug:"getting-started",title:"Getting started",group:"Start here",description:"Build your first Rivunex application from the development workspace.",blocks:[
-["p","Rivunex is an experimental MIT-licensed TypeScript framework. Source workspaces are private. The first public-format alpha candidate is 0.1.0-alpha.1; check the Releases guide for verified publication status."],
+["p","Rivunex is an experimental MIT-licensed TypeScript framework. Source workspaces are private. The current development candidate is 0.1.0-alpha.2. Check the Releases guide for publication status."],
 ["h","Build from source"],["code","git clone https://github.com/akhi-ninja/Rivunex.git\ncd Rivunex\nnpm ci --ignore-scripts\nnpm run build\nnpm run dev:example"],
 ["h","Create a project"],["code","npm run rivunex -- create my-app --template basic"],
-["p","The CLI creates starter files without overwriting an existing project. Its templates target the exact alpha candidate. Use verified local tarballs until npm publication is confirmed."],["link","CLI documentation","packages/cli/README.md"]]},
+["p","The CLI creates starter files without overwriting an existing project. Choose basic for a Vite 8 counter, ssg for static HTML, ssr for a Node server or fullstack for a server with a sample products API. The plugin also supports existing Vite 7 projects. The templates target the exact alpha candidate. Use verified local tarballs until npm publication is confirmed."],["link","CLI documentation","packages/cli/README.md"]]},
 {slug:"reactivity",title:"Signals and reactivity",group:"Core concepts",description:"Fine-grained state, computed values and owned effects.",blocks:[
 ["p","Signals are callable readers. Writes invalidate dependent computations; effects run synchronously after batching. No component-wide virtual DOM diff is required."],
 ["code",'import { signal, computed, effect, batch } from "@rivunex/core";\nconst count = signal(0);\nconst doubled = computed(() => count() * 2);\nconst stop = effect(() => console.log(doubled()));\nbatch(() => { count.set(1); count.set(2); });\nstop();\ndoubled.dispose();'],
