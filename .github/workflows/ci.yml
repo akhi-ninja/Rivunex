@@ -44,9 +44,11 @@ jobs:
         env:
           RIVUNEX_BROWSER_TOOLS: ${{ runner.temp }}/rivunex-browser-tools
         run: |
-          node --test scripts/web-core.test.mjs
+          node --test scripts/web-core.test.mjs scripts/web-registry.test.mjs
           npm run release:pack -- --web-candidate "$RUNNER_TEMP/rivunex-web"
           node scripts/test-web-core.mjs "$RUNNER_TEMP/rivunex-web"
+      - name: Compare web 1.0 archives with public npm metadata (read only)
+        run: node scripts/web-registry.mjs "$RUNNER_TEMP/rivunex-web" --report
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rivunex-web-core-candidate

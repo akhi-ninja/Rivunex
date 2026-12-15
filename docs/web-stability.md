@@ -44,6 +44,21 @@ node scripts/test-web-core.mjs /tmp/rivunex-web
 
 The isolated consumer builds both applications using the installed archives. Chromium, Firefox and WebKit load the resulting files through intercepted requests. The Summit planner checks pre-hydration interaction, DOM reuse, saved sessions after reload and calendar link generation. A shopping cart checks keyed input identity, focus and selection, store totals, history navigation and cleanup. These automated scenarios do not exercise a live API or replace independent application trials, accessibility review or performance measurements.
 
+### Check npm for the ten web packages
+
+Each command verifies the local release plan and archive digests before making anonymous requests to the public npm registry. No command publishes packages or changes tags.
+
+```sh
+node scripts/web-registry.mjs /tmp/rivunex-web --report
+node scripts/web-registry.mjs /tmp/rivunex-web --preflight
+```
+
+CI uses the informational report so a registry outage does not discard a tested build. Preflight checks for visible conflicts before a first release. Only `version-absent` and `not-visible` pass. A 404 can also mean a private or inaccessible package. Verify organization permissions, ownership, name availability and publisher access separately before release.
+
+Stop on `unknown`, `check-staging` or `review-latest` and inspect registry availability, pending releases and current tags. If any 1.0.0 already exists, stop the initial release. Investigate `conflict` against the reviewed digest and `check-latest` against the intended tag. Reconcile any partially published set before proceeding.
+
+After publication, run `node scripts/web-registry.mjs /tmp/rivunex-web --require-published` on the same reviewed archives. All ten registry SHA-512 integrity values and latest tags must match. Check provenance separately and perform clean installation tests.
+
 ## December milestones
 
 | Date | Evidence to collect |
