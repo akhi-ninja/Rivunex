@@ -1,10 +1,15 @@
-import type { LiveRuntimeInspector } from "./inspector.js";
+import type { BindingInspector, LiveRuntimeInspector } from "./inspector.js";
 
 const styles = `
 :host{display:block;max-width:100%;color-scheme:dark}
 *{box-sizing:border-box}
 details{background:#111924;color:#eff6ff;border:1px solid #344155;border-radius:14px;
   font:14px/1.5 system-ui,sans-serif;max-width:46rem;overflow:hidden;text-align:left}
+details + details{margin-top:10px}
+dl{margin:0;max-height:40vh;overflow:auto}
+dt,dd{overflow-wrap:anywhere;padding:0 18px}
+dt{padding-top:12px;border-top:1px solid #344155;font-weight:600}
+dd{margin:0;padding-bottom:12px;color:#86e6d3;font:14px/1.6 ui-monospace,monospace}
 summary{cursor:pointer;padding:14px 18px;font-weight:650;letter-spacing:.01em}
 summary::marker{color:#63dcc5}
 output{float:right;color:#86e6d3;font-size:13px;font-weight:500}
@@ -22,7 +27,7 @@ small{display:block;color:#ffc180;margin:2px 0 4px;font:13px/1.5 ui-monospace,mo
 `;
 
 /** Attach an inline development panel. Disposal preserves the inspector and host contents. */
-export function mountRuntimePanel(host: HTMLElement, inspector: LiveRuntimeInspector): () => void {
+export function mountRuntimePanel(host: HTMLElement, inspector: LiveRuntimeInspector & Partial<Pick<BindingInspector, "bindings">>): () => void {
   const doc = host.ownerDocument;
   function make<K extends keyof HTMLElementTagNameMap>(tag: K, label = "") {
     const node = doc.createElement(tag);
@@ -51,7 +56,29 @@ export function mountRuntimePanel(host: HTMLElement, inspector: LiveRuntimeInspe
   details.append(title, controls, list, empty);
   root.append(make("style", styles), details);
 
+  const state = make("details");
+  state.open = true;
+  const heading = make("summary", "Live bindings");
+  const total = make("output");
+  heading.append(total);
+  const values = make("dl");
+  values.setAttribute("aria-label", "Component bindings");
+  values.tabIndex = 0;
+  state.append(heading, values);
+  state.hidden = true;
+  root.append(state);
+
   function render() {
+    const bindings = inspector.bindings?.() ?? [];
+    state.hidden = !bindings.length;
+    total.textContent = String(bindings.length);
+    values.replaceChildren(...bindings.flatMap(binding => {
+      const { component, name, previous, current, changes } = binding;
+      const label = make("dt", component + "." + name);
+      const value = make("dd", previous === undefined ? current : previous + " → " + current);
+      value.append(make("small", changes === 1 ? "1 change" : changes + " changes"));
+      return [label, value];
+    }));
     const entries = inspector.snapshot();
     const query = search.value.trim().toLowerCase();
     const matches = entries.filter(e =>

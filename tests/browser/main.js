@@ -49,7 +49,7 @@ const stop=mount(document.querySelector("#app"),()=>Theme({mode:"light",children
    ready:value=>element("p",{},[text(value)])
  }),
  element("h1",{},[text("Browser integration")]),
- element("p",{attrs:{id:"count"}},[text(()=>count())]),
+ element("p",{attrs:{id:"count"}},[text(inspector.trackBinding("Counter","count",count))]),
  Button({label:"Increment",onPress:()=>count.update(n=>n+1)}),
  Button({label:"Reverse",onPress:()=>items.set([...items()].reverse())}),
  element("ul",{attrs:{id:"rows"}},[each(items,item=>item.id,item=>element("li",{},[text(()=>item().label),element("input",{attrs:{"aria-label":"Edit "+item().label}})]))]),

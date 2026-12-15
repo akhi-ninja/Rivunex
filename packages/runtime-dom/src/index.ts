@@ -1,6 +1,6 @@
 import { report, type BoundaryOptions } from "./diagnostics.js";
 export type { BoundaryOptions, RuntimeDiagnostic } from "./diagnostics.js";
-export { createRuntimeInspector, formatRuntimeDiagnostic, type RuntimeEntry, type RuntimeInspector, type LiveRuntimeInspector } from "./inspector.js";
+export { createRuntimeInspector, formatRuntimeDiagnostic, type RuntimeEntry, type RuntimeInspector, type LiveRuntimeInspector, type BindingEntry, type BindingInspector } from "./inspector.js";
 export { mountRuntimePanel } from "./panel.js";
 import { reconcileKeyedRanges } from "./keyed.js";
 export { reconcileKeyedRanges };

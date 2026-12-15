@@ -49,7 +49,12 @@ try{
    await page.evaluate(()=>window.fixture.finishLoad());
    await page.getByRole("button",{name:"Lazy 1"}).click();
    await page.getByRole("button",{name:"Lazy 2"}).waitFor();
+   const binding=page.locator("dl[aria-label='Component bindings']");
+   assert.equal(await binding.locator("dt").textContent(),"Counter.count");
+   assert.equal(await binding.locator("small").textContent(),"0 changes");
    await page.getByRole("button",{name:"Increment"}).click();
+   assert.match(await binding.locator("dd").textContent(),/^0 → 1/);
+   assert.equal(await binding.locator("small").textContent(),"1 change");
    assert.equal(await page.locator("#count").textContent(),"1");
    await page.locator("#rows li").first().evaluate(el=>{window.originalRow=el;});
    const field=page.getByLabel("Edit Second");
