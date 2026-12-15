@@ -67,6 +67,8 @@ Stop on `unknown`, `check-staging` or `review-latest` and inspect registry avail
 
 After publication, run `node scripts/web-registry.mjs /tmp/rivunex-web --require-published` on the same reviewed archives. All ten registry SHA-512 integrity values and latest tags must match. Check provenance separately and perform clean installation tests.
 
+CI also opens all generated documentation pages in Chromium, follows the keyboard skip link and checks code reflow and accessibility at both widths. Review any contrast checks flagged for the home page gradient against its brightest background before sign-off.
+
 ## December milestones
 
 | Date | Evidence to collect |

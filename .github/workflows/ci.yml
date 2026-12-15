@@ -85,6 +85,10 @@ jobs:
       - run: npm run build:static-example -- "$RUNNER_TEMP/rivunex-static-site"
       - run: npm run docs:build -- "$RUNNER_TEMP/rivunex-docs"
       - run: npm run docs:check -- "$RUNNER_TEMP/rivunex-docs"
+      - name: Check production docs accessibility in Chromium
+        env:
+          RIVUNEX_BROWSER_TOOLS: ${{ runner.temp }}/rivunex-browser-tools
+        run: node tests/browser/docs.mjs "$RUNNER_TEMP/rivunex-docs"
       - run: npm run build:ios-example
       - run: npm run build:android-example
       - run: npm run benchmark:compare:build
