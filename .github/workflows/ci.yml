@@ -34,7 +34,15 @@ jobs:
       - run: npm test
       - run: npm run api:check
       - run: npm run build
+      - name: Install isolated browser test tooling
+        run: |
+          mkdir "$RUNNER_TEMP/rivunex-browser-tools"
+          cp tests/browser/tools/package{,-lock}.json "$RUNNER_TEMP/rivunex-browser-tools/"
+          npm ci --prefix "$RUNNER_TEMP/rivunex-browser-tools" --ignore-scripts --no-audit --no-fund
+          node "$RUNNER_TEMP/rivunex-browser-tools/node_modules/playwright/cli.js" install --with-deps chromium firefox webkit
       - name: Build and test the isolated web core candidate
+        env:
+          RIVUNEX_BROWSER_TOOLS: ${{ runner.temp }}/rivunex-browser-tools
         run: |
           node --test scripts/web-core.test.mjs
           npm run release:pack -- --web-candidate "$RUNNER_TEMP/rivunex-web"
