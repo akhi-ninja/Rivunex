@@ -11,6 +11,14 @@ await build({configFile:false,build:{target:"es2022",outDir:"pilot",rollupOption
 await copyFile("style.css","pilot/style.css");
 await writeFile("pilot/cart.html",`<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Basket</title>
+<style>
+  body{font:1rem/1.5 system-ui;margin:1rem}
+  output{display:block;margin-bottom:1rem}
+  ul{padding:0}
+  li{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem;margin-bottom:1rem}
+  input,button{display:block;box-sizing:border-box;font:inherit;min-height:44px;max-width:100%;padding:.5rem}
+  label{max-width:100%}
+</style>
 <main></main><script type="module" src="/cart.js"></script></html>`);
 
 // Only core and reactivity have a public preview to migrate from.
