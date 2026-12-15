@@ -94,6 +94,30 @@ Clear history removes **all** entries from the shared inspector, including filte
 
 For custom views, call `inspector.subscribe(listener)` and use the returned function to unsubscribe. Read `snapshot()` once when mounting. Subsequent changes are batched into a microtask. A listener that throws or rejects does not block other views. The built-in panel uses a shadow root with inline styles and sends no data over the network.
 
+### Inspect selected signal values
+
+During component setup, wrap the getter used by a specific DOM binding. Pass the same inspector to `mountRuntimePanel`. The panel adds a Live bindings section when a tracked getter first runs.
+
+```ts
+import { signal } from "@rivunex/core";
+import { createRuntimeInspector, element, text } from "@rivunex/runtime-dom";
+
+const inspector = import.meta.env.DEV ? createRuntimeInspector() : undefined;
+function Counter() {
+  const count = signal(0);
+  const display = inspector?.trackBinding("Counter", "count", count) ?? count;
+  return element("button", { events: { click: () => count.update(n => n + 1) } }, [
+    text(display)
+  ]);
+}
+```
+
+After one click, the row shows `Counter.count`, `0 → 1` and one change. The wrapper reads the original getter exactly once per invocation. It counts changes to the displayed preview, so a batch may produce just one change. It does not measure component renders or every signal write. Use one wrapper per binding during setup. Its row is removed on owner disposal. Repeated instances have independent rows even when their labels match.
+
+Only select non-sensitive values. Numbers, booleans, null and undefined are visible. Strings show up to 80 characters. Other values appear as `[hidden]` without property inspection. Use a safe derived getter for complex state. The panel displays values as text. Clearing failures leaves live bindings intact.
+
+`inspector.bindings()` returns a frozen snapshot. The inspector limit bounds live rows separately from failure history. When full, additional getters continue to work and can appear on a later read after space becomes available.
+
 ## Element refs
 
 Pass `ref` in the element options to receive the inserted element after its children attach. Callback refs receive `null` on disposal. Object refs clear only if they still point at the disposed node. Use one ref per live element. A throwing ref participates in synchronous mount recovery.
