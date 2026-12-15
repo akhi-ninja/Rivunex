@@ -19,7 +19,8 @@ export function checkProvenance(audit,packages,sha){
     const statement=JSON.parse(Buffer.from(proof.bundle.dsseEnvelope.payload,"base64").toString("utf8"));
     assert.equal(statement.predicateType,predicate);
     const digest=Buffer.from(item.integrity.slice("sha512-".length),"base64").toString("hex");
-    assert.ok(statement.subject.some(subject=>subject.name==="pkg:npm/"+item.name.replace("@","%40")+"@"+webVersion&&
+    const packagePath=item.name.split("/").map(encodeURIComponent).join("/");
+    assert.ok(statement.subject.some(subject=>subject.name==="pkg:npm/"+packagePath+"@"+webVersion&&
       subject.digest.sha512===digest),"Unexpected provenance subject for "+item.name);
     const build=statement.predicate.buildDefinition;
     const workflow=build.externalParameters.workflow;
