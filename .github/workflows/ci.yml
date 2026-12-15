@@ -39,6 +39,10 @@ jobs:
       - run: npm run release:pack -- --public-candidate "$RUNNER_TEMP/rivunex-alpha"
       - name: Verify all candidate archives before consumer tests
         run: node scripts/publish-alpha.mjs "$RUNNER_TEMP/rivunex-alpha" --verify
+      - name: Compare candidate with public npm metadata (read only)
+        run: |
+          node --test scripts/registry-status.test.mjs
+          node scripts/registry-status.mjs "$RUNNER_TEMP/rivunex-alpha/release-plan.json" --report
       - run: npm run release:consumer -- "$RUNNER_TEMP/rivunex-alpha"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
