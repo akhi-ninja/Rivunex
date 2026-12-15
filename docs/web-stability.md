@@ -30,6 +30,20 @@ Alternatively download the **rivunex-web-core-candidate** artifact from a succes
 
 The test checks digests, manifests, package order and scope, then installs the ten archives into a new temporary consumer. It verifies entry points, typechecks a TSX app, builds a production Vite bundle, clicks the counter and tests routing, store updates, server markup reuse and teardown. External dependencies are installed from npm. This is independent of registry availability for Rivunex itself.
 
+### Browser verification before artifact upload
+
+CI runs the same consumer with Playwright enabled before uploading the ten archives. To reproduce it locally on Linux, use the candidate directory from above and run these commands from the repository root.
+
+```sh
+export RIVUNEX_BROWSER_TOOLS="$(mktemp -d)"
+cp tests/browser/tools/package.json tests/browser/tools/package-lock.json "$RIVUNEX_BROWSER_TOOLS/"
+npm ci --prefix "$RIVUNEX_BROWSER_TOOLS" --ignore-scripts --no-audit --no-fund
+node "$RIVUNEX_BROWSER_TOOLS/node_modules/playwright/cli.js" install --with-deps chromium firefox webkit
+node scripts/test-web-core.mjs /tmp/rivunex-web
+```
+
+The isolated consumer builds both applications using the installed archives. Chromium, Firefox and WebKit load the resulting files through intercepted requests. The Summit planner checks pre-hydration interaction, DOM reuse, saved sessions after reload and calendar link generation. A shopping cart checks keyed input identity, focus and selection, store totals, history navigation and cleanup. These automated scenarios do not exercise a live API or replace independent application trials, accessibility review or performance measurements.
+
 ## December milestones
 
 | Date | Evidence to collect |

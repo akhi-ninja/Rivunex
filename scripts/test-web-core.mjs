@@ -52,5 +52,16 @@ try{
   }finally{window.close();}
   await copyFile(new URL("./web-consumer.mjs",import.meta.url),join(cwd,"consumer.mjs"));
   run(process.execPath,"consumer.mjs");
+  if(process.env.RIVUNEX_BROWSER_TOOLS){
+    for(const file of ["client.mjs","view.mjs","schedule.mjs"]){
+      await copyFile(new URL("../examples/summit/"+file,import.meta.url),join(cwd,file));
+    }
+    for(const file of ["cart.mjs","build.mjs"]){
+      await copyFile(new URL("../tests/web-core/"+file,import.meta.url),join(cwd,file));
+    }
+    run(process.execPath,"build.mjs");
+    const {verifyBrowsers}=await import("../tests/web-core/run.mjs");
+    await verifyBrowsers(join(cwd,"pilot"),process.env.RIVUNEX_BROWSER_TOOLS);
+  }
   console.log("Verified isolated web 1.0 consumer and production bundle");
 }finally{await rm(cwd,{recursive:true,force:true});}
