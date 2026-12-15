@@ -148,6 +148,24 @@ Click the button once. The Badge row shows two reads and one unchanged preview b
 
 Use `inspector.components()` for a frozen snapshot. Calling `stop()` removes the app and its profiles. Call `removePanel()` separately to detach the display. Keep profiling in development because timers and panel updates add overhead.
 
+### Find a slow setup or binding read
+
+Open **Performance timeline** after mounting a profiled component. Clear the timeline, reproduce a slow interaction, then expand the newest samples. Each meter shows the duration of one successful synchronous call relative to the larger of the threshold and the longest retained sample. A **Slow** badge appears on the sample and its live component when a single call meets or exceeds the threshold.
+
+```ts
+// Keep 100 samples and highlight individual calls taking at least 8 ms.
+const inspector = createRuntimeInspector(100, 8);
+// Use this inspector to wrap components, track bindings and mount the panel.
+const report = inspector.profileReport();
+const slowReads = report.samples.filter(s => s.phase === "read" && s.slow);
+```
+
+The defaults are 50 samples and 16 ms. A threshold of zero highlights every call. This is a debugging aid. It does not measure a full browser frame, asynchronous work or paint. Calls can overlap, so adding durations may double-count nested work.
+
+**Download JSON** saves a versioned snapshot locally. Samples appear in completion order, oldest first. Each records a component ID and label, phase, optional binding label, start time relative to the performance time origin, duration in milliseconds and slow flag. Reports exclude binding values, props, failures and stacks. Use non-sensitive labels and review the file before sharing.
+
+The timeline retains samples after unmount. At capacity it evicts the oldest completed entry and increments `dropped`. A component loses its badge when its last slow sample leaves the timeline. **Clear timeline** or `inspector.clearTimeline()` resets samples and the dropped count while preserving lifetime totals, live bindings and failure history.
+
 ## Element refs
 
 Pass `ref` in the element options to receive the inserted element after its children attach. Callback refs receive `null` on disposal. Object refs clear only if they still point at the disposed node. Use one ref per live element. A throwing ref participates in synchronous mount recovery.
