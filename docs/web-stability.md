@@ -1,35 +1,46 @@
-# Proposed path to a stable Rivunex web core
+# Web core 1.0 release plan
 
-Planning estimate as of December 15, 2026. These dates are targets for review. Each milestone depends on evidence from the previous one. No publication or change to the current alpha policy is authorized by this plan.
+Target public availability by **December 31, 2026**. Aim for a December 29 launch so there are two days to verify installation and address distribution issues. No intervening alpha publication is planned. A candidate is a test artifact and does not establish public availability.
 
-## Scope for review
+## Scope
 
-Start with reactivity, component ownership, state, DOM rendering, SSR, hydration, routing and the build tools needed by a web app. Before beta, publish the exact package and entry-point list, supported runtimes, browser matrix and compatibility policy. Include every required transitive dependency in the review. Keep experimental integrations, native SDKs and AI capabilities separately labelled until each has its own production evidence.
+| Area | Packages under @rivunex |
+| --- | --- |
+| Reactive state and component ownership | reactivity, core, store |
+| Rendering and hydration | renderer, runtime-dom, runtime-server, hydration |
+| Navigation and build tools | router, compiler, vite |
 
-The current packaging process stages all 25 packages together. A narrower stable scope requires a decision on versioning, dependency closure, templates, documentation and dist-tags. The existing alpha workflow only permits the next alpha. Never bypass its checks to promote a package.
+These ten packages form a closed internal dependency set. Each internal dependency must pin 1.0.0. The [API inventory](../compatibility/web-1.0.json) covers 22 entry points. The check detects missing exports and changes of runtime kind. It cannot detect every TypeScript signature or behavior change.
 
-## Early access in December
+The CLI, application server, SSG, SEO utilities, UI kit, native SDKs, offline support, accessibility tools, adapters and AI integrations are outside this release. The CLI starter source is a test fixture. Do not recommend the preview CLI to scaffold a 1.0 project.
 
-Do not wait for a stable milestone to test the first distribution. Use the latest reviewed alpha candidate from a successful main CI run. For a local evaluation, extract the artifact outside the checkout and run the following from the corresponding source commit after installing locked dependencies and building the workspace.
+## Candidate evaluation
+
+Use Node 22.13 or later and a fresh directory outside the repository. Run from the candidate source commit.
 
 ```sh
-node scripts/publish-alpha.mjs /path/to/candidate --verify
-npm run release:consumer -- /path/to/candidate
+npm ci --ignore-scripts
+npm run build
+node --test scripts/web-core.test.mjs
+npm run release:pack -- --web-candidate /tmp/rivunex-web
+node scripts/test-web-core.mjs /tmp/rivunex-web
 ```
 
-The clean consumer installs the archives and builds the basic app on two Vite versions plus the static, SSR and fullstack starters. This validates the packaged code independently of registry availability. Follow the [release instructions](npm-publishing.md) before public distribution.
+Alternatively download the **rivunex-web-core-candidate** artifact from a successful main CI run, verify the artifact digest and extract it into the same empty directory instead of packing. Run the consumer check against that directory. Never mix tarballs from different commits.
 
-## Accelerated web release proposal
+The test checks digests, manifests, package order and scope, then installs the ten archives into a new temporary consumer. It verifies entry points, typechecks a TSX app, builds a production Vite bundle, clicks the counter and tests routing, store updates, server markup reuse and teardown. External dependencies are installed from npm. This is independent of registry availability for Rivunex itself.
 
-| Target | Decision and evidence |
+## December milestones
+
+| Date | Evidence to collect |
 | --- | --- |
-| December 2026 | Ship the developer preview after candidate checks and approval. Verify all 25 public installs and start pilot testing immediately. |
-| Late December | Freeze the web API, review version policy and test a web beta in an SSR site and a stateful app with forms and routing. Keep unrelated feature work out of the release. |
-| Early January 2027 | If pilots pass, prepare a web release candidate. Record accessibility and security review, real-browser performance, upgrade results and a rollback rehearsal. |
-| January 2027 | Review stable readiness as soon as independent pilot results, compatibility checks and the evidence below are complete. Defer for unresolved blockers. |
+| 15–18 | Review the API scope, start the first web-only build and check npm ownership, publishing access and version availability for each package. |
+| 19–23 | Run a stateful browser app and an SSR site against the candidate. Record accessibility, performance, navigation, form state, hydration, upgrade and rollback results. |
+| 24–28 | Resolve blockers, freeze the exact main commit, rerun all checks, complete the [security review](release-security-checklist.md) and verify the web-only publication process. |
+| 29–31 | After explicit release approval, publish only the reviewed web artifacts in dependency order. Verify all ten registry integrity values, provenance and latest tags, then install the public packages in clean applications before announcing availability. |
 
-## Release decision record
+## Release decision
 
-For each milestone record the commit, artifact digests, reviewer, CI links, tested applications, upgrade results, outstanding issues and rollback owner. Compare behavior and performance with the previous candidate under the same conditions. Include list refresh and reordering, focus preservation, server/client output agreement and teardown. Synthetic timings alone cannot establish production readiness.
+For each candidate record the source commit, CI and artifact links, digests, reviewer, pilot evidence, open risks and rollback owner. Defer publication for data loss, incorrect UI, broken compatibility, hydration failures, material performance regressions, security blockers or unverified release permissions. Recheck any replaced candidate.
 
-Defer stable release for unresolved data loss, incorrect UI state, hydration failures on supported inputs, material performance regressions, incompatible public API changes or any blocking security finding. Follow the [publishing plan](npm-release-plan.md) for artifact and provenance checks. A stable version is a commitment to compatibility and maintenance within its declared scope.
+The existing alpha workflow targets 25 packages and must not be used for web 1.0. The web build has no publishing credentials or publication step. The latest tag in its packed manifests describes the intended distribution only. A separate reviewed stable publishing path is needed before launch.

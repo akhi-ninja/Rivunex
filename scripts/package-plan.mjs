@@ -6,11 +6,14 @@ import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 const root=fileURLToPath(new URL("../",import.meta.url));
 const read=async p=>JSON.parse(await readFile(p,"utf8"));
-import {candidateVersion as version} from "./release-version.mjs";
+import {webNames,webVersion} from "./web-core.mjs";
+import {candidateVersion} from "./release-version.mjs";
 const args=process.argv.slice(2);
-const pack=args[0]==="--pack"||args[0]==="--public-candidate";
-const publicCandidate=args[0]==="--public-candidate";
-if(args.length&&(!pack||args.length!==2))throw Error("Usage: package-plan.mjs [--pack NEW_OUTPUT_DIR | --public-candidate NEW_OUTPUT_DIR]");
+const web=args[0]==="--web-candidate";
+const version=web?webVersion:candidateVersion;
+const pack=web||args[0]==="--pack"||args[0]==="--public-candidate";
+const publicCandidate=web||args[0]==="--public-candidate";
+if(args.length&&(!pack||args.length!==2))throw Error("Usage: package-plan.mjs [--web-candidate NEW_OUTPUT_DIR | --pack NEW_OUTPUT_DIR | --public-candidate NEW_OUTPUT_DIR]");
 const packages=new Map();
 for(const entry of (await readdir(join(root,"packages"),{withFileTypes:true})).filter(e=>e.isDirectory()).sort((a,b)=>a.name.localeCompare(b.name))){
  const dir=join(root,"packages",entry.name),manifest=await read(join(dir,"package.json"));
@@ -22,6 +25,7 @@ for(const entry of (await readdir(join(root,"packages"),{withFileTypes:true})).f
 }
 const done=new Set(),visiting=new Set(),order=[];
 function visit(name){
+ if(web&&!webNames.includes(name))throw Error("Outside web core: "+name);
  if(done.has(name))return;
  if(visiting.has(name))throw Error("Circular release dependency: "+name);
  const p=packages.get(name);if(!p)throw Error("Missing workspace dependency: "+name);
@@ -34,13 +38,13 @@ function visit(name){
  }
  visiting.delete(name);done.add(name);order.push(name);
 }
-for(const name of packages.keys())visit(name);
+for(const name of web?webNames:packages.keys())visit(name);
 function targets(value){
  if(typeof value==="string")return [value];
  if(value&&typeof value==="object")return Object.values(value).flatMap(targets);
  throw Error("Unsupported package export target");
 }
-const report={version:1,proposedVersion:version,mode:publicCandidate?"public-candidate-validation":pack?"private-pack-validation":"plan",publicationAuthorized:false,packages:[]};
+const report={version:1,proposedVersion:version,mode:web?"web-core-candidate":publicCandidate?"public-candidate-validation":pack?"private-pack-validation":"plan",publicationAuthorized:false,packages:[]};
 for(const name of order){
  const {manifest:m,dir}=packages.get(name);
  const paths=[...targets(m.exports),...Object.values(m.bin??{})];
@@ -68,7 +72,7 @@ if(pack){
      const m=structuredClone(manifest);m.version=version;m.homepage=homepage;m.funding=funding;
      // Public candidate artifacts are explicitly selected; source workspaces remain private.
      // This command only packs; it never publishes.
-     if(publicCandidate){delete m.private;m.publishConfig={access:"public",tag:"alpha",registry:"https://registry.npmjs.org/"};}
+     if(publicCandidate){delete m.private;m.publishConfig={access:"public",tag:web?"latest":"alpha",registry:"https://registry.npmjs.org/"};}
      for(const section of ["dependencies","optionalDependencies","peerDependencies"])for(const dep of Object.keys(m[section]??{}))if(packages.has(dep))m[section][dep]=version;
      m.repository={type:"git",url:"git+https://github.com/akhi-ninja/Rivunex.git",directory:"packages/"+item.name.split("/")[1]};
      await writeFile(join(stage,"package.json"),JSON.stringify(m,null,2)+"\n");
