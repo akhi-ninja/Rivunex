@@ -17,11 +17,11 @@ Start with a clean checkout and the matching [web release plan](../web-stability
 
 ## Upgrade an application
 
-1. Save the current application build, lockfile and editable data. Run the current tests and record a representative user journey before changing dependencies.
+1. Save the current application build, `package.json`, `package-lock.json` and editable data. Run the current tests and record a representative user journey before changing dependencies.
 2. Use one reviewed version across all direct web dependencies. Check that the lockfile resolves a single copy of each Rivunex package. The preview CLI and adapters can bring in incompatible preview dependencies. Keep those applications on their existing build until the dependency tree is compatible.
 3. Rebuild the server markup and client bundles together. Check hydration with an interaction before JavaScript loads, then verify forms, keyboard focus, navigation, storage failures and disposal. Vite projects should use Vite 7 or 8 and test their production build.
 4. Test an upgrade and rollback with saved application data. The automated order example exercises the previously published core and reactivity packages. Applications own their persisted formats and migrations.
-5. On a regression, restore the earlier application bundle and lockfile together, reinstall with `npm ci` and repeat the same user journey. Keep versioned assets available for browsers with older HTML. A registry tag change cannot restore a user's data or an existing lockfile.
+5. On a regression, restore the earlier application bundle, `package.json` and `package-lock.json` together, reinstall with `npm ci` and repeat the same user journey. Keep versioned assets available for browsers with older HTML. A registry tag change cannot restore a user's data or an existing lockfile.
 
 For a partial npm release, pause publication and reconcile the registry before resuming. For a confirmed bad version, notify maintainers, review deprecation and publish a corrected patch after approval. Report security issues through the [security policy](../../SECURITY.md).
 

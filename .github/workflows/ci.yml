@@ -6,7 +6,8 @@ permissions:
   contents: read
 jobs:
   foundation:
-    runs-on: ubuntu-latest
+    # Match the Playwright runner used by Browser integration.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -35,7 +36,11 @@ jobs:
       - run: npm run api:check
       - run: npm run build
       - name: Install isolated browser test tooling
+        timeout-minutes: 8
         run: |
+          # Retry stalled mirror downloads without consuming the full job timeout.
+          printf '%s\n' 'Acquire::Retries "2";' 'Acquire::http::Timeout "30";' 'Acquire::https::Timeout "30";' \
+            | sudo tee /etc/apt/apt.conf.d/99-rivunex-downloads >/dev/null
           mkdir "$RUNNER_TEMP/rivunex-browser-tools"
           cp tests/browser/tools/package{,-lock}.json "$RUNNER_TEMP/rivunex-browser-tools/"
           npm ci --prefix "$RUNNER_TEMP/rivunex-browser-tools" --ignore-scripts --no-audit --no-fund
