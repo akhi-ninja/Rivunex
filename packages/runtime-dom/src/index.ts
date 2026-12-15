@@ -234,10 +234,15 @@ export function each<T,K>(read:()=>readonly T[],key:(item:T)=>K,render:(item:()=
       onDispose(()=>{for(const entry of entries.values())entry.owner.dispose();entries.clear();});
       effect(()=>{
         const items=read().map((item,index)=>({item,index,key:key(item)}));
-        const keys=new Set<K>();
-        for(const item of items){if(keys.has(item.key))throw new Error("Duplicate list key");keys.add(item.key);}
         untrack(()=>{
           const rows=items.map(data=>entries.get(data.key));
+          // Matching every distinct old index also proves the keys are unique.
+          if(entries.size===items.length && rows.every((row,i)=>row?.index()===i)){
+            for(const data of items)rows[data.index]!.item.set(data.item);
+            return;
+          }
+          const keys=new Set<K>();
+          for(const item of items){if(keys.has(item.key))throw new Error("Duplicate list key");keys.add(item.key);}
           reconcileKeyedRanges(parent,end,rows,(i,anchor)=>{
             const data=items[i],owned=createComponentOwner(boundary);
             const entry={owner:owned,start:doc.createComment("rivunex:item"),end:doc.createComment("/rivunex:item"),item:signal(data.item),index:signal(data.index)};

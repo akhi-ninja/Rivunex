@@ -7,7 +7,7 @@ npm run benchmark -- --output baseline.json
 npm run benchmark -- --baseline baseline.json --output current.json
 ```
 
-The command builds packages and the production counter example, then measures eleven fixed workloads with five warmups and fifteen measured samples by default. Override with --samples and --warmups. Report files are created exclusively (existing files are not overwritten). The JSON records raw sample timings, median, nearest-rank p95, min/max, per-workload operation counts, approximate heap-used deltas, Node/V8/OS/CPU/jsdom details, and raw/gzip/Brotli sizes of the counter example's emitted JavaScript assets. Correctness assertions run outside the timed region on every sample; setup and disposal are also outside the timer. Workload-specific construction performed inside run is included. The CI smoke run uses fewer samples and checks correctness, build success and counter size. Timings remain informational.
+The command builds packages and the production counter example, then measures twelve fixed workloads with five warmups and fifteen measured samples by default. Override with --samples and --warmups. Report files are created exclusively (existing files are not overwritten). The JSON records raw sample timings, median, nearest-rank p95, min/max, per-workload operation counts, approximate heap-used deltas, Node/V8/OS/CPU/jsdom details, and raw/gzip/Brotli sizes of the counter example's emitted JavaScript assets. Correctness assertions run outside the timed region on every sample; setup and disposal are also outside the timer. Workload-specific construction performed inside run is included. The CI smoke run uses fewer samples and checks correctness, build success and counter size. Timings remain informational.
 
 ## Counter size budget
 
@@ -38,3 +38,7 @@ The report includes bundleTotals for all emitted JavaScript chunks. When both re
 After building the workspace, run `npm run benchmark:retention`. The script keeps the source signals alive while repeatedly mounting a keyed list, removing rows and disposing the root. It checks that removed buttons stop handling clicks, effects stop observing updates, lifecycle counts return to zero and the root is empty.
 
 The script samples two buttons per cycle using WeakRef and reports how many remain reachable after up to five forced collection attempts. The count is informational. Garbage collection timing varies. Repeat the run in a fresh process and investigate persistent retention with heap snapshots. A zero count covers only the sampled objects in this workload.
+
+## Keyed refresh workloads
+
+The DOM and hydrated refresh benchmarks each replace 1,000 row objects in the same order and change one visible label. The hydrated case first renders server markup and attaches the client outside the timed region. Both workloads verify every original element and updated label after the refresh. Compare the reverse-order benchmark separately to catch regressions when keys move. To compare with a revision predating the hydrated workload, run the same benchmark script against both builds.

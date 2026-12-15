@@ -99,6 +99,27 @@ measure("dom-keyed-refresh-1000-rows",1000,()=>{
     dispose(){dispose();window.close();}
   };
 });
+measure("hydrated-keyed-refresh-1000-rows",1000,()=>{
+  const {window,root}=domRoot(),items=signal(rows);
+  const updated=rows.map(row=>({...row,label:row.id===500?"Updated":row.label}));
+  const view=renderer=>renderer.each(items,row=>row.id,row=>
+    renderer.element("p",{},[renderer.text(()=>row().label)]));
+  root.innerHTML=SSR.renderHydratable(()=>view(SSR),{});
+  const original=root.querySelectorAll("p");
+  const dispose=HYD.hydrate(root,()=>view(HYD),{});
+  return {
+    run(){items.set(updated);},
+    verify(){
+      const current=root.querySelectorAll("p");
+      assert.equal(current.length,rows.length);
+      current.forEach((node,i)=>{
+        assert.equal(node,original[i]);
+        assert.equal(node.textContent,updated[i].label);
+      });
+    },
+    dispose(){dispose();window.close();}
+  };
+});
 measure("ssr-render-1000-rows",1000,()=>{
   let html="";
   return {run(){html=SSR.renderToString(()=>SSR.element("ul",{},rows.map(row=>SSR.element("li",{},[SSR.text(row.label)]))),{});},verify(){assert.equal((html.match(/<li>/g)||[]).length,1000);assert.ok(html.endsWith("<li>Row 999</li></ul>"));}};

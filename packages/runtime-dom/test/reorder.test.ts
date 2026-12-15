@@ -67,3 +67,22 @@ test("all five-row permutations use the minimum number of retained range moves",
   }
   stop();assert.equal(parent.childNodes.length,0);
 });
+
+test("same-order refresh validates all keys before changing any existing row",()=>{
+  const parent=new JSDOM("<main></main>").window.document.querySelector("main")!;
+  const items=signal([{id:NaN,value:"A"},{id:2,value:"B"}]);
+  let keyReads=0;
+  const stop=mount(parent,()=>each(items,row=>{keyReads++;return row.id;},
+    (row,i)=>element("p",{},[text(()=>i()+row().value)])),{});
+  const original=parent.querySelectorAll("p");
+  items.set([{id:NaN,value:"C"},{id:2,value:"D"}]);
+  assert.equal(keyReads,4);
+  assert.equal(parent.textContent,"0C1D");
+  assert.throws(()=>items.set([{id:NaN,value:"partial"},{id:NaN,value:"duplicate"}]),/Duplicate/);
+  assert.equal(parent.textContent,"0C1D");
+  items.set([{id:2,value:"E"},{id:NaN,value:"F"}]);
+  assert.equal(parent.firstElementChild,original[1]);
+  assert.equal(parent.lastElementChild,original[0]);
+  assert.equal(parent.textContent,"0E1F");
+  stop();
+});

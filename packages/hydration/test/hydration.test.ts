@@ -168,3 +168,25 @@ test("a hook error cannot trigger remount even if it resembles a mismatch",()=>{
   },{},{mismatch:"remount"}),/hook/);
   assert.equal(calls,1);
 });
+
+test("keyed refresh preserves server markers and rejects invalid batches atomically",()=>{
+  const initial=[{id:1 as number|string,value:"A"},{id:"1",value:"B"}];
+  const items=signal(initial);
+  const parent=root(s.renderHydratable(()=>s.each(items,x=>x.id,x=>
+    s.element("p",{},[s.text(()=>x().value)])),{}));
+  const original=[...parent.childNodes];
+  const stop=h.hydrate(parent,()=>h.each(items,x=>x.id,x=>
+    h.element("p",{},[h.text(()=>x().value)])),{});
+  items.set([{id:1,value:"C"},{id:"1",value:"D"}]);
+  assert.equal(parent.textContent,"CD");
+  assert.equal(parent.childNodes.length,original.length);
+  original.forEach((node,i)=>assert.equal(parent.childNodes[i],node));
+  for(const id of [NaN,Infinity,1]){
+    assert.throws(()=>items.set([{id:1,value:"partial"},{id,value:"bad"}]),/finite numbers|Duplicate/);
+    assert.equal(parent.textContent,"CD");
+  }
+  items.set([{id:"1",value:"E"},{id:"--><script>",value:"F"}]);
+  assert.equal(parent.textContent,"EF");
+  assert.equal(parent.querySelector("script"),null);
+  stop();
+});
