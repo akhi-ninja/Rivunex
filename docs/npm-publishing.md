@@ -15,3 +15,14 @@ After all 25 versions are verified, check registry provenance and dist-tags, ins
 ## Staged first releases
 
 When npm exposes a temporary `0.0.0-stage` placeholder without a prior approved alpha and the expected alpha is absent, the script skips duplicate submissions and continues with the remaining packages. It reports expected SHASUMs for comparison and exits unsuccessfully until all exact versions can be verified. A placeholder alone cannot identify the staged contents. In npm account settings, open Staged Packages and review the publisher, name, version, alpha tag and SHASUM against the reviewed release. Approve only matching entries together with 2FA. Investigate missing or mismatched submissions separately. Rerun the updated job after approval to verify SHA-512 integrity for every version. A run started before this fix requires a fresh dispatch on main using the reviewed inputs for the current version.
+
+## Check public availability independently
+
+CI runs a read-only comparison against the public npm registry after verifying the archives. A successful pre-publication CI run does not imply public availability. Use the original reviewed artifact for the post-publication check.
+
+```sh
+node scripts/publish-alpha.mjs /path/to/candidate --verify
+node scripts/registry-status.mjs /path/to/candidate/release-plan.json --require-published
+```
+
+The strict command requires the candidate integrity and alpha tag to match for every package. It does not publish anything. Use `--report` for an informational check before publication. A 404 means the package was not visible to that client. An unknown result means the lookup failed or the response was incomplete. Check staging in npm for first releases. Investigate conflicting digests before taking any further publishing action. Verify provenance and perform a clean registry install separately.

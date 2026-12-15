@@ -8,14 +8,25 @@ Start with reactivity, component ownership, state, DOM rendering, SSR, hydration
 
 The current packaging process stages all 25 packages together. A narrower stable scope requires a decision on versioning, dependency closure, templates, documentation and dist-tags. The existing alpha workflow only permits the next alpha. Never bypass its checks to promote a package.
 
-## Suggested milestones
+## Early access in December
+
+Do not wait for a stable milestone to test the first distribution. Use the latest reviewed alpha candidate from a successful main CI run. For a local evaluation, extract the artifact outside the checkout and run the following from the corresponding source commit after installing locked dependencies and building the workspace.
+
+```sh
+node scripts/publish-alpha.mjs /path/to/candidate --verify
+npm run release:consumer -- /path/to/candidate
+```
+
+The clean consumer installs the archives and builds the basic app on two Vite versions plus the static, SSR and fullstack starters. This validates the packaged code independently of registry availability. Follow the [release instructions](npm-publishing.md) before public distribution.
+
+## Accelerated web release proposal
 
 | Target | Decision and evidence |
 | --- | --- |
-| December 2026 | Review the alpha.2 artifacts from one main commit. Verify clean consumer installs, starter builds, migration from alpha.1, the package inventory and the [security checklist](release-security-checklist.md). Collect feedback from preview users. |
-| January 2027 | Freeze the proposed web API for beta. Approve and test the prerelease policy, version transitions and rollback process. Have independent teams test the package builds in real applications, including an SSR site and a stateful app with forms and routing. |
-| February 2027 | Cut a release candidate after triaging beta feedback. Retest the exact artifacts across supported environments. Record accessibility review, security findings, real-browser performance, retained-memory checks and a rollback rehearsal. |
-| March 2027 | Consider a stable web release after at least four weeks on the candidate with no unresolved release blockers. Reassess the window after any breaking change or significant regression. |
+| December 2026 | Ship the developer preview after candidate checks and approval. Verify all 25 public installs and start pilot testing immediately. |
+| Late December | Freeze the web API, review version policy and test a web beta in an SSR site and a stateful app with forms and routing. Keep unrelated feature work out of the release. |
+| Early January 2027 | If pilots pass, prepare a web release candidate. Record accessibility and security review, real-browser performance, upgrade results and a rollback rehearsal. |
+| January 2027 | Review stable readiness as soon as independent pilot results, compatibility checks and the evidence below are complete. Defer for unresolved blockers. |
 
 ## Release decision record
 
