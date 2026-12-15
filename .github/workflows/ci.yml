@@ -34,6 +34,17 @@ jobs:
       - run: npm test
       - run: npm run api:check
       - run: npm run build
+      - name: Build and test the isolated web core candidate
+        run: |
+          node --test scripts/web-core.test.mjs
+          npm run release:pack -- --web-candidate "$RUNNER_TEMP/rivunex-web"
+          node scripts/test-web-core.mjs "$RUNNER_TEMP/rivunex-web"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rivunex-web-core-candidate
+          path: ${{ runner.temp }}/rivunex-web/
+          if-no-files-found: error
+          retention-days: 21
       - run: npm run release:pack -- --pack "$RUNNER_TEMP/rivunex-candidate"
       - run: npm run release:consumer -- "$RUNNER_TEMP/rivunex-candidate"
       - run: npm run release:pack -- --public-candidate "$RUNNER_TEMP/rivunex-alpha"

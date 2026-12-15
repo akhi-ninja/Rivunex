@@ -1,0 +1,611 @@
+{
+  "@rivunex/compiler": {
+    "kind": "module",
+    "runtime": [
+      "compile:function"
+    ],
+    "declarations": [
+      "CompileOptions",
+      "CompileResult",
+      "CompilerDiagnostic",
+      "ElementMetadata",
+      "SourceSpan",
+      "compile"
+    ],
+    "types": [
+      "CompileOptions",
+      "CompileResult",
+      "CompilerDiagnostic",
+      "ElementMetadata",
+      "SourceSpan"
+    ]
+  },
+  "@rivunex/compiler/jsx-runtime": {
+    "kind": "module",
+    "runtime": [],
+    "declarations": [
+      "JSX"
+    ],
+    "types": [
+      "JSX"
+    ]
+  },
+  "@rivunex/compiler/jsx-dev-runtime": {
+    "kind": "module",
+    "runtime": [],
+    "declarations": [
+      "JSX"
+    ],
+    "types": [
+      "JSX"
+    ]
+  },
+  "@rivunex/compiler/jsx-server": {
+    "kind": "module",
+    "runtime": [],
+    "declarations": [
+      "JSX"
+    ],
+    "types": [
+      "JSX"
+    ]
+  },
+  "@rivunex/compiler/jsx-hydration": {
+    "kind": "module",
+    "runtime": [],
+    "declarations": [
+      "JSX"
+    ],
+    "types": [
+      "JSX"
+    ]
+  },
+  "@rivunex/compiler/jsx-server/jsx-runtime": {
+    "kind": "module",
+    "runtime": [],
+    "declarations": [
+      "JSX"
+    ],
+    "types": [
+      "JSX"
+    ]
+  },
+  "@rivunex/compiler/jsx-server/jsx-dev-runtime": {
+    "kind": "module",
+    "runtime": [],
+    "declarations": [
+      "JSX"
+    ],
+    "types": [
+      "JSX"
+    ]
+  },
+  "@rivunex/compiler/jsx-hydration/jsx-runtime": {
+    "kind": "module",
+    "runtime": [],
+    "declarations": [
+      "JSX"
+    ],
+    "types": [
+      "JSX"
+    ]
+  },
+  "@rivunex/compiler/jsx-hydration/jsx-dev-runtime": {
+    "kind": "module",
+    "runtime": [],
+    "declarations": [
+      "JSX"
+    ],
+    "types": [
+      "JSX"
+    ]
+  },
+  "@rivunex/compiler/analysis": {
+    "kind": "module",
+    "runtime": [
+      "analyzeApplication:function",
+      "analyzeModule:function"
+    ],
+    "declarations": [
+      "AnalysisInput",
+      "ApplicationManifest",
+      "ComponentFact",
+      "ElementFact",
+      "ImportFact",
+      "Location",
+      "ModuleAnalysis",
+      "ModuleEdge",
+      "ReactiveFact",
+      "analyzeApplication",
+      "analyzeModule"
+    ],
+    "types": [
+      "AnalysisInput",
+      "ApplicationManifest",
+      "ComponentFact",
+      "ElementFact",
+      "ImportFact",
+      "Location",
+      "ModuleAnalysis",
+      "ModuleEdge",
+      "ReactiveFact"
+    ]
+  },
+  "@rivunex/core": {
+    "kind": "module",
+    "runtime": [
+      "batch:function",
+      "component:function",
+      "computed:function",
+      "createComponentOwner:function",
+      "createContext:function",
+      "createForm:function",
+      "createResource:function",
+      "effect:function",
+      "inject:function",
+      "instantiate:function",
+      "onDispose:function",
+      "onMount:function",
+      "provide:function",
+      "signal:function",
+      "untrack:function",
+      "watch:function"
+    ],
+    "declarations": [
+      "Component",
+      "ComponentInstance",
+      "ComponentOwner",
+      "Computed",
+      "Context",
+      "FormField",
+      "FormOptions",
+      "MountableComponentInstance",
+      "Resource",
+      "ResourceOptions",
+      "Signal",
+      "batch",
+      "component",
+      "computed",
+      "createComponentOwner",
+      "createContext",
+      "createForm",
+      "createResource",
+      "effect",
+      "inject",
+      "instantiate",
+      "onDispose",
+      "onMount",
+      "provide",
+      "signal",
+      "untrack",
+      "watch"
+    ],
+    "types": [
+      "Component",
+      "ComponentInstance",
+      "ComponentOwner",
+      "Computed",
+      "Context",
+      "FormField",
+      "FormOptions",
+      "MountableComponentInstance",
+      "Resource",
+      "ResourceOptions",
+      "Signal"
+    ]
+  },
+  "@rivunex/hydration": {
+    "kind": "module",
+    "runtime": [
+      "HydrationMismatch:function",
+      "child:function",
+      "each:function",
+      "element:function",
+      "formatHydrationDiagnostic:function",
+      "fragment:function",
+      "hydrate:function",
+      "hydrateWhenReady:function",
+      "readState:function",
+      "registerIsland:function",
+      "slot:function",
+      "text:function",
+      "when:function"
+    ],
+    "declarations": [
+      "HydrationDiagnostic",
+      "HydrationMismatch",
+      "HydrationMount",
+      "HydrationOptions",
+      "IslandDefinition",
+      "IslandHandle",
+      "IslandStatus",
+      "IslandStrategy",
+      "StreamHydrationOptions",
+      "child",
+      "each",
+      "element",
+      "formatHydrationDiagnostic",
+      "fragment",
+      "hydrate",
+      "hydrateWhenReady",
+      "readState",
+      "registerIsland",
+      "slot",
+      "text",
+      "when"
+    ],
+    "types": [
+      "HydrationDiagnostic",
+      "HydrationMismatch",
+      "HydrationMount",
+      "HydrationOptions",
+      "IslandDefinition",
+      "IslandHandle",
+      "IslandStatus",
+      "IslandStrategy",
+      "StreamHydrationOptions"
+    ]
+  },
+  "@rivunex/reactivity": {
+    "kind": "module",
+    "runtime": [
+      "batch:function",
+      "computed:function",
+      "createScope:function",
+      "effect:function",
+      "onCleanup:function",
+      "signal:function",
+      "untrack:function",
+      "watch:function"
+    ],
+    "declarations": [
+      "Computed",
+      "Scope",
+      "Signal",
+      "batch",
+      "computed",
+      "createScope",
+      "effect",
+      "onCleanup",
+      "signal",
+      "untrack",
+      "watch"
+    ],
+    "types": [
+      "Computed",
+      "Scope",
+      "Signal"
+    ]
+  },
+  "@rivunex/renderer": {
+    "kind": "module",
+    "runtime": [
+      "bindEvent:function",
+      "bindProperty:function",
+      "mountText:function"
+    ],
+    "declarations": [
+      "HostRenderer",
+      "bindEvent",
+      "bindProperty",
+      "mountText"
+    ],
+    "types": [
+      "HostRenderer"
+    ]
+  },
+  "@rivunex/router": {
+    "kind": "module",
+    "runtime": [
+      "createBrowserHistory:function",
+      "createFileRouteRecords:function",
+      "createMatcher:function",
+      "createMemoryHistory:function",
+      "createRouter:function",
+      "fileRoutes:function",
+      "routeMeta:function"
+    ],
+    "declarations": [
+      "BuiltInRouter",
+      "FileRoute",
+      "Guard",
+      "NavigationContext",
+      "NavigationResult",
+      "RouteMatch",
+      "RouteRecord",
+      "RouteState",
+      "Router",
+      "RouterHistory",
+      "RouterOptions",
+      "createBrowserHistory",
+      "createFileRouteRecords",
+      "createMatcher",
+      "createMemoryHistory",
+      "createRouter",
+      "fileRoutes",
+      "routeMeta"
+    ],
+    "types": [
+      "BuiltInRouter",
+      "FileRoute",
+      "Guard",
+      "NavigationContext",
+      "NavigationResult",
+      "RouteMatch",
+      "RouteRecord",
+      "RouteState",
+      "Router",
+      "RouterHistory",
+      "RouterOptions"
+    ]
+  },
+  "@rivunex/router/dom": {
+    "kind": "module",
+    "runtime": [
+      "Link:function",
+      "RouterView:function",
+      "prefetchViews:function"
+    ],
+    "declarations": [
+      "Link",
+      "LinkOptions",
+      "RouteView",
+      "RouterView",
+      "ViewEntry",
+      "ViewOptions",
+      "prefetchViews"
+    ],
+    "types": [
+      "LinkOptions",
+      "RouteView",
+      "ViewEntry",
+      "ViewOptions"
+    ]
+  },
+  "@rivunex/router/server": {
+    "kind": "module",
+    "runtime": [
+      "resolveServerView:function"
+    ],
+    "declarations": [
+      "ServerRouteView",
+      "resolveServerView"
+    ],
+    "types": [
+      "ServerRouteView"
+    ]
+  },
+  "@rivunex/runtime-dom": {
+    "kind": "module",
+    "runtime": [
+      "Suspense:function",
+      "attachRef:function",
+      "bindField:function",
+      "bindForm:function",
+      "child:function",
+      "createDOMHost:function",
+      "createRuntimeInspector:function",
+      "each:function",
+      "element:function",
+      "errorBoundary:function",
+      "formatRuntimeDiagnostic:function",
+      "fragment:function",
+      "lazy:function",
+      "mount:function",
+      "mountRuntimePanel:function",
+      "reconcileKeyedRanges:function",
+      "setDOMProperty:function",
+      "slot:function",
+      "text:function",
+      "when:function"
+    ],
+    "declarations": [
+      "AsyncFallbacks",
+      "BindingEntry",
+      "BindingInspector",
+      "BoundaryOptions",
+      "ComponentProfile",
+      "DOMBinding",
+      "DOMContainer",
+      "DOMMount",
+      "ElementOptions",
+      "ElementRef",
+      "LiveRuntimeInspector",
+      "ProfileReport",
+      "ProfileSample",
+      "ProfilingInspector",
+      "RuntimeDiagnostic",
+      "RuntimeEntry",
+      "RuntimeInspector",
+      "Suspense",
+      "SuspenseOptions",
+      "TimelineInspector",
+      "attachRef",
+      "bindField",
+      "bindForm",
+      "child",
+      "createDOMHost",
+      "createRuntimeInspector",
+      "each",
+      "element",
+      "errorBoundary",
+      "formatRuntimeDiagnostic",
+      "fragment",
+      "lazy",
+      "mount",
+      "mountRuntimePanel",
+      "reconcileKeyedRanges",
+      "setDOMProperty",
+      "slot",
+      "text",
+      "when"
+    ],
+    "types": [
+      "AsyncFallbacks",
+      "BindingEntry",
+      "BindingInspector",
+      "BoundaryOptions",
+      "ComponentProfile",
+      "DOMBinding",
+      "DOMContainer",
+      "DOMMount",
+      "ElementOptions",
+      "ElementRef",
+      "LiveRuntimeInspector",
+      "ProfileReport",
+      "ProfileSample",
+      "ProfilingInspector",
+      "RuntimeDiagnostic",
+      "RuntimeEntry",
+      "RuntimeInspector",
+      "SuspenseOptions",
+      "TimelineInspector"
+    ]
+  },
+  "@rivunex/runtime-dom/hot": {
+    "kind": "module",
+    "runtime": [
+      "createHotState:function",
+      "mountHot:function",
+      "replaceHotRoot:function"
+    ],
+    "declarations": [
+      "HotComponent",
+      "HotContext",
+      "HotData",
+      "HotMount",
+      "HotState",
+      "createHotState",
+      "mountHot",
+      "replaceHotRoot"
+    ],
+    "types": [
+      "HotComponent",
+      "HotContext",
+      "HotData",
+      "HotMount",
+      "HotState"
+    ]
+  },
+  "@rivunex/runtime-server": {
+    "kind": "module",
+    "runtime": [
+      "child:function",
+      "each:function",
+      "element:function",
+      "escapeHTML:function",
+      "fragment:function",
+      "renderHydratable:function",
+      "renderIsland:function",
+      "renderToStream:function",
+      "renderToString:function",
+      "renderWithData:function",
+      "serializeState:function",
+      "slot:function",
+      "text:function",
+      "when:function"
+    ],
+    "declarations": [
+      "ElementOptions",
+      "ServerMount",
+      "child",
+      "each",
+      "element",
+      "escapeHTML",
+      "fragment",
+      "renderHydratable",
+      "renderIsland",
+      "renderToStream",
+      "renderToString",
+      "renderWithData",
+      "serializeState",
+      "slot",
+      "text",
+      "when"
+    ],
+    "types": [
+      "ElementOptions",
+      "ServerMount"
+    ]
+  },
+  "@rivunex/store": {
+    "kind": "module",
+    "runtime": [
+      "createHistory:function",
+      "createStore:function",
+      "createStoreRegistry:function",
+      "defineStore:function",
+      "inspectStore:function",
+      "optimisticUpdate:function",
+      "persistStore:function",
+      "persistStoreAsync:function",
+      "transaction:function"
+    ],
+    "declarations": [
+      "AsyncPersistenceOptions",
+      "AsyncStorageAdapter",
+      "History",
+      "Inspection",
+      "InspectorOptions",
+      "Listener",
+      "Middleware",
+      "OptimisticResult",
+      "PersistenceOptions",
+      "StorageAdapter",
+      "Store",
+      "StoreOptions",
+      "StoreRegistry",
+      "StoreUpdate",
+      "UpdateContext",
+      "createHistory",
+      "createStore",
+      "createStoreRegistry",
+      "defineStore",
+      "inspectStore",
+      "optimisticUpdate",
+      "persistStore",
+      "persistStoreAsync",
+      "transaction"
+    ],
+    "types": [
+      "AsyncPersistenceOptions",
+      "AsyncStorageAdapter",
+      "History",
+      "Inspection",
+      "InspectorOptions",
+      "Listener",
+      "Middleware",
+      "OptimisticResult",
+      "PersistenceOptions",
+      "StorageAdapter",
+      "Store",
+      "StoreOptions",
+      "StoreRegistry",
+      "StoreUpdate",
+      "UpdateContext"
+    ]
+  },
+  "@rivunex/vite": {
+    "kind": "module",
+    "runtime": [
+      "boundaryViolation:function",
+      "default:function",
+      "rivunex:function",
+      "runtimeBoundaries:function"
+    ],
+    "declarations": [
+      "BoundaryOptions",
+      "RivunexOptions",
+      "RivunexTarget",
+      "boundaryViolation",
+      "default",
+      "rivunex",
+      "runtimeBoundaries"
+    ],
+    "types": [
+      "BoundaryOptions",
+      "RivunexOptions",
+      "RivunexTarget"
+    ]
+  }
+}
