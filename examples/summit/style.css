@@ -47,7 +47,7 @@ details[open] .talk:after{content:"⌃"}
 footer{border-top:1px solid #d9e0da;padding:25px 0 40px}
 .status:not(:empty){padding:24px 0 40px}
 @media(max-width:760px){
-  .art{opacity:.22;right:-8%}.hero{padding:34px 6%}.intro{font-size:15px;max-width:26ch}
+  .art{display:none}.hero{padding:34px 6%}.intro{font-size:15px;max-width:26ch}
   .heading{align-items:flex-start;flex-direction:column;gap:5px;margin:26px 0 14px}
   h2{font-size:24px}header{height:66px;gap:8px}.brand{font-size:19px}
   nav{gap:5px}button{font-size:13px;padding:9px 11px}.export{margin:10px 0 0;width:100%}

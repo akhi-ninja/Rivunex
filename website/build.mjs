@@ -51,7 +51,7 @@ const home=()=>e("div",{},[link("#content","Skip to content",{class:"skip"}),hea
   e("h1",{},[t("One framework."),e("br"),t("Every platform."),e("br"),tag("span","accent",[t("Every runtime.")])]),
   tag("p","lead",[t("Fine-grained reactive applications for the web, server and experimental native mobile hosts. Build directly, without a general-purpose virtual DOM.")]),
   tag("div","actions",[link("/docs/getting-started/","Get started",{class:"primary"}),link(github,"Explore source",{class:"secondary"})]),
-  tag("p","notice",[t("Experimental developer preview · Alpha release in progress")]),tag("div","metrics",[tag("div","metric",[e("strong",{},[t("25")]),p("Modular packages")]),tag("div","metric",[e("strong",{},[t("3")]),p("Browser engines tested")]),tag("div","metric",[e("strong",{},[t("2")]),p("Native simulator hosts")])])
+  tag("p","notice",[t("Web core 1.0 candidate · Publication pending")]),tag("div","metrics",[tag("div","metric",[e("strong",{},[t("25")]),p("Modular packages")]),tag("div","metric",[e("strong",{},[t("3")]),p("Browser engines tested")]),tag("div","metric",[e("strong",{},[t("2")]),p("Native simulator hosts")])])
  ]),
  tag("section","features",[e("h2",{},[t("A modular foundation")]),tag("div","grid",features.map(([n,title,desc,slug])=>tag("article","feature",[
   tag("span","number",[t(n)]),e("h3",{},[t(title)]),p(desc),link("/docs/"+slug+"/","Read guide →")

@@ -17,7 +17,7 @@ Visit http://127.0.0.1:3000. Rebuild with `npm run test:summit` and restart the 
 
 ## How it works
 
-- `server.mjs` creates a fresh planner for each page request and exposes the Rivunex Node handler. The full schedule is readable without JavaScript.
+- `server.mjs` exposes the Rivunex Node handler. The shared `response.mjs` creates a fresh planner for each page request and serves the JSON and calendar endpoints. The full schedule is readable without JavaScript.
 - `view.mjs` shares the same markup and signal bindings between rendering and hydration. After hydration, `client.mjs` restores known IDs from local storage. Choices stay in this browser. If storage is blocked, choices last until reload.
 - [JSON schedule](https://rivunex-summit.vercel.app/api/schedule?format=json) returns all sessions in New York time.
 - [Calendar example](https://rivunex-summit.vercel.app/api/schedule?format=ics&ids=signals,deploy) sends selected IDs in the URL and returns events in schedule order. Empty, duplicate or unknown IDs return HTTP 400. The UTC conversion assumes May 14, 2027 in EDT. Update the date and offset together if adapting the schedule.

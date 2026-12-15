@@ -50,6 +50,7 @@ test("browser dependency source, integrity and manifest drift fail closed",async
   for(const change of [
     packages=>{packages["node_modules/playwright"].resolved="https://example.org/package.tgz";},
     packages=>{delete packages["node_modules/playwright-core"].integrity;},
+    packages=>{packages["node_modules/axe-core"].version="0.0.0";},
     packages=>{packages[""].devDependencies.playwright="0.0.0";}
   ]){
     const f=await fixture(t);

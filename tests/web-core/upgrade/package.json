@@ -1,0 +1,10 @@
+{
+  "name": "web-upgrade",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "@rivunex/core": "0.1.0-alpha.1",
+    "@rivunex/reactivity": "0.1.0-alpha.1"
+  }
+}

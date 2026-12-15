@@ -42,14 +42,21 @@ jobs:
           node "$RUNNER_TEMP/rivunex-browser-tools/node_modules/playwright/cli.js" install --with-deps chromium firefox webkit
       - name: Build and test the isolated web core candidate
         env:
+          RIVUNEX_WEB_REPORT: ${{ runner.temp }}/web-evidence.json
           RIVUNEX_BROWSER_TOOLS: ${{ runner.temp }}/rivunex-browser-tools
         run: |
-          node --test scripts/web-core.test.mjs scripts/web-registry.test.mjs scripts/publish-web.test.mjs
+          node --test scripts/web-core.test.mjs scripts/web-registry.test.mjs scripts/publish-web.test.mjs scripts/web-provenance.test.mjs
           npm run release:pack -- --web-candidate "$RUNNER_TEMP/rivunex-web"
           export PLAN_SHA256="$(sha256sum "$RUNNER_TEMP/rivunex-web/release-plan.json" | cut -d' ' -f1)"
           node scripts/publish-web.mjs "$RUNNER_TEMP/rivunex-web" --verify
           echo "Web release plan SHA-256: $PLAN_SHA256" >> "$GITHUB_STEP_SUMMARY"
           node scripts/test-web-core.mjs "$RUNNER_TEMP/rivunex-web"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rivunex-web-evidence
+          path: ${{ runner.temp }}/web-evidence.json
+          if-no-files-found: error
+          retention-days: 21
       - name: Compare web 1.0 archives with public npm metadata (read only)
         run: node scripts/web-registry.mjs "$RUNNER_TEMP/rivunex-web" --report
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
