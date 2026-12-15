@@ -118,6 +118,36 @@ Only select non-sensitive values. Numbers, booleans, null and undefined are visi
 
 `inspector.bindings()` returns a frozen snapshot. The inspector limit bounds live rows separately from failure history. When full, additional getters continue to work and can appear on a later read after space becomes available.
 
+### Profile a component tree
+
+Wrap each component definition once in a development build. Mount the panel with the same inspector. The following parent and child share a signal.
+
+```ts
+import { signal } from "@rivunex/core";
+import { child, createRuntimeInspector, element, mount, mountRuntimePanel, text } from "@rivunex/runtime-dom";
+
+const inspector = createRuntimeInspector();
+const count = signal(0);
+const Badge = inspector.profile("Badge", () =>
+  text(inspector.trackBinding("Badge", "parity", () => count() % 2))
+);
+const App = inspector.profile("App", () =>
+  element("button", { events: { click: () => count.update(n => n + 2) } }, [
+    text("Parity "), child(Badge, {})
+  ])
+);
+const removePanel = mountRuntimePanel(document.body, inspector);
+const stop = mount(document.querySelector("#app")!, App, {});
+```
+
+Click the button once. The Badge row shows two reads and one unchanged preview because adding two preserves parity. Check whether repeated calculations are expensive before optimizing. Truncated strings and hidden objects can also share the same preview.
+
+- **Setup** measures the synchronous setup function in milliseconds. DOM insertion, mount hooks and browser paint happen separately.
+- **Reads** counts successful tracked getter calls under the nearest profiled owner with a matching label. Give the binding the same component label as the wrapper. Total time covers those getters, including the initial read.
+- **Tree** groups live instances by their nearest profiled ancestor. IDs distinguish repeated names. Unwrapped components are omitted. At the inspector limit, new components still run without collecting a profile.
+
+Use `inspector.components()` for a frozen snapshot. Calling `stop()` removes the app and its profiles. Call `removePanel()` separately to detach the display. Keep profiling in development because timers and panel updates add overhead.
+
 ## Element refs
 
 Pass `ref` in the element options to receive the inserted element after its children attach. Callback refs receive `null` on disposal. Object refs clear only if they still point at the disposed node. Use one ref per live element. A throwing ref participates in synchronous mount recovery.

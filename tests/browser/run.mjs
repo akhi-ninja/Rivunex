@@ -55,6 +55,9 @@ try{
    await page.getByRole("button",{name:"Increment"}).click();
    assert.match(await binding.locator("dd").textContent(),/^0 → 1/);
    assert.equal(await binding.locator("small").textContent(),"1 change");
+   const profile=page.locator("ul[aria-label='Profiled components'] > li");
+   assert.equal(await profile.locator(":scope > strong").textContent(),"App #1");
+   assert.match(await profile.locator("ul li").textContent(),/Counter #2Setup .* ms2 reads · 0 unchanged/);
    assert.equal(await page.locator("#count").textContent(),"1");
    await page.locator("#rows li").first().evaluate(el=>{window.originalRow=el;});
    const field=page.getByLabel("Edit Second");
