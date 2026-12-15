@@ -154,8 +154,10 @@ function createRange(parent: Element | DocumentFragment, before: Node | null, la
   parent.insertBefore(start,before); parent.insertBefore(end,before);
   return [start,end];
 }
-function keyLabel(key: unknown): string {
+function validateKey(key: unknown): void {
   if (typeof key !== "string" && (typeof key !== "number" || !Number.isFinite(key))) throw new TypeError("Hydration list keys must be strings or finite numbers");
+}
+function keyLabel(key: unknown): string {
   // UTF-16 hex encoding avoids comment syntax and preserves lone surrogates.
   const raw = typeof key + ":" + String(key);
   return Array.from({length:raw.length},(_,i)=>raw.charCodeAt(i).toString(16).padStart(4,"0")).join("");
@@ -208,20 +210,22 @@ export function each<T,K>(read: () => readonly T[], key: (item:T)=>K, render:(it
     const entries=new Map<K,Entry>();
     const snapshot=()=>{
       const seen=new Set<K>();
-      return read().map((item,index)=>{
-        const id=key(item),label="rv:item:"+keyLabel(id);
+      const items=read().map((item,index)=>{
+        const id=key(item);
+        validateKey(id);
         if(seen.has(id))throw new Error("Duplicate list key");
-        seen.add(id);return {item,index,id,label};
+        seen.add(id);return {item,index,id};
       });
+      return {items,seen};
     };
-    const initial=snapshot();
+    const initial=snapshot().items;
     let end:Comment;
     if(cursor.creating){
       [,end]=createRange(parent,cursor.next!,"rv:each");
     }else marker(cursor,"rv:each");
-    const create=(data:ReturnType<typeof snapshot>[number],before:Node,pending?:Cursor["pending"]):Entry=>{
+    const create=(data:ReturnType<typeof snapshot>["items"][number],before:Node,pending?:Cursor["pending"]):Entry=>{
       const owned=createComponentOwner(owner),item=signal(data.item),index=signal(data.index);
-      const [start,end]=createRange(parent,before,data.label);
+      const [start,end]=createRange(parent,before,"rv:item:"+keyLabel(data.id));
       try{owned.run(()=>render(item,index)(freshCursor(parent,end,pending),owned));}
       catch(error){
         try { owned.dispose(); }
@@ -233,19 +237,24 @@ export function each<T,K>(read: () => readonly T[], key: (item:T)=>K, render:(it
     for(const data of initial){
       if(cursor.creating){entries.set(data.id,create(data,end!,cursor.pending));continue;}
       const owned=createComponentOwner(owner),item=signal(data.item),index=signal(data.index);
-      const start=marker(cursor,data.label);
+      const label="rv:item:"+keyLabel(data.id);
+      const start=marker(cursor,label);
       owned.run(()=>render(item,index)(cursor,owned));
-      const finish=marker(cursor,"/"+data.label);
+      const finish=marker(cursor,"/"+label);
       entries.set(data.id,{owner:owned,start,end:finish,item,index});
     }
     if(!cursor.creating)end=marker(cursor,"/rv:each");
     let first=true;
     owner.run(()=>effect(()=>{
-      const next=snapshot();
+      const {items:next,seen:wanted}=snapshot();
       if(first){first=false;return;}
       untrack(()=>batch(()=>{
-        const wanted=new Set(next.map(x=>x.id));
         const rows=next.map(data=>entries.get(data.id));
+        // Validate the whole snapshot before publishing any item changes.
+        if(entries.size===next.length && rows.every((row,i)=>row?.index()===i)){
+          for(const data of next)rows[data.index]!.item.set(data.item);
+          return;
+        }
         const discard=(entry:Entry)=>{
           try { entry.owner.dispose(); }
           finally { removeBetween(entry.start,entry.end);entry.start.remove();entry.end.remove(); }

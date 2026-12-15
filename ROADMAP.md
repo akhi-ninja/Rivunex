@@ -10,3 +10,5 @@
 9. Benchmarks, accessibility, interoperability and release hardening.
 
 Each phase requires tests and documentation; no npm publishing until readiness.
+
+See the [proposed web stability milestones](docs/web-stability.md) for the scope and evidence needed before a stable release.
