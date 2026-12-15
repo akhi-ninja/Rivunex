@@ -1,0 +1,73 @@
+name: Publish Rivunex web 1.0
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_run:
+        description: Successful main CI push run ID
+        required: true
+        type: string
+      candidate_sha:
+        description: Reviewed 40-character main commit SHA
+        required: true
+        type: string
+      plan_sha256:
+        description: SHA-256 of the reviewed release-plan.json
+        required: true
+        type: string
+      approval:
+        description: Type publish web 1.0.0 or resume web 1.0.0 after reconciling npm
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: rivunex-npm-alpha # Share the existing registry write lock.
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && github.repository == 'akhi-ninja/Rivunex' && github.run_attempt == 1
+    environment: npm-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      CANDIDATE_RUN: ${{ inputs.candidate_run }}
+      CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+      PLAN_SHA256: ${{ inputs.plan_sha256 }}
+      APPROVAL: ${{ inputs.approval }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          registry-url: https://registry.npmjs.org
+      - name: Verify main checks and retrieve the reviewed web archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$APPROVAL" == "publish web 1.0.0" || "$APPROVAL" == "resume web 1.0.0" ]]
+          [[ "$CANDIDATE_RUN" =~ ^[0-9]+$ && "$PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          test "$CANDIDATE_SHA" = "$GITHUB_SHA"
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$repo/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          for file in ci security browser native comparative; do
+            run=$(gh api "$repo/actions/workflows/$file.yml/runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=1")
+            jq -e --arg sha "$GITHUB_SHA" '.workflow_runs[0] | .head_sha==$sha and .head_branch=="main" and .event=="push" and .conclusion=="success"' <<< "$run"
+            if [[ "$file" == ci ]]; then
+              test "$(jq -r '.workflow_runs[0].id' <<< "$run")" = "$CANDIDATE_RUN"
+            fi
+          done
+          gh api "$repo/actions/runs/$CANDIDATE_RUN/artifacts" | jq -e '[.artifacts[] | select(.name=="rivunex-web-core-candidate" and .expired==false)] | length==1'
+          gh run download "$CANDIDATE_RUN" --name rivunex-web-core-candidate --dir "$RUNNER_TEMP/web"
+          node scripts/publish-web.mjs "$RUNNER_TEMP/web" --verify
+      - name: Publish reviewed web archives and verify npm integrity and latest tags
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: node scripts/publish-web.mjs "$RUNNER_TEMP/web" --publish
