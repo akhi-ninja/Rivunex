@@ -27,7 +27,8 @@ const profile=createForm({nickname:"",alerts:false},{
  onSubmit:values=>{saved.set(values.nickname+(values.alerts?" subscribed":" saved"));}
 });
 const nickname=profile.field("nickname");
-const stop=mount(document.querySelector("#app"),()=>Theme({mode:"light",children:[
+const Counter=inspector.profile("Counter",()=>element("p",{attrs:{id:"count"}},[text(inspector.trackBinding("Counter","count",count))]));
+const stop=mount(document.querySelector("#app"),inspector.profile("App",()=>Theme({mode:"light",children:[
  element("form",bindForm(profile),[
    element("label",{attrs:{htmlFor:"nickname"}},[text("Nickname")]),
    element("input",{...bindField(nickname,"nickname-error"),attrs:{id:"nickname"}}),
@@ -49,7 +50,7 @@ const stop=mount(document.querySelector("#app"),()=>Theme({mode:"light",children
    ready:value=>element("p",{},[text(value)])
  }),
  element("h1",{},[text("Browser integration")]),
- element("p",{attrs:{id:"count"}},[text(inspector.trackBinding("Counter","count",count))]),
+ child(Counter,{}),
  Button({label:"Increment",onPress:()=>count.update(n=>n+1)}),
  Button({label:"Reverse",onPress:()=>items.set([...items()].reverse())}),
  element("ul",{attrs:{id:"rows"}},[each(items,item=>item.id,item=>element("li",{},[text(()=>item().label),element("input",{attrs:{"aria-label":"Edit "+item().label}})]))]),
@@ -65,7 +66,7 @@ const stop=mount(document.querySelector("#app"),()=>Theme({mode:"light",children
      details: {load: async () => state => element("h2", {}, [text("Details " + state.match.params.id)])}
    }
  })
-]}),{});
+]})),{});
 await router.start();
 const root=document.querySelector("#hydration");
 const initial=await fetch("/hydration.html").then(r=>{if(!r.ok)throw Error("SSR fixture unavailable");return r.text();});

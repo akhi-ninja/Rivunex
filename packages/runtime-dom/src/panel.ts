@@ -1,4 +1,4 @@
-import type { BindingInspector, LiveRuntimeInspector } from "./inspector.js";
+import type { ProfilingInspector, LiveRuntimeInspector } from "./inspector.js";
 
 const styles = `
 :host{display:block;max-width:100%;color-scheme:dark}
@@ -20,6 +20,11 @@ input::placeholder{color:#b1bfd2}
 button{background:#243247;cursor:pointer}
 button:hover{background:#344861}
 :focus-visible{outline:2px solid #86e6d3;outline-offset:-3px}
+ul{list-style:none;padding:0;margin:0}
+ul[aria-label]{overflow:auto;max-height:45vh}
+li:has(>ul){padding-bottom:0;padding-right:0}
+ul ul{margin:10px 0 0;border-left:2px solid #477a79}
+ul small{color:#86e6d3}
 ol{list-style:none;margin:0;padding:0;overflow:auto;max-height:min(55vh,26rem)}
 li,p{padding:13px 18px;margin:0;border-top:1px solid #2b374a;color:#c4cfe0;overflow-wrap:anywhere}
 strong{color:#fff;font:600 14px/1.6 ui-monospace,monospace}
@@ -27,7 +32,7 @@ small{display:block;color:#ffc180;margin:2px 0 4px;font:13px/1.5 ui-monospace,mo
 `;
 
 /** Attach an inline development panel. Disposal preserves the inspector and host contents. */
-export function mountRuntimePanel(host: HTMLElement, inspector: LiveRuntimeInspector & Partial<Pick<BindingInspector, "bindings">>): () => void {
+export function mountRuntimePanel(host: HTMLElement, inspector: LiveRuntimeInspector & Partial<Pick<ProfilingInspector, "bindings" | "components">>): () => void {
   const doc = host.ownerDocument;
   function make<K extends keyof HTMLElementTagNameMap>(tag: K, label = "") {
     const node = doc.createElement(tag);
@@ -68,7 +73,44 @@ export function mountRuntimePanel(host: HTMLElement, inspector: LiveRuntimeInspe
   state.hidden = true;
   root.append(state);
 
+  const tree = make("details");
+  tree.open = true;
+  const titleTree = make("summary", "Component profiles");
+  const size = make("output");
+  titleTree.append(size);
+  const roots = make("ul");
+  roots.setAttribute("aria-label", "Profiled components");
+  roots.tabIndex = 0;
+  tree.append(titleTree, roots);
+  root.append(tree);
+
   function render() {
+    const profiles = inspector.components?.() ?? [];
+    tree.hidden = !profiles.length;
+    size.textContent = String(profiles.length);
+    const lists = new Map<number, HTMLUListElement>();
+    const nodes = new Map<number, HTMLLIElement>();
+    const fragment = doc.createDocumentFragment();
+    // Parents register before their children. Build detached to preserve the scroll container.
+    for (const row of profiles) {
+      const item = make("li");
+      item.append(make("strong", row.name + " #" + row.id),
+        make("small", "Setup " + row.setupMs.toFixed(2) + " ms"),
+        doc.createTextNode(row.reads + " reads · " + row.unchanged + " unchanged · " +
+          row.readMs.toFixed(2) + " ms total"));
+      nodes.set(row.id, item);
+      const parent = row.parentId === null ? undefined : nodes.get(row.parentId);
+      if (parent && row.parentId !== null) {
+        let list = lists.get(row.parentId);
+        if (!list) {
+          list = make("ul");
+          lists.set(row.parentId, list);
+          parent.append(list);
+        }
+        list.append(item);
+      } else fragment.append(item);
+    }
+    roots.replaceChildren(fragment);
     const bindings = inspector.bindings?.() ?? [];
     state.hidden = !bindings.length;
     total.textContent = String(bindings.length);
