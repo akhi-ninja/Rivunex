@@ -1,4 +1,4 @@
-import type { ProfilingInspector, LiveRuntimeInspector } from "./inspector.js";
+import type { TimelineInspector, LiveRuntimeInspector } from "./inspector.js";
 
 const styles = `
 :host{display:block;max-width:100%;color-scheme:dark}
@@ -25,6 +25,9 @@ ul[aria-label]{overflow:auto;max-height:45vh}
 li:has(>ul){padding-bottom:0;padding-right:0}
 ul ul{margin:10px 0 0;border-left:2px solid #477a79}
 ul small{color:#86e6d3}
+mark{background:#4b321c;color:#ffd9a1;padding:2px 6px;margin-left:8px;border-radius:4px;font-size:12px}
+meter{display:block;width:100%;margin-top:6px;accent-color:#86e6d3}
+li:has(>mark)>meter{accent-color:#ffc180}
 ol{list-style:none;margin:0;padding:0;overflow:auto;max-height:min(55vh,26rem)}
 li,p{padding:13px 18px;margin:0;border-top:1px solid #2b374a;color:#c4cfe0;overflow-wrap:anywhere}
 strong{color:#fff;font:600 14px/1.6 ui-monospace,monospace}
@@ -32,7 +35,7 @@ small{display:block;color:#ffc180;margin:2px 0 4px;font:13px/1.5 ui-monospace,mo
 `;
 
 /** Attach an inline development panel. Disposal preserves the inspector and host contents. */
-export function mountRuntimePanel(host: HTMLElement, inspector: LiveRuntimeInspector & Partial<Pick<ProfilingInspector, "bindings" | "components">>): () => void {
+export function mountRuntimePanel(host: HTMLElement, inspector: LiveRuntimeInspector & Partial<Pick<TimelineInspector, "bindings" | "components" | "profileReport" | "clearTimeline">>): () => void {
   const doc = host.ownerDocument;
   function make<K extends keyof HTMLElementTagNameMap>(tag: K, label = "") {
     const node = doc.createElement(tag);
@@ -84,7 +87,72 @@ export function mountRuntimePanel(host: HTMLElement, inspector: LiveRuntimeInspe
   tree.append(titleTree, roots);
   root.append(tree);
 
+  const timeline = make("details");
+  const caption = make("summary", "Performance timeline");
+  const summary = make("output");
+  caption.append(summary);
+  const tools = make("div");
+  const download = make("button", "Download JSON");
+  const resetTimeline = make("button", "Clear timeline");
+  download.type = resetTimeline.type = "button";
+  tools.append(download, resetTimeline);
+  const note = make("p");
+  const events = make("ol");
+  events.setAttribute("aria-label", "Performance samples");
+  events.tabIndex = 0;
+  timeline.append(caption, tools, note, events);
+  root.append(timeline);
+
+  function save() {
+    const view = doc.defaultView;
+    const report = inspector.profileReport?.();
+    if (!view || !report) return;
+    const link = make("a");
+    const blob = new view.Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+    const url = view.URL.createObjectURL(blob);
+    link.href = url;
+    link.download = "rivunex-profile.json";
+    try { link.click(); }
+    finally { view.setTimeout(() => view.URL.revokeObjectURL(url), 1000); }
+  }
+  const clearSamples = () => inspector.clearTimeline?.();
+  download.addEventListener("click", save);
+  resetTimeline.addEventListener("click", clearSamples);
+
+  function renderTimeline() {
+    const report = inspector.profileReport?.();
+    timeline.hidden = !report || (!report.samples.length && !timeline.open);
+    if (!report) return new Set<number>();
+    const { samples, slowMs, dropped } = report;
+    const slow = samples.filter(sample => sample.slow);
+    summary.textContent = slow.length + " slow / " + samples.length;
+    note.textContent = samples.length
+      ? "Newest first · Slow at " + slowMs + " ms · " + dropped + " older samples discarded"
+      : "Waiting for a component setup or binding read.";
+    download.disabled = !samples.length;
+    resetTimeline.hidden = !inspector.clearTimeline;
+    if (timeline.open) {
+      const max = Math.max(0.01, slowMs, ...samples.map(sample => sample.durationMs));
+      events.replaceChildren(...samples.slice().reverse().map(sample => {
+        const item = make("li");
+        const label = sample.component + " #" + sample.id;
+        item.append(make("strong", label + (sample.binding ? " · " + sample.binding : " · setup")));
+        if (sample.slow) item.append(make("mark", "Slow"));
+        const meter = make("meter");
+        meter.setAttribute("aria-label", "Duration in milliseconds");
+        meter.max = max;
+        meter.value = sample.durationMs;
+        item.append(make("small", sample.durationMs.toFixed(2) + " ms · started at " +
+          sample.startMs.toFixed(2) + " ms"), meter);
+        return item;
+      }));
+    } else events.replaceChildren();
+    return new Set(slow.map(sample => sample.id));
+  }
+  timeline.addEventListener("toggle", renderTimeline);
+
   function render() {
+    const slowIds = renderTimeline();
     const profiles = inspector.components?.() ?? [];
     tree.hidden = !profiles.length;
     size.textContent = String(profiles.length);
@@ -98,6 +166,7 @@ export function mountRuntimePanel(host: HTMLElement, inspector: LiveRuntimeInspe
         make("small", "Setup " + row.setupMs.toFixed(2) + " ms"),
         doc.createTextNode(row.reads + " reads · " + row.unchanged + " unchanged · " +
           row.readMs.toFixed(2) + " ms total"));
+      if (slowIds.has(row.id)) item.append(make("mark", "Slow"));
       nodes.set(row.id, item);
       const parent = row.parentId === null ? undefined : nodes.get(row.parentId);
       if (parent && row.parentId !== null) {
@@ -146,6 +215,9 @@ export function mountRuntimePanel(host: HTMLElement, inspector: LiveRuntimeInspe
   const unsubscribe = inspector.subscribe(render);
   return () => {
     unsubscribe();
+    timeline.removeEventListener("toggle", renderTimeline);
+    download.removeEventListener("click", save);
+    resetTimeline.removeEventListener("click", clearSamples);
     clear.removeEventListener("click", reset);
     search.removeEventListener("input", render);
     container.remove();

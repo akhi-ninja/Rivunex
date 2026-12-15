@@ -59,6 +59,20 @@ try{
    assert.equal(await profile.locator(":scope > strong").textContent(),"App #1");
    assert.match(await profile.locator("ul li").textContent(),/Counter #2Setup .* ms2 reads · 0 unchanged/);
    assert.equal(await page.locator("#count").textContent(),"1");
+   await page.locator("summary").filter({hasText:"Performance timeline"}).click();
+   const samples=page.getByRole("list",{name:"Performance samples"});
+   await samples.locator("meter").first().waitFor();
+   assert.equal(await samples.locator("meter").count(),4);
+   const [download]=await Promise.all([
+     page.waitForEvent("download"),
+     page.getByRole("button",{name:"Download JSON"}).click()
+   ]);
+   const report=JSON.parse(await readFile(await download.path(),"utf8"));
+   assert.deepEqual(report.samples.map(s=>s.phase),["setup","setup","read","read"]);
+   assert.equal(report.samples.at(-1).binding,"count");
+   await page.getByRole("button",{name:"Clear timeline"}).click();
+   await page.getByText("Waiting for a component setup or binding read.",{exact:true}).waitFor();
+   assert.equal(await samples.locator("meter").count(),0);
    await page.locator("#rows li").first().evaluate(el=>{window.originalRow=el;});
    const field=page.getByLabel("Edit Second");
    await field.fill("Rivunex");

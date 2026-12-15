@@ -47,6 +47,28 @@ export interface ProfilingInspector extends BindingInspector {
   components(): readonly ComponentProfile[];
 }
 
+export interface ProfileSample {
+  readonly id: number;
+  readonly component: string;
+  readonly phase: "setup" | "read";
+  readonly binding?: string;
+  readonly startMs: number;
+  readonly durationMs: number;
+  readonly slow: boolean;
+}
+
+export interface ProfileReport {
+  readonly version: 1;
+  readonly slowMs: number;
+  readonly dropped: number;
+  readonly samples: readonly ProfileSample[];
+}
+
+export interface TimelineInspector extends ProfilingInspector {
+  profileReport(): ProfileReport;
+  clearTimeline(): void;
+}
+
 function checkLabel(label: string): void {
   if (typeof label !== "string" || !/^[A-Za-z_$][\w.$-]{0,79}$/.test(label)) {
     throw new TypeError("Use a static identifier of up to 80 characters");
@@ -79,7 +101,10 @@ export function formatRuntimeDiagnostic(event: RuntimeDiagnostic): string {
 }
 
 /** One bounded history per application, with no global listeners or automatic logging. */
-export function createRuntimeInspector(limit = 50): ProfilingInspector {
+export function createRuntimeInspector(limit = 50, slowMs = 16): TimelineInspector {
+  if (!Number.isFinite(slowMs) || slowMs < 0) {
+    throw new RangeError("Slow threshold must be a finite non-negative number of milliseconds");
+  }
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) {
     throw new RangeError("Inspector limit must be an integer from 1 to 1000");
   }
@@ -87,6 +112,19 @@ export function createRuntimeInspector(limit = 50): ProfilingInspector {
   const parent = createContext<number | null>(null);
   const profiles = new Map<number, { -readonly [K in keyof ComponentProfile]: ComponentProfile[K] }>();
   let nextId = 0;
+  const samples: ProfileSample[] = [];
+  let dropped = 0;
+  function record(row: ComponentProfile, startMs: number, durationMs: number, binding?: string) {
+    if (samples.length === limit) {
+      samples.shift();
+      dropped++;
+    }
+    samples.push(Object.freeze({
+      id: row.id, component: row.name, phase: binding === undefined ? "setup" : "read",
+      binding, startMs, durationMs, slow: durationMs >= slowMs,
+    }));
+    changed();
+  }
   const bindings = new Map<symbol, BindingEntry>();
   const entries: RuntimeEntry[] = [];
   const listeners = new Set<() => void | Promise<void>>();
@@ -111,6 +149,15 @@ export function createRuntimeInspector(limit = 50): ProfilingInspector {
       listeners.add(notify);
       return () => { listeners.delete(notify); };
     },
+    profileReport: () => Object.freeze({
+      version: 1 as const, slowMs, dropped, samples: Object.freeze(samples.slice()),
+    }),
+    clearTimeline() {
+      if (!samples.length) return;
+      samples.length = 0;
+      dropped = 0;
+      changed();
+    },
     components: () => Object.freeze([...profiles.values()].map(row => Object.freeze({ ...row }))),
     profile(name, setup) {
       checkLabel(name);
@@ -130,7 +177,7 @@ export function createRuntimeInspector(limit = 50): ProfilingInspector {
         try {
           const result = setup(props);
           row.setupMs = performance.now() - start;
-          changed();
+          record(row, start, row.setupMs);
           return result;
         } catch (error) {
           profiles.delete(id);
@@ -162,7 +209,7 @@ export function createRuntimeInspector(limit = 50): ProfilingInspector {
           owner.reads++;
           owner.readMs += elapsed;
           if (last?.current === current) owner.unchanged++;
-          changed();
+          record(owner, start, elapsed, name);
         }
         if (last?.current !== current) {
           if (!last && bindings.size >= limit) return value;
