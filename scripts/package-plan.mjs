@@ -7,13 +7,15 @@ import {createHash} from "node:crypto";
 const root=fileURLToPath(new URL("../",import.meta.url));
 const read=async p=>JSON.parse(await readFile(p,"utf8"));
 import {webNames,webVersion} from "./web-core.mjs";
+import {aiName,aiVersion,coreVersion} from "./ai-release.mjs";
 import {candidateVersion} from "./release-version.mjs";
 const args=process.argv.slice(2);
 const web=args[0]==="--web-candidate";
-const version=web?webVersion:candidateVersion;
-const pack=web||args[0]==="--pack"||args[0]==="--public-candidate";
-const publicCandidate=web||args[0]==="--public-candidate";
-if(args.length&&(!pack||args.length!==2))throw Error("Usage: package-plan.mjs [--web-candidate NEW_OUTPUT_DIR | --pack NEW_OUTPUT_DIR | --public-candidate NEW_OUTPUT_DIR]");
+const ai=args[0]==="--ai-candidate";
+const version=ai?aiVersion:web?webVersion:candidateVersion;
+const publicCandidate=web||ai||args[0]==="--public-candidate";
+const pack=publicCandidate||args[0]==="--pack";
+if(args.length&&(!pack||args.length!==2))throw Error("Usage: package-plan.mjs [--ai-candidate | --web-candidate | --pack | --public-candidate] NEW_OUTPUT_DIR");
 const packages=new Map();
 for(const entry of (await readdir(join(root,"packages"),{withFileTypes:true})).filter(e=>e.isDirectory()).sort((a,b)=>a.name.localeCompare(b.name))){
  const dir=join(root,"packages",entry.name),manifest=await read(join(dir,"package.json"));
@@ -38,14 +40,15 @@ function visit(name){
  }
  visiting.delete(name);done.add(name);order.push(name);
 }
-for(const name of web?webNames:packages.keys())visit(name);
+for(const name of ai?[aiName]:web?webNames:packages.keys())visit(name);
 function targets(value){
  if(typeof value==="string")return [value];
  if(value&&typeof value==="object")return Object.values(value).flatMap(targets);
  throw Error("Unsupported package export target");
 }
-const report={version:1,proposedVersion:version,mode:web?"web-core-candidate":publicCandidate?"public-candidate-validation":pack?"private-pack-validation":"plan",publicationAuthorized:false,packages:[]};
-for(const name of order){
+const report={version:1,proposedVersion:version,mode:ai?"ai-candidate":web?"web-core-candidate":publicCandidate?"public-candidate-validation":pack?"private-pack-validation":"plan",publicationAuthorized:false,packages:[]};
+// Validate the workspace graph above, then use the published core for the standalone AI release.
+for(const name of ai?[aiName]:order){
  const {manifest:m,dir}=packages.get(name);
  const paths=[...targets(m.exports),...Object.values(m.bin??{})];
  for(const path of paths){
@@ -72,8 +75,12 @@ if(pack){
      const m=structuredClone(manifest);m.version=version;m.homepage=homepage;m.funding=funding;
      // Public candidate artifacts are explicitly selected; source workspaces remain private.
      // This command only packs; it never publishes.
-     if(publicCandidate){delete m.private;m.publishConfig={access:"public",tag:web?"latest":"alpha",registry:"https://registry.npmjs.org/"};}
-     for(const section of ["dependencies","optionalDependencies","peerDependencies"])for(const dep of Object.keys(m[section]??{}))if(packages.has(dep))m[section][dep]=version;
+     if(publicCandidate){delete m.private;m.publishConfig={access:"public",tag:web||ai?"latest":"alpha",registry:"https://registry.npmjs.org/"};}
+     if(ai){
+       if(item.internalDependencies.join()!=="@rivunex/core")throw Error("Review changed AI dependencies");
+       m.description="Streaming AI chat and server providers for Rivunex web apps";
+     }
+     for(const section of ["dependencies","optionalDependencies","peerDependencies"])for(const dep of Object.keys(m[section]??{}))if(packages.has(dep))m[section][dep]=ai?coreVersion:version;
      m.repository={type:"git",url:"git+https://github.com/akhi-ninja/Rivunex.git",directory:"packages/"+item.name.split("/")[1]};
      await writeFile(join(stage,"package.json"),JSON.stringify(m,null,2)+"\n");
      await cp(join(dir,"dist"),join(stage,"dist"),{recursive:true});

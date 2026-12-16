@@ -32,6 +32,7 @@ for(const path of pages){
  assert.equal(Boolean(doc.querySelector('script[src="/chat.js"][type="module"]')),isAI);
  assert.equal(Boolean(doc.querySelector('link[href="/chat.css"]')),isAI);
  assert.equal(Boolean(doc.querySelector('#rivunex-chat[data-mode="embedded"]')),isAI);
+ if(isAI)assert.ok([...doc.querySelectorAll("pre code")].some(node=>node.textContent==="npm install @rivunex/ai@1.1.0"));
  if(path===join(root,"docs/getting-started/index.html")){
    assert.equal(doc.querySelector("a[download]")?.getAttribute("href"),"/"+starterPath);
    const snippets=[...doc.querySelectorAll("pre code")].map(node=>node.textContent);

@@ -1,0 +1,90 @@
+name: Stage or verify @rivunex/ai 1.1.0
+on:
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: Stage AI for npm review, resume after reconciliation, or verify after npm 2FA approval
+        type: choice
+        required: true
+        default: verify ai 1.1.0
+        options:
+          - verify ai 1.1.0
+          - stage ai 1.1.0
+          - resume staging ai 1.1.0
+      candidate_run:
+        description: Successful main CI push run ID
+        required: true
+        type: string
+      candidate_sha:
+        description: Reviewed 40-character main commit SHA
+        required: true
+        type: string
+      plan_sha256:
+        description: SHA-256 of the reviewed release-plan.json
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: rivunex-npm-alpha # Share the existing registry write lock.
+  cancel-in-progress: false
+env:
+  CANDIDATE_RUN: ${{ inputs.candidate_run }}
+  CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+  PLAN_SHA256: ${{ inputs.plan_sha256 }}
+  APPROVAL: ${{ inputs.approval }}
+jobs:
+  stage:
+    if: >-
+      github.repository == 'akhi-ninja/Rivunex' && github.actor == 'akhi-ninja' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      (inputs.approval == 'stage ai 1.1.0' || inputs.approval == 'resume staging ai 1.1.0')
+    environment: npm-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.24.0' # npm 11.21.3 supports staging and provenance
+          registry-url: https://registry.npmjs.org
+      - name: Verify all five main checks and the reviewed AI archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/prepare-web.mjs "$RUNNER_TEMP/ai" --ai
+      - name: Stage only for manual 2FA approval on npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_STAGE_TOKEN }}
+        run: node scripts/publish-web.mjs "$RUNNER_TEMP/ai" --stage --ai
+
+  verify-public:
+    if: >-
+      github.repository == 'akhi-ninja/Rivunex' && github.ref == 'refs/heads/main' &&
+      inputs.approval == 'verify ai 1.1.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.24.0'
+      - name: Recover the approved plan and check public integrity and the latest tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/prepare-web.mjs "$RUNNER_TEMP/ai" --ai
+          node scripts/publish-web.mjs "$RUNNER_TEMP/ai" --require-published --ai
+      - name: Test a fresh npm installation and verify provenance
+        run: |
+          node scripts/verify-lockfile.mjs
+          npm ci --ignore-scripts
+          node scripts/test-ai-consumer.mjs "$RUNNER_TEMP/ai/rivunex-ai-1.1.0.tgz" --from-registry
