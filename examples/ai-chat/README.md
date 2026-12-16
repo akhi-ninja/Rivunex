@@ -49,6 +49,8 @@ Cloud requests send your prompt and recent history to the selected service and c
 - [demo.ts](demo.ts) provides deterministic examples. It does no inference.
 - [build.mjs](build.mjs) uses the Rivunex compiler and runtime boundary plugin. The browser receives only the compiled client and styles.
 
+The app sends up to 32,000 UTF-16 code units of conversation text, leaving room for the system message within the server's 32,768 limit. Older exchanges drop out in complete pairs as the conversation grows. If the question alone exceeds the limit, shorten it in the input and send again.
+
 This is a local development server. Anyone with access to the loopback interface can send requests. For a hosted app, use your own authenticated server route with origin checks, per-user quotas, request limits and timeouts. See the [AI reference](../../packages/ai/README.md).
 
 ## Verification

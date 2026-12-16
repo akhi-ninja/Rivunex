@@ -1,14 +1,14 @@
 import {batch,signal,untrack} from "@rivunex/core";
 import {AIError,createAI,type AIClient,type Message,type TextEvent} from "./client.js";
-import {eventData,failed,invalid,jsonRecord,positive,streamingProvider} from "./events.js";
+import {chatBodyBytes,eventData,failed,invalid,jsonRecord,positive,streamingProvider} from "./events.js";
 import {createAIState} from "./reactive.js";
 
 export type ChatOptions=(
   | {readonly endpoint:string;readonly fetch?:typeof fetch;readonly client?:never}
   | {readonly client:AIClient;readonly endpoint?:never;readonly fetch?:never}
-)&{readonly maxTurns?:number};
+)&{readonly maxTurns?:number;readonly maxInputChars?:number};
 
-function remoteClient(endpoint:string,transport:typeof fetch){
+function remoteClient(endpoint:string,transport:typeof fetch,maxInputChars:number){
   // Resolve only relative paths on the current origin. Do not follow authentication redirects.
   if(typeof endpoint!=="string"||!/^\/(?!\/)/.test(endpoint)||/[\\\s#]/.test(endpoint)){
     throw new AIError("invalid-request","Expected a same-origin chat path");
@@ -34,7 +34,7 @@ function remoteClient(endpoint:string,transport:typeof fetch){
     if(!finish)throw invalid();
     yield finish;
   });
-  return createAI({provider,model:"server"});
+  return createAI({provider,model:"server",maxInputChars});
 }
 
 const turn=(role:"user"|"assistant",content:string):Message=>Object.freeze({role,content});
@@ -44,7 +44,10 @@ const empty:readonly Message[]=Object.freeze([]);
 export function createChat(options:ChatOptions){
   const maxTurns=positive(options.maxTurns??10);
   if(maxTurns>50)throw new AIError("invalid-request","At most 50 turns are supported");
-  const client=options.client??remoteClient(options.endpoint,options.fetch??globalThis.fetch);
+  const maxInputChars=positive(options.maxInputChars??100_000);
+  const encoder=options.client?undefined:new TextEncoder();
+  const bytes=(value:unknown)=>encoder?encoder.encode(JSON.stringify(value)).byteLength:0;
+  const client=options.client??remoteClient(options.endpoint,options.fetch??globalThis.fetch,maxInputChars);
   const state=createAIState(client);
   const input=signal<readonly Message[]>(empty);
   let history=empty,disposed=false;
@@ -58,14 +61,29 @@ export function createChat(options:ChatOptions){
   async function send(content:string){
     if(disposed)throw new Error("Chat disposed");
     if(typeof content!=="string"||!content.trim())throw new AIError("invalid-request","Enter a message");
+    const user=turn("user",content);
+    if(content.length>maxInputChars)throw new AIError("limit","Message exceeds input limit");
+    let charsLeft=maxInputChars-content.length;
+    let bytesLeft=chatBodyBytes-bytes({messages:[user]});
+    if(bytesLeft<0)throw new AIError("limit","Message exceeds request byte limit");
     // A completion effect may send again before the previous run promise resolves.
     // Snapshot the finished pair synchronously, without subscribing the caller.
     if(untrack(state.status)==="complete")history=untrack(messages);
-    const start=Math.max(0,history.length-2*(maxTurns-1));
-    const next=Object.freeze([...history.slice(start),turn("user",content)]);
+    // Retain a continuous suffix of whole pairs. Each pair adds two JSON commas.
+    let start=history.length;
+    const earliest=Math.max(0,history.length-2*(maxTurns-1));
+    while(start>earliest){
+      const question=history[start-2],answer=history[start-1];
+      charsLeft-=question.content.length+answer.content.length;
+      if(charsLeft<0)break;
+      if(encoder)bytesLeft-=bytes(question)+bytes(answer)+2;
+      if(bytesLeft<0)break;
+      start-=2;
+    }
+    const next=Object.freeze([...history.slice(start),user]);
     return batch(()=>{
       input.set(next);
-      return state.run({messages:next});
+      return state.runWithResult({messages:next});
     });
   }
   function clear(){

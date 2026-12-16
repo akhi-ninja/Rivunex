@@ -1,5 +1,5 @@
 import {AIError,type AIClient,type Message,type TextEvent} from "./client.js";
-import {decodeBody,jsonRecord,positive} from "./events.js";
+import {chatBodyBytes,decodeBody,jsonRecord,positive} from "./events.js";
 
 export interface ChatHandlerOptions {
   readonly ai:AIClient;
@@ -10,7 +10,6 @@ export interface ChatHandlerOptions {
   readonly timeoutMs?:number;
 }
 
-const maxBytes=128*1024;
 const headers={"cache-control":"private, no-store","x-content-type-options":"nosniff"};
 const reject=(status:number)=>new Response(null,{
   status,headers:status===405?{...headers,allow:"POST"}:headers
@@ -18,7 +17,7 @@ const reject=(status:number)=>new Response(null,{
 
 async function readMessages(request:Request,signal:AbortSignal):Promise<Message[]>{
   let body="";
-  for await(const part of decodeBody(request.body,maxBytes,signal))body+=part;
+  for await(const part of decodeBody(request.body,chatBodyBytes,signal))body+=part;
   const input=jsonRecord(body);
   const values=input.messages;
   if(Object.keys(input).length!==1||!Array.isArray(values)||values.length%2!==1||values.length>99){
@@ -42,7 +41,7 @@ export function createChatHandler(options:ChatHandlerOptions){
   return async function handle(request:Request):Promise<Response>{
     if(request.method!=="POST")return reject(405);
     if(request.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!=="application/json")return reject(415);
-    if(Number(request.headers.get("content-length"))>maxBytes)return reject(413);
+    if(Number(request.headers.get("content-length"))>chatBodyBytes)return reject(413);
     try{if(await options.authorize(request)!==true)return reject(403);}
     catch{return reject(403);}
     const controller=new AbortController();

@@ -55,6 +55,45 @@ test("end-to-end fetch chat streams reactive text, forwards usage and bounds con
   await assert.rejects(chat.send("late"),/disposed/);
 });
 
+test("follow-ups keep the newest complete pairs that fit alongside the next question",async()=>{
+  const requests:ModelRequest[]=[];
+  const ai=createAI({model:"test",maxInputChars:12,provider:{async generate(req){
+    requests.push(req);
+    return {text:"ok"};
+  }}});
+  const handle=createChatHandler({ai,authorize:()=>true,system:"sys"});
+  const chat=createChat({endpoint,maxInputChars:9,fetch:async(_,init)=>handle(new Request(url,init))});
+  await chat.send("123456789");
+  await chat.send("aa");
+  await chat.send("bb");
+  await chat.send("c");
+  await chat.send("dd");
+  assert.deepEqual(requests.map(req=>req.messages.map(m=>m.content)),[
+    ["sys","123456789"],["sys","aa"],["sys","aa","ok","bb"],
+    ["sys","aa","ok","bb","ok","c"],["sys","bb","ok","c","ok","dd"]
+  ]);
+  await assert.rejects(chat.send("1234567890"),{code:"limit"});
+  assert.equal(requests.length,5);
+  assert.equal(chat.status(),"complete");
+  assert.throws(()=>createChat({endpoint,maxInputChars:0}));
+});
+
+test("HTTP history also fits the JSON byte limit after escaping and UTF-8 encoding",async()=>{
+  const sizes:number[]=[];
+  const handle=createChatHandler({ai:client(buffered),authorize:()=>true});
+  const chat=createChat({endpoint,fetch:async(_,init)=>{
+    sizes.push(new TextEncoder().encode(String(init?.body)).byteLength);
+    return handle(new Request(url,init));
+  }});
+  await chat.send("界".repeat(30_000));
+  await chat.send("\u0001".repeat(10_000));
+  assert.equal(chat.status(),"complete");
+  assert.equal(chat.messages().length,2);
+  await assert.rejects(chat.send("\u0001".repeat(22_000)),{code:"limit"});
+  assert.equal(sizes.length,2);
+  assert.ok(sizes.every(size=>size<=128*1024));
+});
+
 test("a synchronous follow-up on completion includes the finished turn exactly once",async()=>{
   const calls:ModelRequest[]=[];
   const ai=client({async generate(req){
@@ -62,14 +101,14 @@ test("a synchronous follow-up on completion includes the finished turn exactly o
     return {text:"reply "+calls.length};
   }});
   const chat=createChat({client:ai,maxTurns:2});
-  let followUp:Promise<void>|undefined;
+  let followUp:ReturnType<typeof chat.send>|undefined;
   const stop=effect(()=>{
     if(chat.status()==="complete"&&!followUp)followUp=chat.send("second");
   });
   try{
-    await chat.send("first");
+    assert.equal(await chat.send("first"),"complete");
     assert.ok(followUp);
-    await followUp;
+    assert.equal(await followUp,"complete");
     assert.deepEqual(calls[1].messages.map(m=>m.content),["first","reply 1","second"]);
     assert.deepEqual(chat.messages().map(m=>m.content),["first","reply 1","second","reply 2"]);
     await chat.send("third");
@@ -85,7 +124,7 @@ test("failed and cancelled follow-ups preserve the last successful pair until cl
     return {text:"reply"};
   }})});
   await chat.send("first");
-  await chat.send("failed");
+  assert.equal(await chat.send("failed"),"error");
   assert.equal(chat.status(),"error");
   const pending=chat.send("cancelled");
   chat.cancel();
@@ -117,16 +156,18 @@ test("new messages, cancellation and clear discard stale work without committing
   const old=chat.send("old");
   await ready;
   assert.equal(chat.response(),"partial");
-  await chat.send("new");
-  resume();await old;
+  assert.equal(await chat.send("new"),"complete");
+  resume();
+  assert.equal(await old,"cancelled");
+  assert.equal(chat.status(),"complete");
   assert.ok(calls[0].signal?.aborted);
   assert.deepEqual(chat.messages().map(m=>m.content),["new","reply"]);
-  const cancel=chat.send("stop");chat.cancel();await cancel;
+  const cancel=chat.send("stop");chat.cancel();assert.equal(await cancel,"cancelled");
   assert.equal(chat.status(),"cancelled");
   assert.ok(calls[2].signal?.aborted);
   await chat.send("next");
   assert.deepEqual(calls[3].messages.map(m=>m.content),["next"]);
-  const ongoing=chat.send("clear");chat.clear();await ongoing;
+  const ongoing=chat.send("clear");chat.clear();assert.equal(await ongoing,"cancelled");
   assert.equal(chat.status(),"idle");
   assert.deepEqual(chat.messages(),[]);
   await assert.rejects(chat.send("  "),/message/);

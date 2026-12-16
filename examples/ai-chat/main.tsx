@@ -1,14 +1,17 @@
-import {createAI,createChat} from "@rivunex/ai";
+import {AIError,createAI,createChat} from "@rivunex/ai";
 import {effect,onDispose,onMount,signal} from "@rivunex/core";
 import {each,mount} from "@rivunex/runtime-dom";
 import {demoProvider} from "./demo.ts";
 
 function Chat({embedded,provider}:{embedded:boolean;provider:string}){
+  // Reserve room for the server's system message within its 32,768 character cap.
+  const maxInputChars=32_000;
   const chat=embedded
-    ?createChat({client:createAI({model:"demo",provider:demoProvider})})
-    :createChat({endpoint:"/api/chat"});
+    ?createChat({client:createAI({model:"demo",provider:demoProvider}),maxInputChars})
+    :createChat({endpoint:"/api/chat",maxInputChars});
   onDispose(chat.dispose);
   const draft=signal("");
+  const feedback=signal("");
   const input={current:null as HTMLInputElement|null};
   const list={current:null as HTMLOListElement|null};
   let follow=true;
@@ -24,6 +27,7 @@ function Chat({embedded,provider}:{embedded:boolean;provider:string}){
   });
   const pending=()=>chat.status()==="running";
   const summary=()=>{
+    if(feedback())return feedback();
     const tokens=chat.usage()?.outputTokens;
     if(pending())return "Receiving reply…";
     if(chat.status()==="cancelled")return "Stopped";
@@ -36,7 +40,12 @@ function Chat({embedded,provider}:{embedded:boolean;provider:string}){
     follow=true;
     draft.set("");
     input.current?.focus();
-    void chat.send(value.trim());
+    feedback.set("");
+    void chat.send(value.trim()).catch(error=>{
+      draft.set(value);
+      feedback.set(error instanceof AIError&&error.code==="limit"
+        ?"Message too long. Shorten it and send again.":"Could not start a reply.");
+    });
   }
   function submit(event:SubmitEvent){
     event.preventDefault();
@@ -44,6 +53,7 @@ function Chat({embedded,provider}:{embedded:boolean;provider:string}){
   }
   function clear(){
     chat.clear();
+    feedback.set("");
     draft.set("");
     input.current?.focus();
   }
@@ -74,7 +84,7 @@ function Chat({embedded,provider}:{embedded:boolean;provider:string}){
     <ol ref={list} tabIndex={0} aria-label="Conversation" aria-busy={pending()?"true":"false"}><Transcript/></ol>
     <form onSubmit={submit}>
       <input ref={input} value={draft()} aria-label="Your message" placeholder="Ask a question…"
-        onInput={event=>draft.set((event.currentTarget as HTMLInputElement).value)}/>
+        onInput={event=>{feedback.set("");draft.set((event.currentTarget as HTMLInputElement).value);}}/>
       <button type="submit" disabled={!draft().trim()||pending()} hidden={pending()}>Send</button>
       <button type="button" onClick={chat.cancel} hidden={!pending()}>Stop</button>
     </form>

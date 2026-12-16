@@ -1,5 +1,6 @@
 import {AIError,type AIProvider,type ModelRequest,type TextEvent} from "./client.js";
 
+export const chatBodyBytes=128*1024;
 export const invalid=()=>new AIError("invalid-response","Invalid AI stream");
 export const failed=()=>new AIError("provider-error","AI request failed");
 export const aborted=()=>new AIError("aborted","AI request cancelled");

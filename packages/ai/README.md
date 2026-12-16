@@ -13,7 +13,7 @@ import { onDispose } from "@rivunex/core";
 import { createChat } from "@rivunex/ai";
 
 function Chat() {
-  const chat = createChat({ endpoint: "/api/chat", maxTurns: 10 });
+  const chat = createChat({ endpoint: "/api/chat", maxTurns: 10, maxInputChars: 32_000 });
   onDispose(chat.dispose);
   return (
     <section>
@@ -26,8 +26,9 @@ function Chat() {
 }
 ```
 
-- `send(text)` starts a new reply and cancels an active one. Await it and check `status()` for the outcome. Empty input and sends after disposal reject. Request failures set `error()`.
-- `messages()` includes the active question and any partial text. The next request includes only completed pairs and the new question. History stays in this controller. The default window is 10 turns including the new question. The maximum is 50.
+- `await chat.send(text)` returns `"complete"`, `"error"` or `"cancelled"` for that particular turn, even if a new send has started. A new valid question cancels the active one. Empty or oversized questions and sends after disposal reject before starting a request.
+- `messages()` includes the active question and any partial text. Each request includes the newest completed pairs that fit alongside the new question. The default window is 10 turns including the new question. The maximum is 50.
+- `maxInputChars` limits the combined message content in UTF-16 code units. It defaults to 100,000. Set it to fit your server budget after reserving space for server instructions. HTTP requests also respect the 128 KiB JSON limit after escaping and UTF-8 encoding. The server enforces its own limits independently.
 - `response()`, `status()`, `error()` and `usage()` are reactive getters. Status is idle, running, complete, cancelled or error. Usage depends on the provider.
 - `cancel()` leaves the partial reply visible. `clear()` cancels and erases local history. `dispose()` ends the controller's lifetime. None of these operations can retract data already sent to a service.
 - For an in-process fixture, pass `{ client: createAI({ model, provider }) }` in place of the endpoint. Use only browser-safe providers in a client bundle.
@@ -97,4 +98,4 @@ This parses generated text locally. It does not request a provider-native schema
 
 `createAI` accepts a custom provider implementing `generate` and optionally `stream`. Without a stream implementation, the client emits one buffered delta. A stream must end with a finish event. The client checks input and output character limits. The requested output token limit is forwarded to the provider. Reported usage cannot enforce a billing cap.
 
-`createAIState` from `@rivunex/ai/reactive` exposes text, status, error and usage signals for individual requests. It supports cancellation, reset and disposal. Supply a cooperative provider and use safe public messages for custom AIError instances. Enable the [Vite boundary plugin](../vite/README.md#explicit-runtime-boundary-plugin) to detect server-only imports in browser code.
+`createAIState` from `@rivunex/ai/reactive` exposes text, status, error and usage signals for the current request. Use `runWithResult(input)` to await a specific outcome. The existing `run(input)` still resolves to void. It supports cancellation, reset and disposal. Supply a cooperative provider and use safe public messages for custom AIError instances. Enable the [Vite boundary plugin](../vite/README.md#explicit-runtime-boundary-plugin) to detect server-only imports in browser code.

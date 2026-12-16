@@ -61,6 +61,14 @@ try{
   assert.equal(await chat.locator("img").count(),0);
   await clear.click();
   assert.equal(await chat.getByRole("listitem").count(),0);
+  const tooLong="x".repeat(32_001);
+  await message.fill(tooLong);
+  await send.click();
+  await chat.getByText("Message too long. Shorten it and send again.").waitFor();
+  assert.equal(await message.inputValue(),tooLong);
+  assert.equal(await chat.getByRole("listitem").count(),0);
+  await clear.click();
+  await chat.getByText("Ready",{exact:true}).waitFor();
   await page.goto("/docs/getting-started/");
   await page.context().grantPermissions(["clipboard-read","clipboard-write"],{origin:"https://docs.test"});
   await page.getByRole("button",{name:"Copy main.tsx"}).click();
