@@ -56,7 +56,9 @@ test("real HTTP round trip through a loopback model fixture keeps configuration 
   }});
   t.after(()=>close(server));
   const source=await (await fetch(origin+"/chat.js")).text();
-  assert.doesNotMatch(source,/server-only-test-model|api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com|OPENAI_API_KEY/);
+  for(const marker of ["server-only-test-model","api.openai.com","api.anthropic.com","generativelanguage.googleapis.com","OPENAI_API_KEY"]){
+    assert.ok(!source.includes(marker),"Server configuration in client code");
+  }
   const chat=connect(origin);
   await chat.send("Hi");
   assert.equal(chat.response(),"hello world");

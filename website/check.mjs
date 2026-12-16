@@ -69,6 +69,10 @@ for(const path of pages){
 assert.ok(sources.has("docs/releases/web-1.0.md"));
 for(const source of sources)await readFile(new URL("../"+source,import.meta.url));
 await readFile(join(root,"chat.css"));
-assert.doesNotMatch(await readFile(join(root,"chat.js"),"utf8"),/api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com/);
+const browserScript=await readFile(join(root,"chat.js"),"utf8");
+// Inspect the whole bundle for a leaked server adapter, regardless of where its URL occurs.
+for(const marker of ["api.openai.com","api.anthropic.com","generativelanguage.googleapis.com"]){
+ assert.ok(!browserScript.includes(marker),"Server provider in the chat bundle");
+}
 await readFile(join(root,"docs.js"));await readFile(join(root,"style.css"));assert.match(await readFile(join(root,"logo.svg"),"utf8"),/<svg\b/);await readFile(join(root,"sitemap.xml"));await readFile(join(root,"robots.txt"));
 console.log("Verified",pages.length,"pages, starter ZIP, npm links, internal navigation, basic SEO and preliminary accessibility checks");
