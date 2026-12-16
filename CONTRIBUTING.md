@@ -2,11 +2,13 @@
 
 Thank you for helping build an independent, lightweight universal application framework. Contributions from developers of all experience levels are welcome.
 
-## Getting started
+To build an application with published packages, follow [Getting started](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/). The steps below build the framework from source.
+
+## Contributor setup
 
 1. Search existing issues before opening a new issue. Report bugs with a minimal reproduction; discuss substantial features and breaking changes before implementation.
 2. Fork the repository, clone your fork and create a focused branch from main.
-3. Use Node.js 22.13 or newer and npm. Run `npm install --ignore-scripts`, `npm run typecheck`, `npm test` and `npm run build` from the repository root. A reviewed lockfile and npm ci migration are required before public release.
+3. Use Node.js 22.13 or newer and npm. Run `npm ci --ignore-scripts`, `npm run typecheck` and `npm test` from the repository root. For documentation changes, also run [the website checks](website/README.md).
 4. Add or update automated tests for every major behavioral change, and regression tests for fixes. Update documentation and public API examples.
 5. Open a pull request describing the problem, solution, test evidence, compatibility and performance implications. Keep unrelated changes separate.
 

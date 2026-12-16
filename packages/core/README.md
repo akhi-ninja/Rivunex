@@ -1,5 +1,11 @@
 # @rivunex/core
 
+[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/core/v/1.0.0) · [Quick start](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) · [Guide](https://rivunex-akhininjas-projects.vercel.app/docs/components/)
+
+```sh
+npm install @rivunex/core@1.0.0
+```
+
 Platform-neutral synchronous component setup and ownership. `component` preserves a typed setup function; `instantiate` executes setup once and returns its output, owner and disposer. Context values inherit from explicit or current component owners; `provide`, `inject` and `onDispose` are synchronous setup APIs. Props are read-only by convention; reactive props can be supplied as signals. The DOM renderer and TSX compiler are separate packages. Context is synchronous. Owners must be disposed when a component or request ends.
 
 ## Client lifecycle

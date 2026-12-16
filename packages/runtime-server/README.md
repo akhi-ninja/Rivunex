@@ -1,16 +1,21 @@
 # @rivunex/runtime-server
 
-Experimental DOM-free HTML rendering for server and static output.
+[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/runtime-server/v/1.0.0) · [Quick start](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) · [Guide](https://rivunex-akhininjas-projects.vercel.app/docs/rendering/)
 
-```ts
-import { compile } from "@rivunex/compiler";
-import { renderToString, element, text } from "@rivunex/runtime-server";
-
-const compiled = compile("export default () => <h1>Hello</h1>", { target: "server" });
-const html = renderToString(() => element("h1", {}, [text("Hello")]), {});
+```sh
+npm install @rivunex/runtime-server@1.0.0
 ```
 
-The server target uses the same restricted JSX lowering as the DOM target, but imports server instructions. Component setup/rendering is synchronous and each invocation disposes its owned scope. Create mutable stores per request and dispose them explicitly when appropriate. Do not store user data in module globals.
+DOM-free HTML rendering for server and static output.
+
+```ts
+import { renderToString, element, text } from "@rivunex/runtime-server";
+
+const html = renderToString(() => element("h1", {}, [text("Hello")]), {});
+console.log(html); // <h1>Hello</h1>
+```
+
+For TSX, also install `@rivunex/compiler@1.0.0` as a development dependency. Set its target to `server` so the generated code imports server instructions. Component setup/rendering is synchronous and each invocation disposes its owned scope. Create mutable stores per request and dispose them explicitly when appropriate. Do not store user data in module globals.
 
 - renderWithData awaits external data before synchronous rendering. Async components and suspense are not supported.
 - renderToStream returns a pull-driven UTF-8 Web Stream.

@@ -1,5 +1,7 @@
 # @rivunex/offline
 
+> **Experimental workspace.** This package is outside the [web 1.0 release](https://rivunex-akhininjas-projects.vercel.app/docs/releases/). See the [guide](https://rivunex-akhininjas-projects.vercel.app/docs/offline/) for context.
+
 Experimental single-owner offline mutation queue, with asynchronous string storage contract, in-memory adapter and optional IndexedDB adapter. Use the same asynchronous storage shape with existing store persistence where appropriate. The queue stores a version-1 envelope, serializes enqueue/sync/recovery operations, persists attempts before sending and removes entries only after an applied result and successful persistence. Payloads are JSON-serialized snapshots; JSON serialization may normalize values and invoke custom serialization hooks, so callers must validate plain JSON data first. Corrupt or unsupported persisted envelopes are rejected, not silently erased.
 
 ```ts

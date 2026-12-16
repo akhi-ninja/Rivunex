@@ -6,11 +6,38 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Rivunex is an experimental TypeScript framework targeting fine-grained reactive web, server and native mobile applications, with standalone state management and optional AI tooling. No traditional virtual DOM or dependency on React or Vue is planned.
+Rivunex is a TypeScript framework for reactive web apps. Read signals in TSX, update the DOM directly and render HTML on the server. **Web 1.0.0 is available on npm** for [ten packages](docs/releases/web-1.0.md).
 
-[Documentation](https://rivunex-akhininjas-projects.vercel.app/) · [Sponsor Rivunex](https://github.com/sponsors/akhi-ninja)
+[Getting started](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) · [Package reference](https://rivunex-akhininjas-projects.vercel.app/docs/packages/) · [Release notes](docs/releases/web-1.0.md) · [Sponsor Rivunex](https://github.com/sponsors/akhi-ninja)
 
-Rivunex is in developer preview. The [web 1.0 candidate](docs/releases/web-1.0.md) covers ten packages for browser applications and server rendering. Publication is pending. See the [web release plan](docs/web-stability.md) for testing and upgrade guidance.
+## Quick start
+
+Use Node.js 24 with npm or Node.js 22.x from 22.13 onward. [Download the starter ZIP](https://rivunex-akhininjas-projects.vercel.app/rivunex-starter.zip), extract it, then open a terminal in the folder containing `package.json`.
+
+```sh
+npm install
+npm run dev
+```
+
+Open the URL printed by Vite. Click **Increment** twice, then **Reset**. Edit `main.tsx` to change the heading. Stop the server with Ctrl+C to build and preview the app.
+
+```sh
+npm run build
+npm run preview
+```
+
+The build typechecks the app and writes the production files to `dist/`. Deploy the contents of that directory to a static host. The [starter source](examples/web-quickstart/) and the [step-by-step guide](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) also show how to start with an empty directory.
+
+## Install in a Vite project
+
+In a Vite 7 or 8 project with TypeScript, install the runtime and TSX tools.
+
+```sh
+npm install --save-exact @rivunex/core@1.0.0 @rivunex/runtime-dom@1.0.0
+npm install --save-dev --save-exact @rivunex/compiler@1.0.0 @rivunex/vite@1.0.0
+```
+
+Register `rivunex()` from `@rivunex/vite` in your [Vite configuration](examples/web-quickstart/vite.config.mjs). Apply the [TypeScript JSX settings](examples/web-quickstart/tsconfig.json), provide a root element with `id="app"` and load the [TSX entry](examples/web-quickstart/main.tsx) as a module.
 
 <!-- platinum:start -->
 ## Platinum Sponsor
@@ -20,34 +47,18 @@ Rivunex is in developer preview. The [web 1.0 candidate](docs/releases/web-1.0.m
 Thank you to [**MYC.dev**](https://myc.dev/), the official Platinum Sponsor of Rivunex. MYC.dev helps you build websites, full-stack web apps and native mobile apps with AI.
 <!-- platinum:end -->
 
-## Vision
+## Web 1.0 and experimental features
 
-- Lightweight signal-driven core and direct rendering.
-- Server rendering, static generation and technical SEO.
-- Standalone state and store management with framework adapters.
-- Platform-neutral component contracts for native iOS and Android.
-- Optional AI SDK and AI-aware compiler tooling.
+The stable packages cover reactivity, component ownership, state, rendering, hydration, routing, TSX compilation and Vite. See the [migration guide](docs/releases/web-1.0.md#upgrade-an-application) and [public npm verification](https://github.com/akhi-ninja/Rivunex/actions/runs/49906904531).
 
-Experimental implementations now exist for these areas; see the guides and package documentation for supported subsets and limitations.
+The CLI still targets preview packages. Native hosts, AI integrations, framework adapters, the application server, static generation, SEO helpers, UI, accessibility tooling and offline sync remain experimental. See the [roadmap](ROADMAP.md).
 
-## Development example
+## Working on the framework
 
-Run `npm ci --ignore-scripts`, `npm run build`, and `npm run dev:example` to start the experimental Vite counter. See [Vite integration](packages/vite/README.md). Packages remain private development workspaces.
-
-## Experimental project CLI
-
-After building the workspace, run `npm run rivunex -- create my-app --template basic`. See [CLI documentation](packages/cli/README.md) for basic, SSR, SSG and full-stack starters and local package setup.
+Clone this repository for framework development. From the root, run `npm ci --ignore-scripts`, `npm run build`, then `npm run dev:example`. Source workspaces use private development versions. The [website](website/README.md) uses Rivunex server rendering and static generation. Maintainers can find the release checks in the [web release guide](docs/web-stability.md).
 
 ## Community
 
 Contributions of code, tests, documentation, accessibility feedback and architecture proposals are welcome. Read the [contributor guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), [governance](GOVERNANCE.md) and [security policy](SECURITY.md).
 
 Licensed under the [MIT License](LICENSE).
-
-## Developer-preview packaging
-
-See [npm release preparation](docs/npm-release-plan.md) for the release process, private tarball inspection and public release prerequisites. No npm packages are published by the preparation commands. See the [first developer-preview candidate release notes](docs/releases/0.1.0-alpha.1.md).
-
-## Documentation portal
-
-Build the framework-powered documentation site with `npm run build` and `npm run docs:build`. See [website instructions](website/README.md). The portal is built using Rivunex's own server runtime and SSG. [Read the documentation](https://rivunex-akhininjas-projects.vercel.app/).

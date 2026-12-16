@@ -1,6 +1,8 @@
 # @rivunex/cli
 
-Experimental dependency-free Node CLI. From the Rivunex repository run npm install and npm run build, then:
+> **Preview CLI.** The generated projects target alpha packages. To build a stable web 1.0 app, use the [npm quick start](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/).
+
+To try the experimental CLI from the repository, run `npm ci --ignore-scripts` and `npm run build`, then use these commands.
 
 ```sh
 npm run rivunex -- create my-app --template basic

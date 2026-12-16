@@ -1,6 +1,8 @@
-# Web core 1.0 release plan
+# Web core 1.0 release record and procedure
 
-Target public availability by **December 31, 2026**. Aim for a December 29 launch so there are two days to verify installation and address distribution issues. No intervening alpha publication is planned. A candidate is a test artifact and does not establish public availability.
+Rivunex web **1.0.0** shipped on **December 16, 2026**. [Start a new app](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) or [upgrade from a preview](releases/web-1.0.md). The following procedures are for maintainers.
+
+**The release is complete.** Do not stage 1.0.0 again. Use the original reviewed archives for historical integrity checks. Even a README edit changes a tarball digest. A future release needs its own version, review and approval.
 
 ## Scope
 
@@ -69,14 +71,9 @@ After publication, run `node scripts/web-registry.mjs /tmp/rivunex-web --require
 
 CI also opens all generated documentation pages in Chromium, follows the keyboard skip link and checks code reflow and accessibility at both widths. Review any contrast checks flagged for the home page gradient against its brightest background before sign-off.
 
-## December milestones
+## Publication evidence
 
-| Date | Evidence to collect |
-| --- | --- |
-| 15–18 | Review the API scope, start the first web-only build and check npm ownership, publishing access and version availability for each package. |
-| 19–23 | Run a stateful browser app and an SSR site against the candidate. Record accessibility, performance, navigation, form state, hydration, upgrade and rollback results. |
-| 24–28 | Resolve blockers, freeze the exact main commit, rerun all checks, complete the [security review](release-security-checklist.md) and verify the web-only publication process. |
-| 29–31 | After explicit release approval, publish only the reviewed web artifacts in dependency order. Verify all ten registry integrity values, provenance and latest tags, then install the public packages in clean applications before announcing availability. |
+The [public verification workflow](https://github.com/akhi-ninja/Rivunex/actions/runs/49906904531) verified all ten **1.0.0** registry integrity values and `latest` tags against the reviewed archives. It also checked a fresh npm installation and provenance. See the [release notes](releases/web-1.0.md) for the scope, evidence limits and rollback steps.
 
 ## Release decision
 

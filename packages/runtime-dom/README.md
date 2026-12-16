@@ -1,6 +1,12 @@
 # @rivunex/runtime-dom
 
-Experimental direct DOM runtime. No virtual DOM or React/Vue dependency. Uses explicit mount instructions and reactive readers; The Rivunex compiler lowers supported TSX to these instructions.
+[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/runtime-dom/v/1.0.0) · [Quick start](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) · [Guide](https://rivunex-akhininjas-projects.vercel.app/docs/components/)
+
+```sh
+npm install @rivunex/runtime-dom@1.0.0
+```
+
+Direct DOM runtime. No virtual DOM or React/Vue dependency. It uses explicit mount instructions and reactive readers. The Rivunex compiler lowers supported TSX to these instructions.
 
 ```ts
 import { signal } from "@rivunex/core";

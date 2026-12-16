@@ -1,6 +1,6 @@
 # Security Policy
 
-Rivunex is in early development and has no supported production release yet. Security reports about the current development branch are welcome.
+The [web 1.0 release](docs/releases/web-1.0.md) covers ten stable npm packages. We welcome security reports about released packages and the development branch. Please identify the package and installed version or the source commit.
 
 ## Reporting vulnerabilities
 
@@ -20,4 +20,4 @@ Initial automated dependency audit, dependency review and CodeQL workflows are d
 
 ## Threat model and release evidence
 
-Review the [threat model](docs/threat-model.md) for significant changes and every public release. Use the [release security gate](docs/release-security-checklist.md) to record evidence and blockers. High/critical actionable SAST and dependency findings block merge and release; lower severity findings require triage, owner and remediation tracking. No public release is currently approved. Reported security workflow success is not evidence of enforced branch review or complete absence of vulnerabilities.
+Review the [threat model](docs/threat-model.md) for significant changes and every public release. Use the [release security gate](docs/release-security-checklist.md) to record evidence and blockers. High/critical actionable SAST and dependency findings block merge and release; lower severity findings require triage, owner and remediation tracking. Web 1.0.0 was approved and published. Each future release requires its own review and explicit approval. Reported security workflow success is not evidence of enforced branch review or complete absence of vulnerabilities.

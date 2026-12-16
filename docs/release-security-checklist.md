@@ -1,6 +1,6 @@
 # Release security gate
 
-All public npm publishing remains disabled until explicitly approved. For each release candidate record the exact commit, reviewer, date and links to evidence. A checked item must have evidence; this checklist is not evidence of compliance.
+Each public npm release needs explicit approval. The [completed web 1.0.0 release](web-stability.md#publication-evidence) grants no approval for future versions. For each release candidate record the exact commit, reviewer, date and links to evidence. A checked item must have evidence; this checklist is not evidence of compliance.
 
 For [web 1.0](web-stability.md#stable-web-release-procedure), record the staging run, the ten archive checksums and npm approval with 2FA. A separate GitHub deployment reviewer is optional for this release. Keep code review and any configured GitHub protections in effect. Staging a new name can create a public `0.0.0-stage` placeholder.
 
@@ -22,6 +22,6 @@ For [web 1.0](web-stability.md#stable-web-release-procedure), record the staging
 
 Maintain a review record containing finding identifier, source, affected component/version, severity, applicability, evidence, owner, remediation target and approval. High/critical exploitable dependency or SAST findings block merge/release. Unknown applicability is not evidence of non-exploitability. Incompatible licenses block release until resolved or reviewed with documented legal basis. Non-exploitable findings may be documented in VEX with justification and evidence, but existing automated audit gates do not consume VEX; never suppress a finding simply to pass CI. Lower severity findings require triage and tracked remediation. No blanket exceptions.
 
-## Current blockers
+## Checks before each release
 
 CI checks the workspace and browser tool lockfiles and requires full action commit IDs. Before release, verify repository protections, human approval enforcement, registry ownership, trusted publishing, final candidate review and public npm provenance. Do not publish on the basis of this checklist alone.

@@ -1,6 +1,12 @@
 # @rivunex/hydration
 
-Experimental strict hydration for a restricted component subset with conditional and keyed list boundaries. Compile the server entry with target "server" and render it with renderHydratable. Compile the corresponding browser entry with target "hydration" and call hydrate(container, setup, props) with matching initial data. Existing elements and nonempty text nodes are reused; empty text nodes are inserted between versioned comment markers. Reactive readers and event handlers attach to existing elements. Disposal detaches owned resources but leaves existing server nodes in place.
+[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/hydration/v/1.0.0) · [Quick start](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) · [Guide](https://rivunex-akhininjas-projects.vercel.app/docs/rendering/)
+
+```sh
+npm install @rivunex/hydration@1.0.0
+```
+
+Strict hydration for a restricted component subset with conditional and keyed list boundaries. Compile the server entry with target "server" and render it with renderHydratable. Compile the corresponding browser entry with target "hydration" and call hydrate(container, setup, props) with matching initial data. Existing elements and nonempty text nodes are reused; empty text nodes are inserted between versioned comment markers. Reactive readers and event handlers attach to existing elements. Disposal detaches owned resources but leaves existing server nodes in place.
 
 Mismatch detection checks marker order, text, element type/namespace, expected attributes and selected properties. It does not sanitize existing server markup or validate unexpected attributes. Hydrate only trusted server output. Input value and checked state are preserved during initial attachment; applications should explicitly reconcile user edits. A failed attachment throws HydrationMismatch and cleans listeners/effects; remounting is opt-in. Application setup side effects cannot be rolled back.
 

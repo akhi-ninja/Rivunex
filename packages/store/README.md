@@ -1,6 +1,12 @@
 # @rivunex/store
 
-Experimental, framework-independent state management for browser, server and native JavaScript runtimes. Depends only on @rivunex/reactivity. No DOM or UI framework dependency.
+[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/store/v/1.0.0) · [Quick start](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) · [Guide](https://rivunex-akhininjas-projects.vercel.app/docs/state/)
+
+```sh
+npm install @rivunex/store@1.0.0
+```
+
+Framework-independent state management for browser, server and native JavaScript runtimes. Depends only on @rivunex/reactivity. No DOM or UI framework dependency.
 
 ```ts
 import { defineStore } from "@rivunex/store";

@@ -1,6 +1,6 @@
 # Threat model — development baseline
 
-Scope: current experimental Rivunex source and eventual npm artifacts, not every application built with it. Review this model for material architecture changes and each public release. This is a preliminary analysis, not a penetration test or an independent security assessment.
+This model covers the Rivunex source workspaces and the [published web packages](releases/web-1.0.md). Applications should review their own data flows separately. Review this model for material architecture changes and each public release. This is a preliminary analysis, not a penetration test or an independent security assessment.
 
 ## Assets and trust boundaries
 
@@ -17,7 +17,7 @@ Assets include source integrity, package credentials, build artifacts, applicati
 | Offline | Tampered data, duplicate delivery, cross-account leakage | Versioned envelope, bounded queue, explicit conflict handling | Server authorization/idempotency, per-user storage, no cross-tab locking or encryption |
 | Native | Privileged JS execution, resource leaks, device privacy | Trusted bundled code only, restricted host operations, policy-gated device contracts | Swift/Kotlin build/device validation, permission and lifecycle review; not a sandbox |
 | Dependencies/CI | Malicious dependency, compromised action, artifact substitution | Audit, dependency review, CodeQL, limited permissions, no lifecycle scripts | Reviewed lockfile, immutable action pins, provenance, native dependency inventory |
-| Release | Credential compromise, wrong package/version, unreviewed tarball | Private packages until explicit release approval | Trusted publishing setup, package content audit, signed/attested release evidence |
+| Release | Credential compromise, wrong package/version, unreviewed tarball | Private source workspaces, reviewed web archives, explicit staging approval and npm 2FA | Trusted publishing setup, package content audit, signed/attested release evidence |
 
 ## Release review
 

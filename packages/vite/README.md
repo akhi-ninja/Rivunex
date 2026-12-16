@@ -1,6 +1,12 @@
 # @rivunex/vite
 
-Experimental plugin for Vite 7 and 8. New browser starters use Vite 8. Existing Vite 7 projects can keep their current configuration. Use Node 22.13+ and build workspace packages before running the example.
+[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/vite/v/1.0.0) · [Quick start](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) · [TSX components](https://rivunex-akhininjas-projects.vercel.app/docs/components/)
+
+```sh
+npm install --save-dev @rivunex/vite@1.0.0
+```
+
+TSX plugin for Vite 7 and 8. New browser starters use Vite 8. Existing Vite 7 projects can keep their current configuration. Use Node.js 24 or Node.js 22.x from 22.13 onward.
 
 ```js
 import {defineConfig} from "vite";
@@ -10,7 +16,7 @@ export default defineConfig({plugins:[rivunex()]});
 
 The pre-transform handles .jsx and .tsx, skips node_modules, virtual IDs and asset queries, selects the server target for SSR and DOM by default for client builds. Set clientTarget to "hydration" for a hydration entry graph; targetFor can explicitly override individual modules. Include/exclude predicates scope transforms. Compiler warnings/errors reach Vite diagnostics and source maps are returned to Vite. Development updates default to full-page reload. Explicit HMR is opt-in (see below). Vite provides production bundling and dynamic-import splitting.
 
-From repository root: npm install, npm run build, npm run dev:example, or npm run build:example. The counter is a browser-only example. No automatic SSR server, island manifest, automatic semantic typechecking, automatic runtime boundary enforcement or production deployment adapter yet. Do not expose secrets in browser modules. Vite is a development/build tool, not a Rivunex browser runtime dependency.
+To try the repository example, run `npm ci --ignore-scripts` and `npm run build` from the root, then `npm run dev:example` or `npm run build:example`. The counter is a browser-only example. No automatic SSR server, island manifest, automatic semantic typechecking, automatic runtime boundary enforcement or production deployment adapter yet. Do not expose secrets in browser modules. Vite is a development/build tool, not a Rivunex browser runtime dependency.
 
 
 ## Explicit runtime boundary plugin

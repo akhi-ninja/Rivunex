@@ -1,5 +1,7 @@
 # npm lockfile bootstrap
 
+**Historical setup record.** The lockfile is committed. Use `npm ci --ignore-scripts` from the repository root for normal development. See [Contributing](../CONTRIBUTING.md).
+
 The release candidate requires a real npm-generated lockfile, not a manually invented dependency resolution. The initial CI bootstrap preserves the existing lifecycle-script-disabled installation path only while the repository has no committed lockfile. CI validates the generated npm v3 lockfile and uploads the actual package-lock.json as the npm-lockfile-candidate artifact. It prints a SHA-256 digest. Use the artifact from a successful run for the exact reviewed commit, verify its digest, review dependency versions/sources/integrities and commit it in a dedicated PR. Do not auto-commit unreviewed artifacts.
 
 Once the lockfile is present, CI and the security audit workflow use npm ci --ignore-scripts rather than resolving new dependencies. A subsequent PR must remove the missing-lockfile fallback entirely to make locked installation mandatory. Run npm ci, npm audit, full CI and inspect SBOM output on that PR. A successful generated artifact does not establish reproducibility until the actual file is committed and clean locked installs pass.

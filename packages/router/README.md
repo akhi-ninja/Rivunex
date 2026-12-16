@@ -1,6 +1,12 @@
 # @rivunex/router
 
-Experimental universal route matching and reactive navigation, independent of the DOM renderer. Use a fresh router per server request.
+[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/router/v/1.0.0) · [Quick start](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) · [Guide](https://rivunex-akhininjas-projects.vercel.app/docs/routing/)
+
+```sh
+npm install @rivunex/router@1.0.0
+```
+
+Universal route matching and reactive navigation, independent of the DOM renderer. Use a fresh router per server request.
 
 ```ts
 import {createRouter, createMemoryHistory} from "@rivunex/router";

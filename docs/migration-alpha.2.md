@@ -1,5 +1,7 @@
 # Moving from 0.1.0-alpha.1 to the alpha.2 candidate
 
+> **Historical preview documentation.** For stable apps, follow [Getting started](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) and the [web 1.0.0 release notes](releases/web-1.0.md). The alpha workflow is outside this release.
+
 This guide covers staged tarballs. Publication requires a separate release decision.
 
 ## Application checklist

@@ -1,5 +1,7 @@
 # @rivunex/agents
 
+> **Experimental workspace.** This package is outside the [web 1.0 release](https://rivunex-akhininjas-projects.vercel.app/docs/releases/). See the [guide](https://rivunex-akhininjas-projects.vercel.app/docs/ai/) for context.
+
 Optional experimental server-side, sequential agent orchestration built on @rivunex/ai. Register explicit tools with a typed parser, authorization callback and execution function. Approval defaults to required; explicitly set approvalRequired:false only for operations that do not need per-call consent. A trusted approval callback must verify the actual validated input and current user; never delegate approval to the model. Tool authorization always runs before approval. Each invocation has request-local observations and counters.
 
 ```ts

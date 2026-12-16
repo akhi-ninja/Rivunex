@@ -1,11 +1,10 @@
 // Curated guides, intentionally separate from rendering and deployment.
+import {quickStart} from "./quickstart.mjs";
+
 export const sections=[
-{slug:"getting-started",title:"Getting started",group:"Start here",description:"Build your first Rivunex application from the development workspace.",blocks:[
-["p","Rivunex is an experimental MIT-licensed TypeScript framework. Source workspaces are private. The web 1.0 candidate covers ten packages. See Releases for the supported scope and migration instructions."],
-["h","Build from source"],["code","git clone https://github.com/akhi-ninja/Rivunex.git\ncd Rivunex\nnpm ci --ignore-scripts\nnpm run build\nnpm run dev:example"],
-["h","Create a project"],["code","npm run rivunex -- create my-app --template basic"],
-["p","The CLI creates starter files without overwriting an existing project. Choose basic for a Vite 8 counter, ssg for static HTML, ssr for a Node server or fullstack for a server with a sample products API. The plugin also supports existing Vite 7 projects. The preview CLI still targets the alpha series. Use the web release guide to test the 1.0 archives."],["link","CLI documentation","packages/cli/README.md"]]},
+{slug:"getting-started",title:"Getting started",group:"Start here",description:"Build your first Rivunex 1.0 app with TypeScript and Vite. Run a counter locally and build it for production.",blocks:quickStart},
 {slug:"reactivity",title:"Signals and reactivity",group:"Core concepts",description:"Fine-grained state, computed values and owned effects.",blocks:[
+["code","npm install @rivunex/core@1.0.0","Terminal"],
 ["p","Signals are callable readers. Writes invalidate dependent computations; effects run synchronously after batching. No component-wide virtual DOM diff is required."],
 ["code",'import { signal, computed, effect, batch } from "@rivunex/core";\nconst count = signal(0);\nconst doubled = computed(() => count() * 2);\nconst stop = effect(() => console.log(doubled()));\nbatch(() => { count.set(1); count.set(2); });\nstop();\ndoubled.dispose();'],
 ["h","Updates and recovery"],
@@ -13,8 +12,9 @@ export const sections=[
 ["p","When a computed read throws, a later read retries the calculation. Changes to its tracked inputs also wake subscribers, so valid data can restore the view."],
 ["h","Ownership"],["p","Use component owners and cleanup functions to release subscriptions and other resources. Computed functions should be pure."],["link","Reactivity reference","packages/reactivity/README.md"]]},
 {slug:"state",title:"State management",group:"Core concepts",description:"Standalone stores and optional framework adapters.",blocks:[
+["code","npm install @rivunex/store@1.0.0","Terminal"],
 ["code",'import { createStore } from "@rivunex/store";\nconst store = createStore(() => ({ count: 0 }));\nconst stop = store.subscribe(() => console.log(store.getState()));\nstore.setState(s => ({ count: s.count + 1 }));\nstop();\nstore.destroy();'],
-["p","Stores use immutable snapshot conventions. Create stores per request for SSR. Optional React, Vue, Angular and Svelte adapters are separate packages, not core dependencies."],
+["p","Stores use immutable snapshot conventions. Create stores per request for SSR. React, Vue, Angular and Svelte adapters remain experimental in the repository."],
 ["h", "Inspecting state and saving preferences"],
 ["p", "This browser example saves the compact layout preference and keeps the draft in memory. Use a pure selector to include only non-sensitive fields in the development inspector."],
 ["code", "import { createStore, inspectStore, persistStore } from \"@rivunex/store\";\n\nconst prefs = createStore(() => ({ compact: false, draft: \"\" }));\nconst stop = persistStore(prefs, {\n  storage: localStorage, key: \"layout\", version: 1, deduplicate: true,\n  encode: state => state.compact,\n  decode(value, version) {\n    if (version !== 1 || typeof value !== \"boolean\") throw Error(\"Invalid layout\");\n    return { compact: value, draft: \"\" };\n  },\n  onError: () => console.warn(\"Layout storage unavailable\")\n});\nconst log = inspectStore(prefs, {\n  select: state => ({ compact: state.compact }),\n  limit: 20\n});\nprefs.setState(state => ({ ...state, compact: true }));\nconsole.table(log.entries());\nlog.dispose();\nstop();\nprefs.destroy();"],
@@ -22,6 +22,7 @@ export const sections=[
 ["p", "Both persistStore and persistStoreAsync support deduplicate. Enable it only for a key with one writer. The adapter skips writes matching the last successful read or write. Failed writes remain eligible for retry on the next update."],
 ["link","Store reference","packages/store/README.md"]]},
 {slug:"components",title:"Components and UI",group:"Core concepts",description:"Direct mount instructions, TSX and reusable UI contracts.",blocks:[
+["url","Set up the TSX starter with npm","/docs/getting-started/"],
 ["code",'import { signal } from "@rivunex/core";\nimport { mount } from "@rivunex/runtime-dom";\nconst App = () => {\n  const count = signal(0);\n  return <button type="button" onClick={() => count.update(n => n + 1)}>{count()}</button>;\n};\nmount(document.querySelector("#app")!, App, {});'],
 ["h","Children and element refs"],
 ["p","Render nested JSX with {props.children} or {children}. Use a ref to access a DOM element from onMount. Server rendering skips intrinsic refs, and hydration attaches them after the markup matches."],
@@ -71,28 +72,33 @@ export const sections=[
 ["h","Editable lists"],
 ["p","Use each with a stable key such as a record ID. Reordering keeps the original row elements and moves only the ranges that need to change position. The renderer attempts to restore the focused input and its text selection after a move."],
 ["code",'import { each, element, text } from "@rivunex/runtime-dom";\nimport { signal } from "@rivunex/core";\n\nconst rows = signal([{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }]);\nconst List = () => element("ul", {}, [\n  each(rows, row => row.id, row => element("li", {}, [\n    text(() => row().name)\n  ]))\n]);'],
-["h","Universal UI"],["p","The optional UI package provides Text, Button, Input, Stack, Container, Card and Theme via DOM and server adapters. Native mappings use explicit native host contracts."],["link","Compiler reference","packages/compiler/README.md"],["link","UI reference","packages/ui/README.md"]]},
+["h","Universal UI"],["p","The experimental @rivunex/ui workspace provides Text, Button, Input, Stack, Container, Card and Theme via DOM and server adapters. Native mappings use explicit native host contracts."],["link","Compiler reference","packages/compiler/README.md"],["link","UI reference","packages/ui/README.md"]]},
 {slug:"routing",title:"Routing and full-stack",group:"Web & server",description:"Named routes, guards, server middleware and typed actions.",blocks:[
+["code","npm install @rivunex/router@1.0.0","Terminal"],
 ["code",'import { createRouter } from "@rivunex/router";\nconst router = createRouter({ routes: [\n  { name: "home", path: "/" },\n  { name: "product", path: "/products/:id" }\n] });\nawait router.navigate(router.href("product", { id: "123" }));'],
 ["h","Keep a layout across routes"],
 ["p","Use a layout callback for shared navigation or editable fields. Render its outlet once. Sibling navigation updates the view while keeping the parent layout mounted."],
 ["code",'import { RouterView } from "@rivunex/router/dom";\nimport { element, text } from "@rivunex/runtime-dom";\n\nconst screen = RouterView(router, {\n  restoreScroll: window,\n  views: {\n    products: { layout: (read, outlet) => element("section", {}, [\n      text(() => read().match.pathname), outlet\n    ]) },\n    product: { load: async () => (await import("./product.js")).default }\n  }\n});'],
 ["p","Use beforeLeave to protect unsaved edits. For data prefetching, define a read-only prefetch callback on the route. The router checks entry guards before warming data. Lazy imports can be shared with prefetchViews."],
-["h","Choose a server entry point"],
+["h","Experimental server starters"],
+["p","The router is stable. The following server examples use the preview CLI and @rivunex/server from the development workspace."],
 ["p","Build an SSR or fullstack starter with npm run build. Edit routes in src/app.ts. Use build/app.js on a Fetch host or build/handler.js on a Node host that owns the listener. Set SITE_ORIGIN before importing the Node handler. For a standalone loopback server, use npm run serve."],
 ["p","See how the Summit planner renders a schedule on the server, hydrates the same view in the browser and exports selected talks to a calendar."],["link","Rivunex Summit source","examples/summit/README.md"],
 ["p","The Fetch-compatible server supports method routing, request-local middleware, bounded JSON parsing and explicit authorization. Server actions require input/output validation and same-origin checks. Applications still own identity verification and authorization policies."],["link","Router reference","packages/router/README.md"],["link","Server reference","packages/server/README.md"]]},
 {slug:"rendering",title:"SSR, SSG and hydration",group:"Web & server",description:"Generate HTML, static pages and request-independent regeneration.",blocks:[
+["code","npm install @rivunex/runtime-server@1.0.0 @rivunex/hydration@1.0.0","Terminal"],
 ["code",'import { renderToString, element, text } from "@rivunex/runtime-server";\nconst html = renderToString(() => element("h1", {}, [text("Hello")]), {});'],
-["p","Static generation accepts explicit pages and metadata, generates sitemap and robots files, and writes to a new output directory. Incremental regeneration is designed for public, request-independent pages."],
+["p","The experimental @rivunex/ssg workspace accepts explicit pages and metadata, generates sitemap and robots files, and writes to a new output directory. Incremental regeneration is designed for public, request-independent pages."],
 ["h","Streaming HTML"],
 ["code",'import { renderToStream } from "@rivunex/runtime-server";\nconst body = renderToStream(Page, props, { hydratable: true });\nreturn new Response(body, {headers: {"Content-Type": "text/html; charset=utf-8"}});'],
 ["p","The reader pulls HTML in order. Consume or cancel the stream to release request resources. Wait for the complete root before hydrating."],
 ["h", "Send metadata before loading page data"],
+["p","This example adds the experimental @rivunex/seo workspace to the stable server renderer."],
 ["p", "Choose the status code, redirects and metadata first. The first read emits the document head and opens the app container. The next read starts loading the report. Forward the signal so cancelling the response can stop the request."],
 ["code", "import { renderDocumentStream } from \"@rivunex/seo\";\nimport { renderToStream, element, text } from \"@rivunex/runtime-server\";\n\nexport function report(load: (signal: AbortSignal) => Promise<string>) {\n  const body = renderDocumentStream({\n    title: \"Weekly report\",\n    description: \"Recent activity\",\n    canonical: \"https://example.org/report\"\n  }, async signal => {\n    const summary = await load(signal);\n    return renderToStream(() => element(\"main\", {}, [text(summary)]),\n      {}, { hydratable: true });\n  }, { lang: \"en\", rootId: \"app\" });\n  return new Response(body, {\n    headers: { \"Content-Type\": \"text/html; charset=utf-8\" }\n  });\n}"],
 ["p", "The wrapper forwards trusted HTML from the renderer. A late error can leave a partial document. Network intermediaries may buffer chunks. Load the client entry separately for interactive pages."],
 ["h", "Wait for the complete root"],
+["p","Client hydration uses the stable @rivunex/hydration package."],
 ["p", "Pass the same summary to the client. Call attach once the app element exists. It waits for the closing marker before checking the markup. Timeout and cancellation preserve incomplete content. After attachment use the returned disposer."],
 ["code", "import { hydrateWhenReady, element, text } from \"@rivunex/hydration\";\n\nexport async function attach(summary: string, signal: AbortSignal) {\n  const root = document.getElementById(\"app\")!;\n  return hydrateWhenReady(root,\n    () => element(\"main\", {}, [text(summary)]),\n    {}, { signal, timeoutMs: 10000 });\n}"],
 ["h","Debugging hydration"],
@@ -103,33 +109,49 @@ export const sections=[
 ["p","During remount, refs and child mount hooks wait until the replacement is built. If recovery fails, Rivunex restores the original nodes and tries to return focus and selection to the edited field. It respects focus moved to another control."],
 ["p","Interaction islands can set replayClicks to true to replay up to 16 ordinary button clicks after loading. This excludes links, form submissions and modified clicks."],["link","Server rendering reference","packages/runtime-server/README.md"],["link","Static generation reference","packages/ssg/README.md"],["link","Hydration reference","packages/hydration/README.md"]]},
 {slug:"native",title:"Native mobile",group:"Beyond the browser",description:"Experimental UIKit and Android Views rendering hosts.",blocks:[
+["p","The native hosts and @rivunex/native are experimental. Run these examples from the source workspace. The stable 1.0 release covers the web."],
 ["code",'import { createNativeUI } from "@rivunex/native/ui";\nconst ui = createNativeUI<number>();\nconst screen = ui.Stack({ children: [\n  ui.Text({ value: "Hello mobile" }),\n  ui.Button({ label: "Continue", onPress: () => {} })\n] });'],
 ["p","The iOS host uses Swift/UIKit/JavaScriptCore; Android uses Kotlin/Android Views/Rhino. Both remain experimental. Swift and Kotlin compilation and the bundled reactive counter have passed iOS simulator and Android emulator tests. Physical-device validation, production app packaging and OS-level integrations remain pending."],["link","Native reference","packages/native/README.md"],["link","iOS integration","native/ios/README.md"],["link","Android integration","native/android/README.md"]]},
 {slug:"ai",title:"AI SDK, agents and MCP",group:"Beyond the browser",description:"Optional AI integrations and machine-readable application analysis.",blocks:[
+["p","Compiler analysis is available in @rivunex/compiler@1.0.0. The AI SDK, agents and MCP integrations are experimental workspace packages."],
 ["p","The provider-neutral AI SDK supports text generation, custom streams, validated structured JSON and reactive request state. The server adapter uses trusted HTTPS endpoints; credentials stay on the server."],
 ["p","Agent tools require explicit authorization and default to approval. The MCP client uses a caller-supplied transport and bounded tool discovery. Neither is a sandbox; applications own authentication, transport limits and tool policy."],
 ["code",'import { analyzeModule } from "@rivunex/compiler/analysis";\nconst manifest = analyzeModule("const App=()=> <main>Hello</main>");'],
 ["p","Compiler analysis is syntactic, not a complete semantic dependency graph. Review metadata before sharing with external AI services."],["link","AI SDK reference","packages/ai/README.md"],["link","Agents reference","packages/agents/README.md"],["link","MCP reference","packages/mcp/README.md"]]},
 {slug:"offline",title:"Offline synchronization",group:"Beyond the browser",description:"Persist queued mutations and recover from retries and conflicts.",blocks:[
+["p","This guide describes the experimental @rivunex/offline workspace. It is outside the web 1.0 release."],
 ["p","The offline package offers a single-owner durable FIFO queue, memory and IndexedDB storage adapters, reactive status and explicit conflict resolution. Server-side durable idempotency is required because delivery can repeat."],
 ["p","Cross-tab locking, encrypted storage, automatic background synchronization and native OS storage adapters remain pending. IndexedDB queue persistence has passed the Chromium, Firefox and WebKit integration suite."],["link","Offline reference","packages/offline/README.md"]]},
 {slug:"accessibility",title:"Accessibility",group:"Quality & release",description:"Semantic UI controls and preliminary accessibility audits.",blocks:[
+["p","The audit example uses the experimental @rivunex/a11y workspace. You can use native HTML controls and keyboard testing in any 1.0 app."],
 ["code",'import { auditDOM, assertAccessibility, contrast } from "@rivunex/a11y";\nconst report = auditDOM(document);\nassertAccessibility(report);\nconsole.log(contrast("#174eb6", "#ffffff"));'],
 ["p","The optional audit package checks selected DOM and TSX patterns. It is not a full accessibility engine or WCAG certification. Use real-browser, keyboard and assistive-technology testing alongside automated checks."],["link","Accessibility reference","packages/a11y/README.md"]]},
 {slug:"performance",title:"Performance",group:"Quality & release",description:"Reproducible workloads and transparent measurement limitations.",blocks:[
+["p","Run benchmarks from the repository root after the contributor setup. The starter only contains the application scripts."],
 ["code","npm run benchmark -- --output baseline.json"],
 ["p","The benchmark suite measures ten correctness-checked workloads, sample statistics, approximate heap deltas and counter bundle compression sizes. DOM tests use jsdom rather than a real browser. A separate production Chromium suite compares Rivunex, React, Vue and Svelte on row mounting, sequential counter updates, keyed reversal and JavaScript bundle sizes. Results are workload-specific, not claims of overall superiority."],["link","Benchmark methodology","benchmarks/README.md"],["link","Comparative browser methodology","benchmarks/comparative/README.md"]]},
-{slug:"security",title:"Security and releases",group:"Quality & release",description:"Release gates, threat modeling and developer-preview status.",blocks:[
-["p","Alpha publication is in progress. Source workspaces remain private. Packaging validation does not authorize publication."],
-["code","npm run security:readiness\nnpm run release:plan"],
-["p","Locked installs, candidate consumer testing and native simulator testing have passed. Public installation, provenance and repository security review are separate release checks."],["link","Threat model","docs/threat-model.md"],["link","Release security checklist","docs/release-security-checklist.md"],["link","npm release plan","docs/npm-release-plan.md"],["link","Web 1.0 migration guide","docs/releases/web-1.0.md"]]},
-{slug:"releases",title:"Releases and roadmap",group:"Quality & release",description:"Web core 1.0 candidate, migration and release checks.",blocks:[
-["p","Publication is pending. The first stable release targets ten packages for state, rendering, hydration, routing and build tools. The CLI, application server, adapters, native and AI packages remain experimental."],
-["h","Testing the candidate"],["p","Use the ten archives from one reviewed main build. Match the release plan digest and test the browser and server together. Keep the previous build and lockfile for rollback."],
-["link","Web 1.0 scope and migration","docs/releases/web-1.0.md"],["link","Web release checks and approval","docs/web-stability.md"],
-["h","Developer preview"],["link","Earlier preview release notes","docs/releases/0.1.0-alpha.1.md"]]},
-{slug:"packages",title:"Package reference",group:"Reference",description:"Explore the 25 development workspaces.",blocks:[]},
-{slug:"contributing",title:"Contributing",group:"Reference",description:"Help build Rivunex and review development changes.",blocks:[
-["code","npm run typecheck\nnpm test\nnpm run build"],
+{slug:"security",title:"Security",group:"Quality & release",description:"Check a dependency, isolate server data and report a vulnerability.",blocks:[
+["p","Install the scoped @rivunex packages from npm. Commit your application lockfile and use npm ci on build servers. Check changes to resolved versions and integrity values before upgrading."],
+["code","npm view @rivunex/core@1.0.0 version dist.integrity\nnpm audit","Terminal"],
+["p","Keep secrets in server modules. Create stores and caches per request, validate input on the server and check authorization before accessing private records."],
+["p","Report suspected vulnerabilities privately. Include the affected package, version and a minimal reproduction with sensitive data removed."],
+["link","Security policy","SECURITY.md"],["link","Threat model","docs/threat-model.md"],["link","Maintainer release checklist","docs/release-security-checklist.md"]]},
+{slug:"releases",title:"Releases and roadmap",group:"Quality & release",description:"Rivunex web 1.0.0 was released on December 16, 2026.",blocks:[
+["h","Stable web packages"],
+["p","Ten packages are available on npm for signals, components, state, routing, browser rendering, server rendering, hydration and TSX builds. The CLI, application server, SSG, SEO, UI, adapters, native hosts, AI, accessibility tools and offline sync remain experimental."],
+["url","Start a new web app","/docs/getting-started/"],["url","View all packages and npm links","/docs/packages/"],
+["h","Upgrade from a preview"],
+["p","Save your working build, lockfile and application data. Pin the web packages you use to 1.0.0 together. Check for older copies with npm ls. Rebuild both server and browser bundles, then test navigation, hydration, saved data and rollback."],
+["p","The repository’s preview CLI still generates alpha projects. Use the npm starter for 1.0. Keep projects that depend on preview adapters separate until their dependency trees are compatible."],
+["link","Web 1.0 release notes and migration","docs/releases/web-1.0.md"],
+["url","View the npm integrity, installation and provenance checks","https://github.com/akhi-ninja/Rivunex/actions/runs/49906904531"],
+["link","Maintainer release procedure","docs/web-stability.md"],["link","Roadmap","ROADMAP.md"],["link","Historical preview notes","docs/releases/0.1.0-alpha.1.md"]]},
+{slug:"packages",title:"Package reference",group:"Reference",description:"Choose the web packages you need. Install stable packages from npm and explore experimental features in the repository.",blocks:[
+["url","Build a TypeScript app with the starter","/docs/getting-started/"]]},
+{slug:"contributing",title:"Contributing",group:"Reference",description:"Build Rivunex from source and run the project checks.",blocks:[
+["p","This setup is for framework contributors. Workspace manifests use private development versions. To build an app with published packages, use Getting started."],
+["code","git clone https://github.com/akhi-ninja/Rivunex.git\ncd Rivunex\nnpm ci --ignore-scripts\nnpm run typecheck\nnpm test\nnpm run dev:example","Terminal"],
+["p","The experimental CLI runs after a workspace build and targets preview releases. It is separate from the npm web starter."],
+["link","Preview CLI instructions","packages/cli/README.md"],
 ["p","Keep changes focused, add regression tests, update documentation and disclose material AI assistance. Security reports should use private vulnerability reporting when available."],["link","Contributor guide","CONTRIBUTING.md"],["link","Security policy","SECURITY.md"],["link","Changelog","CHANGELOG.md"]]}
 ];

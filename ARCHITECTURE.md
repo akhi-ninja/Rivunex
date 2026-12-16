@@ -1,10 +1,12 @@
 # Architecture decisions
 
-Rivunex targets web, server, edge, iOS and Android through separate renderers. The core must not import browser or native APIs. The compiler will emit platform-specific rendering instructions from a shared intermediate representation; no general-purpose virtual DOM reconciliation. Keyed lists may use localized reconciliation.
+The [stable web surface](docs/releases/web-1.0.md) covers ten npm packages. This document also describes experimental work and longer-term design goals.
+
+Rivunex targets web, server, edge, iOS and Android through separate renderers. The core must not import browser or native APIs. The TSX compiler emits instructions for DOM rendering, server rendering or hydration. Keyed lists may use localized reconciliation.
 
 Dependency direction: reactivity -> no dependencies; store -> reactivity; component core -> reactivity; renderers -> component core; compiler -> rendering contracts. AI provider adapters are optional, isolated from browser bundles, and privileged calls execute on the server.
 
-SSR stores must be request scoped. Hydration must preserve state safely and isolate server-only imports. Native rendering will use platform views rather than a WebView as its primary renderer.
+SSR stores must be request scoped. Hydration must preserve state safely and isolate server-only imports. Experimental native hosts render platform views.
 
 Initial targets (not measurements): reactivity <2 KB gzip, browser core <10 KB gzip, store <5 KB gzip. Establish reproducible benchmarks before comparative claims.
 
@@ -14,7 +16,7 @@ Computed values are lazy and memoized. Dependency invalidation propagates synchr
 
 ## Remaining limitations
 
-Proxy-based collections, async effects/resources, concurrent scheduling, advanced error semantics and memory/bundle benchmarks remain future work. Packages are private until release readiness and namespace verification.
+The scheduler runs synchronously. Use `createResource` for asynchronous data and dispose subscriptions when their owners end. See [the core reference](packages/core/README.md) and [benchmark methodology](https://rivunex-akhininjas-projects.vercel.app/docs/performance/).
 
 ## Component and renderer contracts
 
