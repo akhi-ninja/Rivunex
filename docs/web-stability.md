@@ -21,14 +21,14 @@ Use Node 22.13 or later and a fresh directory outside the repository. Run from t
 ```sh
 npm ci --ignore-scripts
 npm run build
-node --test scripts/web-core.test.mjs
+node --test scripts/web-core.test.mjs scripts/web-registry.test.mjs scripts/publish-web.test.mjs scripts/web-provenance.test.mjs
 npm run release:pack -- --web-candidate /tmp/rivunex-web
 node scripts/test-web-core.mjs /tmp/rivunex-web
 ```
 
 Alternatively download the **rivunex-web-core-candidate** artifact from a successful main CI run, verify the artifact digest and extract it into the same empty directory instead of packing. Run the consumer check against that directory. Never mix tarballs from different commits.
 
-The test checks digests, manifests, package order and scope, then installs the ten archives into a new temporary consumer. It verifies entry points, typechecks a TSX app, builds a production Vite bundle, clicks the counter and tests routing, store updates, server markup reuse and teardown. External dependencies are installed from npm. This is independent of registry availability for Rivunex itself.
+The test checks digests, manifests, package order and scope, then installs the ten archives into a new temporary consumer. It verifies entry points, typechecks a TSX app, builds a production Vite bundle, clicks the counter and tests routing, store updates, server markup reuse and teardown. External tools are installed from npm. The browser upgrade test also downloads two integrity-pinned preview packages.
 
 ### Browser verification before artifact upload
 
@@ -42,7 +42,15 @@ node "$RIVUNEX_BROWSER_TOOLS/node_modules/playwright/cli.js" install --with-deps
 node scripts/test-web-core.mjs /tmp/rivunex-web
 ```
 
-The isolated consumer builds both applications using the installed archives. Chromium, Firefox and WebKit load the resulting files through intercepted requests. The Summit planner checks pre-hydration interaction, DOM reuse, saved sessions after reload and calendar link generation. A shopping cart checks keyed input identity, focus and selection, store totals, history navigation and cleanup. These automated scenarios do not exercise a live API or replace independent application trials, accessibility review or performance measurements.
+CI saves `web-evidence.json` in **rivunex-web-evidence** separately from the ten archives. Match the commit, run ID and plan SHA-256 with the candidate. Set `RIVUNEX_WEB_REPORT` to an output filename outside the candidate directory to save a local report. Outside GitHub Actions, the `commit` and `run` fields are normally null. Record `git rev-parse HEAD` separately from a clean checkout and match the plan digest against CI before comparing results.
+
+The isolated consumer serves production builds on an ephemeral loopback port. Each browser exercises these journeys.
+
+- **Summit** checks the real SSR response against its JSON endpoint before hydration, keyboard input, node reuse, saved sessions after reload, calendar content, invalid selections, focus recovery and denied storage.
+- **Shopping cart** checks keyed input identity, focus and selection, totals, history navigation, form state and disposal.
+- **Wholesale order** starts from a locked installation of `@rivunex/core` and `@rivunex/reactivity` at 0.1.0-alpha.1, upgrades both to the candidate, then restores the original manifest and lockfile with `npm ci`. The same form reads saved quantities across both changes. The other eight packages lack this historical baseline.
+
+At 1280 and 320 CSS pixels, axe-core checks the two planner states, cart review and upgraded order form. Automated violations fail the run. Inspect any `manualReview` targets and verify keyboard order, screen reader announcements and zoom on real devices. The report records 30 synchronous Core/All filter cycles per engine after five warmups. Browser timers can round small samples to zero. Compare similar runners and investigate material regressions. The combined Summit and cart JavaScript budget is 18 KiB gzipped, counting shared chunks once. This leaves headroom above the initial 14,033-byte measurement. These tests exercise local builds and cannot substitute for independent production trials.
 
 ### Check npm for the ten web packages
 
@@ -58,6 +66,8 @@ CI uses the informational report so a registry outage does not discard a tested 
 Stop on `unknown`, `check-staging` or `review-latest` and inspect registry availability, pending releases and current tags. If any 1.0.0 already exists, stop the initial release. Investigate `conflict` against the reviewed digest and `check-latest` against the intended tag. Reconcile any partially published set before proceeding.
 
 After publication, run `node scripts/web-registry.mjs /tmp/rivunex-web --require-published` on the same reviewed archives. All ten registry SHA-512 integrity values and latest tags must match. Check provenance separately and perform clean installation tests.
+
+CI also opens all generated documentation pages in Chromium, follows the keyboard skip link and checks code reflow and accessibility at both widths. Review any contrast checks flagged for the home page gradient against its brightest background before sign-off.
 
 ## December milestones
 
@@ -77,7 +87,15 @@ The existing alpha workflow targets 25 packages and must not be used for web 1.0
 ### Stable web release procedure
 
 1. Freeze main and check that CI, Security, Browser integration, Native SDK integration and Comparative benchmarks passed on the same main push. Record the CI run ID, commit SHA and artifact link. Download `rivunex-web-core-candidate` and compare the SHA-256 of its `release-plan.json` with the CI summary. Review the archives, run the browser and npm checks above, and record the release decision.
-2. Before approval, confirm the `npm-release` environment is restricted to main with required reviewers. Verify `NPM_TOKEN` has publishing rights including new package creation in the scope. Check npm for private names and outstanding staged submissions. The workflow uses the token for npm authentication and GitHub OIDC for provenance. A successful identity check alone cannot establish write permissions.
+2. Before approval, check the active main ruleset requires at least one approving review. In the `npm-release` environment require a reviewer and select only the `main` branch for deployment. The stable workflow checks all three settings before submitting any package. Confirm the reviewer is independent and review bypass permissions. Verify `NPM_TOKEN` has publishing rights including new package creation in the scope. Check npm for private names and outstanding staged submissions. The workflow uses the token for npm authentication and GitHub OIDC for provenance. A successful identity check alone cannot establish write permissions.
 3. After explicit release approval, select **Publish Rivunex web 1.0** on main. Supply the reviewed run ID, full commit SHA, lowercase release plan digest and `publish web 1.0.0`. The workflow checks main again, downloads the CI artifact and verifies every archive. It submits tarballs in dependency order and waits for matching public integrity and latest before proceeding.
 4. On interruption, inspect npm before retrying. Published versions are immutable. Compare staged submissions with the intended publisher, version, tag and local tarball checksum before approval. Wait for registry visibility. If the approved archives still match and main has not moved, use a fresh dispatch with the original inputs and `resume web 1.0.0` after renewed approval. This skips only matching packages. Never resubmit a pending package. Conflicts, unexpected tags or changed main require a new review.
-5. Run the post-publication checks above and verify provenance and clean installs before announcing the release.
+5. The separate read-only `verify-public` job retrieves the same plan, checks public tags, installs the ten exact registry versions, compares the lockfile integrity values and runs `npm audit signatures`. It verifies the signing certificate identifies GitHub Actions, the stable workflow on main and the reviewed source commit. It also checks the provenance statement against that workflow, commit and each tarball SHA-512 before running the isolated consumer. If it fails, hold the announcement. A failed verification does not undo publication.
+
+To repeat only the public installation check, use the reviewed checkout, Node 24 with npm supporting `--include-attestations`, and the matching web artifact. Build the workspace first. Run the following after verifying the plan digest and latest tags.
+
+```sh
+CANDIDATE_SHA="$(git rev-parse HEAD)" node scripts/test-web-core.mjs /tmp/rivunex-web --from-registry
+```
+
+See the [candidate release notes](releases/web-1.0.md) for application migration, recovery and compatibility limits.

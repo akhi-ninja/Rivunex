@@ -30,6 +30,8 @@ jobs:
         run: npm audit --audit-level=high
       - name: Audit isolated browser tooling
         run: npm audit --prefix tests/browser/tools --package-lock-only --audit-level=high
+      - name: Audit the locked web upgrade baseline
+        run: npm audit --prefix tests/web-core/upgrade --package-lock-only --audit-level=high
       - name: Generate dependency inventory (CycloneDX)
         run: npm sbom --package-lock-only --sbom-format=cyclonedx > sbom.cdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

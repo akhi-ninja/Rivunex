@@ -22,7 +22,7 @@ Review findings before merge and release. High/critical actionable findings bloc
 
 Workflow actions use full commit IDs. The initial pins match the commits downloaded by the successful RV13 runs. The version comments identify the upstream release lines. Review each Dependabot update against the upstream repository, including the commit behind annotated tags. Retain the readable version comment and review changes to inputs and permissions.
 
-The browser integration and comparative jobs share the private manifest and lockfile under `tests/browser/tools`. The dependency audit checks that lockfile separately from the root workspace. To upgrade Playwright, update the exact version and regenerate its lockfile together. Review the resolved packages and run both browser workflows. The browser binaries and OS packages are installed separately.
+The browser integration, web candidate and comparative jobs share the private manifest and lockfile under `tests/browser/tools`. Playwright and axe-core have exact versions. The order form uses a separate historical lock under `tests/web-core/upgrade` that is restored during the rollback test. The dependency audit checks that lockfile separately from the root workspace. To upgrade Playwright, update the exact version and regenerate its lockfile together. Review the resolved packages and run both browser workflows. The browser binaries and OS packages are installed separately.
 
 ## Dependency compatibility policy
 

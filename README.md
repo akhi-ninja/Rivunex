@@ -10,7 +10,7 @@ Rivunex is an experimental TypeScript framework targeting fine-grained reactive 
 
 [Documentation](https://rivunex-akhininjas-projects.vercel.app/) · [Sponsor Rivunex](https://github.com/sponsors/akhi-ninja)
 
-Rivunex is in developer preview. The alpha release is in progress. Check individual package versions before installing.
+Rivunex is in developer preview. The [web 1.0 candidate](docs/releases/web-1.0.md) covers ten packages for browser applications and server rendering. Publication is pending. See the [web release plan](docs/web-stability.md) for testing and upgrade guidance.
 
 <!-- platinum:start -->
 ## Platinum Sponsor

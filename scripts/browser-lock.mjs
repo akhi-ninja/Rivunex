@@ -13,6 +13,9 @@ export async function verifyBrowserLock() {
   for (const field of ["dependencies","devDependencies","optionalDependencies","peerDependencies"]) {
     assert.deepEqual(root[field],manifest[field],"Browser manifest mismatch for "+field);
   }
+  const axe = manifest.devDependencies["axe-core"];
+  assert.match(axe,/^\d+\.\d+\.\d+$/,"Pin an exact axe-core version");
+  assert.equal(lock.packages["node_modules/axe-core"].version,axe);
   const version = manifest.devDependencies.playwright;
   assert.match(version,/^\d+\.\d+\.\d+$/,"Pin an exact Playwright version");
   assert.equal(lock.packages["node_modules/playwright"].version,version);

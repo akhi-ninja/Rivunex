@@ -6,7 +6,8 @@ permissions:
   contents: read
 jobs:
   foundation:
-    runs-on: ubuntu-latest
+    # Match the Playwright runner used by Browser integration.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -35,21 +36,32 @@ jobs:
       - run: npm run api:check
       - run: npm run build
       - name: Install isolated browser test tooling
+        timeout-minutes: 8
         run: |
+          # Retry stalled mirror downloads without consuming the full job timeout.
+          printf '%s\n' 'Acquire::Retries "2";' 'Acquire::http::Timeout "30";' 'Acquire::https::Timeout "30";' \
+            | sudo tee /etc/apt/apt.conf.d/99-rivunex-downloads >/dev/null
           mkdir "$RUNNER_TEMP/rivunex-browser-tools"
           cp tests/browser/tools/package{,-lock}.json "$RUNNER_TEMP/rivunex-browser-tools/"
           npm ci --prefix "$RUNNER_TEMP/rivunex-browser-tools" --ignore-scripts --no-audit --no-fund
           node "$RUNNER_TEMP/rivunex-browser-tools/node_modules/playwright/cli.js" install --with-deps chromium firefox webkit
       - name: Build and test the isolated web core candidate
         env:
+          RIVUNEX_WEB_REPORT: ${{ runner.temp }}/web-evidence.json
           RIVUNEX_BROWSER_TOOLS: ${{ runner.temp }}/rivunex-browser-tools
         run: |
-          node --test scripts/web-core.test.mjs scripts/web-registry.test.mjs scripts/publish-web.test.mjs
+          node --test scripts/web-core.test.mjs scripts/web-registry.test.mjs scripts/publish-web.test.mjs scripts/web-provenance.test.mjs
           npm run release:pack -- --web-candidate "$RUNNER_TEMP/rivunex-web"
           export PLAN_SHA256="$(sha256sum "$RUNNER_TEMP/rivunex-web/release-plan.json" | cut -d' ' -f1)"
           node scripts/publish-web.mjs "$RUNNER_TEMP/rivunex-web" --verify
           echo "Web release plan SHA-256: $PLAN_SHA256" >> "$GITHUB_STEP_SUMMARY"
           node scripts/test-web-core.mjs "$RUNNER_TEMP/rivunex-web"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rivunex-web-evidence
+          path: ${{ runner.temp }}/web-evidence.json
+          if-no-files-found: error
+          retention-days: 21
       - name: Compare web 1.0 archives with public npm metadata (read only)
         run: node scripts/web-registry.mjs "$RUNNER_TEMP/rivunex-web" --report
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -78,6 +90,10 @@ jobs:
       - run: npm run build:static-example -- "$RUNNER_TEMP/rivunex-static-site"
       - run: npm run docs:build -- "$RUNNER_TEMP/rivunex-docs"
       - run: npm run docs:check -- "$RUNNER_TEMP/rivunex-docs"
+      - name: Check production docs accessibility in Chromium
+        env:
+          RIVUNEX_BROWSER_TOOLS: ${{ runner.temp }}/rivunex-browser-tools
+        run: node tests/browser/docs.mjs "$RUNNER_TEMP/rivunex-docs"
       - run: npm run build:ios-example
       - run: npm run build:android-example
       - run: npm run benchmark:compare:build

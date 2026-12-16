@@ -47,7 +47,13 @@ export function planner({element:e,text:t},save){
         label("p","summary",s.description)
       ]),
       e("button",{attrs:{class:"save",type:"button","aria-label":"Save "+s.title},
-        bindings:{"aria-pressed":()=>selected(s)},events:{click:()=>toggle(s)}},[t(()=>selected(s)?"✓ Saved":"+ Save")])
+        bindings:{"aria-pressed":()=>selected(s)},events:{click:event=>{
+          const button=event.currentTarget;
+          const returnFocus=filter()==="Saved"&&button===button.ownerDocument.activeElement;
+          toggle(s);
+          // Removing a saved talk hides the focused control.
+          if(returnFocus)button.closest("main").querySelector('nav button[aria-pressed="true"]').focus();
+        }}},[t(()=>selected(s)?"✓ Saved":"+ Save")])
     ])),
     e("footer",{},[t("Fictional event · Saved on this device"),e("a",{attrs:{href:"/api/schedule?format=json"}},[t("Schedule API ↗")])])
   ]);
