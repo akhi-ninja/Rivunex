@@ -17,7 +17,7 @@ Rivunex is in developer preview. The [web 1.0 candidate](docs/releases/web-1.0.m
 
 [![MYC.dev — Official Platinum Sponsor of Rivunex](https://raw.githubusercontent.com/akhi-ninja/Rivunex/main/website/myc-platinum.svg)](https://myc.dev/)
 
-Thank you to [**MYC.dev**](https://myc.dev/), the official Platinum Sponsor of Rivunex. MYC.dev helps you build websites, full-stack web apps and native mobile apps with AI.
+Thank you to [**MYC.dev**]([https://myc.dev/](https://myc.dev/signup?ref=v1.RevC9YAkRKaMRbydArEU0Jhk26jx_3LSDc7rT_MFYhTGxuC6nOz8rorTZA), the official Platinum Sponsor of Rivunex. MYC.dev helps you build websites, full-stack web apps and native mobile apps with AI.
 <!-- platinum:end -->
 
 ## Vision
