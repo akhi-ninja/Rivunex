@@ -86,11 +86,34 @@ The existing alpha workflow targets 25 packages and must not be used for web 1.0
 
 ### Stable web release procedure
 
-1. Freeze main and check that CI, Security, Browser integration, Native SDK integration and Comparative benchmarks passed on the same main push. Record the CI run ID, commit SHA and artifact link. Download `rivunex-web-core-candidate` and compare the SHA-256 of its `release-plan.json` with the CI summary. Review the archives, run the browser and npm checks above, and record the release decision.
-2. Before approval, check the active main ruleset requires at least one approving review. In the `npm-release` environment require a reviewer and select only the `main` branch for deployment. The stable workflow checks all three settings before submitting any package. Confirm the reviewer is independent and review bypass permissions. Verify `NPM_TOKEN` has publishing rights including new package creation in the scope. Check npm for private names and outstanding staged submissions. The workflow uses the token for npm authentication and GitHub OIDC for provenance. A successful identity check alone cannot establish write permissions.
-3. After explicit release approval, select **Publish Rivunex web 1.0** on main. Supply the reviewed run ID, full commit SHA, lowercase release plan digest and `publish web 1.0.0`. The workflow checks main again, downloads the CI artifact and verifies every archive. It submits tarballs in dependency order and waits for matching public integrity and latest before proceeding.
-4. On interruption, inspect npm before retrying. Published versions are immutable. Compare staged submissions with the intended publisher, version, tag and local tarball checksum before approval. Wait for registry visibility. If the approved archives still match and main has not moved, use a fresh dispatch with the original inputs and `resume web 1.0.0` after renewed approval. This skips only matching packages. Never resubmit a pending package. Conflicts, unexpected tags or changed main require a new review.
-5. The separate read-only `verify-public` job retrieves the same plan, checks public tags, installs the ten exact registry versions, compares the lockfile integrity values and runs `npm audit signatures`. It verifies the signing certificate identifies GitHub Actions, the stable workflow on main and the reviewed source commit. It also checks the provenance statement against that workflow, commit and each tarball SHA-512 before running the isolated consumer. If it fails, hold the announcement. A failed verification does not undo publication.
+The release owner can stage from GitHub and approve on npm as a solo maintainer. The workflow never approves submissions. It honors any protections configured on the `npm-release` environment and does not change repository settings. See [governance](../GOVERNANCE.md) for the separate code review policy.
+
+#### Prepare the candidate
+
+1. Enable 2FA on the npm maintainer account. Confirm permission to create and maintain all ten packages in the `@rivunex` scope. Check private names and pending submissions. A successful `npm whoami` cannot establish write access.
+2. Set the GitHub Actions secret `NPM_TOKEN` to a granular token with **Read and write (stage only)** for the `@rivunex` package scope. Leave 2FA bypass off. Organization management access alone does not grant package access. The workflow uses Node 24.24.0 with npm 11.21.3 and requests GitHub OIDC provenance.
+3. Freeze main. Wait for CI, Security, Browser integration, Native SDK integration and Comparative benchmarks to succeed on the same main push. Copy the three values together from that push's CI summary. After merging a PR, use the new main build even if its packages have identical checksums.
+4. Review `rivunex-web-core-candidate`, its plan digest, the browser evidence and the security checklist. Record explicit staging approval. **Staging a new name creates a public `0.0.0-stage` placeholder.** The proposed 1.0.0 contents wait for npm approval.
+
+#### Stage and approve
+
+Open [Stage or verify Rivunex web 1.0](https://github.com/akhi-ninja/Rivunex/actions/workflows/publish-web.yml) on `main`. Use **Run workflow** for each operation. Keep the same three candidate inputs through approval and verification.
+
+| Input | Value |
+| --- | --- |
+| `candidate_run` | Successful main CI push run ID |
+| `candidate_sha` | Full 40-character commit SHA |
+| `plan_sha256` | Lowercase SHA-256 of the extracted `release-plan.json` |
+
+1. As `@akhi-ninja`, select **stage web 1.0.0**. GitHub checks the current main commit, all five workflows, the CI artifact and all ten tarballs. It checks public and staged versions before submitting archives in dependency order. A green stage job means the packages are waiting for review.
+2. Open **Staged Packages** on [npm](https://www.npmjs.com/). Confirm all ten package names, the publisher, version `1.0.0`, tag `latest` and each SHASUM against the staging job summary. Stop on unexpected or missing entries. Approve the reviewed versions with 2FA in dependency order. See [npm staged publishing](https://docs.npmjs.com/staged-publishing/).
+3. Once all ten versions are visible, select **verify web 1.0.0** (the default). This separate read-only job needs no npm secret. It checks public integrity and tags, installs all ten versions from npm, compares lockfile hashes and runs `npm audit signatures`. It checks the certificate, workflow, reviewed commit and SHA-512 subject of every provenance statement before testing a clean consumer. Hold the announcement until this passes.
+
+#### Recover an interrupted run
+
+Do not use **Re-run jobs** for staging. Inspect the staging summary, the public registry and npm's pending submissions. Use `npm stage list`, `npm stage view <id>` and `npm stage download <id>` to reconcile the publisher, tag, version, source and checksums against the reviewed run. Resolve any ambiguous placeholder or mismatch first. A failure does not roll back earlier submissions or approvals.
+
+If the same candidate is still on main, get renewed approval and start a fresh **resume staging web 1.0.0** dispatch. It skips exact public matches and pending entries with the expected tag, version, SHASUM and downloaded archive integrity. It stops on conflicts and ambiguous entries. If main changed, review a new build and reconcile prior submissions before staging anything else. For a verification failure, investigate the public packages and repeat **verify web 1.0.0** with the original inputs. Never resubmit an already published version.
 
 To repeat only the public installation check, use the reviewed checkout, Node 24 with npm supporting `--include-attestations`, and the matching web artifact. Build the workspace first. Run the following after verifying the plan digest and latest tags.
 
