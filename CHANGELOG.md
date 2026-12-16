@@ -1,8 +1,17 @@
 # Changelog
 
-All notable changes will be recorded here. The project intends to use Semantic Versioning for public releases. During 0.x development APIs may change.
+The [web release notes](docs/releases/web-1.0.md) describe the public API and upgrade policy.
 
-## Unreleased
+## 1.0.0 — December 16, 2026
+
+- Released the stable web core to npm. Signals, components and stores are available in `@rivunex/reactivity`, `@rivunex/core` and `@rivunex/store`.
+- Released `@rivunex/renderer`, `@rivunex/runtime-dom`, `@rivunex/runtime-server`, `@rivunex/hydration` and `@rivunex/router` for interactive browser and server-rendered applications.
+- Released `@rivunex/compiler` and `@rivunex/vite` for TSX projects. [Start a web app](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/).
+- [Verified the npm release](https://github.com/akhi-ninja/Rivunex/actions/runs/49906904531) against the approved archives. The remaining workspaces stay experimental.
+
+## Development history
+
+This log includes early implementations and experimental work outside the 1.0.0 release.
 
 - Initial project setup and open-source community documentation.
 - Reactive signals, memoized computed values, effects, batching, scopes and watch.

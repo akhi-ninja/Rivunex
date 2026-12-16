@@ -1,8 +1,12 @@
 # Rivunex documentation portal
 
-A dependency-light static website built with Rivunex server mount instructions, SSG, SEO and preliminary accessibility tooling. The portal has a responsive dark theme, homepage, grouped documentation navigation, 15 guides/reference pages, static code examples and a package inventory generated from workspace manifests. Examples are illustrative, not interactive execution sandboxes. The website distinguishes the alpha candidate from verified registry publication and documents successful simulator testing and remaining native limitations.
+[Getting started](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) is the public npm tutorial. This guide is for contributors working on the site itself.
 
-From the repository root:
+The portal uses Rivunex server rendering and the experimental SSG and SEO workspaces. Its homepage and 15 guide pages are static HTML. A local script adds copy buttons and collapses the guide navigation on small screens. Commands, code and the starter download remain available with JavaScript disabled.
+
+## Build and check
+
+Run these commands from the repository root.
 
 ```sh
 npm ci --ignore-scripts
@@ -11,8 +15,16 @@ npm run docs:build
 npm run docs:check
 ```
 
-The default output is website/dist and must not already exist (SSG refuses overwrites). Choose a new directory via npm run docs:build -- /tmp/rivunex-docs and pass the same path to docs:check. Serve the generated directory with any static HTTP server that supports directory index files. The build defaults to a reserved preview origin and noindex/robots disallow; set RIVUNEX_DOCS_ORIGIN to the real approved HTTPS origin for a public deployment. Root-relative links require hosting at the origin root. No domain, hosting deployment, live search, analytics, interactive playground or full API signature generator is configured. CI builds and checks HTML, internal links, basic SEO and preliminary accessibility, not visual rendering or comprehensive accessibility conformance.
+The default output directory is `website/dist`. The SSG writer requires a new directory. To keep an earlier build, use the same fresh path for both commands, for example `npm run docs:build -- /tmp/rivunex-docs` and `npm run docs:check -- /tmp/rivunex-docs`.
 
-## Vercel
+## Updating the starter
 
-Import the repository root with framework preset Other, Node 22, and the committed vercel.json settings. Production builds use VERCEL_PROJECT_PRODUCTION_URL if no explicit RIVUNEX_DOCS_ORIGIN is supplied. Set RIVUNEX_DOCS_ORIGIN to the approved custom HTTPS origin when available. Preview deployments remain noindex. The vector logo is served as /logo.svg and used as the favicon. Production URL and publication status must be verified separately.
+Edit the standalone files in [examples/web-quickstart](../examples/web-quickstart/). The build reads those files for the tutorial, derives npm commands from their manifest and creates `/rivunex-starter.zip` with a fixed list of seven files. The app is separate from the private workspaces. Keep its dependencies aligned with published versions.
+
+Extract the generated archive outside the repository. Run `npm install` and `npm run dev` in the extracted project. Check Increment and Reset, stop the server, then run `npm run build` and `npm run preview` and repeat the same interactions.
+
+## Verification and hosting
+
+The site check covers internal links, release labels, npm links, starter contents, code snippets, metadata and preliminary accessibility. CI also runs [browser checks](../tests/browser/docs.mjs) at 320px and 1280px, including keyboard navigation and clipboard interactions. Automated checks alone cannot establish accessibility conformance.
+
+Vercel uses [vercel.json](../vercel.json) at the repository root and Node.js 22. Local builds use a reserved origin by default. Production uses `RIVUNEX_DOCS_ORIGIN` if set, otherwise `VERCEL_PROJECT_PRODUCTION_URL` with HTTPS. Preview deployments stay out of search indexes. Serve the generated directory at the origin root with directory index support.

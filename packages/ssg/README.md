@@ -1,5 +1,7 @@
 # @rivunex/ssg
 
+> **Experimental workspace.** This package is outside the [web 1.0 release](https://rivunex-akhininjas-projects.vercel.app/docs/releases/). See the [guide](https://rivunex-akhininjas-projects.vercel.app/docs/rendering/) for context.
+
 Experimental static generation using server rendering and SEO helpers. The main entry returns an in-memory file manifest; the Node-only subpath writes it to a new destination. Example:
 
 ```ts

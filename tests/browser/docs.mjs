@@ -19,6 +19,7 @@ assert.ok(pages.includes("/")&&pages.includes("/docs/releases/"));
 for(const file of ["style.css","logo.svg","myc-platinum.svg"]){
   files.set("/"+file,{contentType:file.endsWith(".css")?"text/css":"image/svg+xml",body:await readFile(join(root,file))});
 }
+files.set("/docs.js",{contentType:"text/javascript",body:await readFile(join(root,"docs.js"))});
 const browser=await chromium.launch({headless:true});
 try{
   const page=await browser.newPage({baseURL:"https://docs.test"});
@@ -27,6 +28,17 @@ try{
     const file=url.origin==="https://docs.test"&&files.get(url.pathname);
     return file?route.fulfill(file):route.abort();
   });
+  await page.goto("/docs/getting-started/");
+  await page.context().grantPermissions(["clipboard-read","clipboard-write"],{origin:"https://docs.test"});
+  await page.getByRole("button",{name:"Copy main.tsx"}).click();
+  await page.getByText("Copied",{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),(await readFile(new URL("../../examples/web-quickstart/main.tsx",import.meta.url),"utf8")).trimEnd());
+  await page.setViewportSize({width:320,height:740});
+  const menu=page.getByRole("navigation",{name:"Documentation"});
+  await menu.waitFor({state:"hidden"});
+  await page.locator("summary").click();
+  await menu.waitFor({state:"visible"});
+  await page.setViewportSize({width:1280,height:740});
   for(const path of pages){
     await page.goto(path);
     await page.keyboard.press("Tab");

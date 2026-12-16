@@ -1,6 +1,6 @@
 # Security Policy
 
-Rivunex is in early development and has no supported production release yet. Security reports about the current development branch are welcome.
+The [web 1.0 release](docs/releases/web-1.0.md) covers ten stable npm packages. We welcome security reports about released packages and the development branch. Please identify the package and installed version or the source commit.
 
 ## Reporting vulnerabilities
 

@@ -1,5 +1,7 @@
 # @rivunex/ui
 
+> **Experimental workspace.** This package is outside the [web 1.0 release](https://rivunex-akhininjas-projects.vercel.app/docs/releases/). See the [guide](https://rivunex-akhininjas-projects.vercel.app/docs/components/) for context.
+
 Experimental platform-neutral component contracts with explicit DOM and SSR implementations. This is a foundation for future native adapters, not a native UI runtime. The root exports types, light/dark color tokens and createUI(backend). Import actual components from @rivunex/ui/dom or @rivunex/ui/server. Components produce existing Rivunex mount instructions; no virtual DOM, React dependency or runtime CSS-in-JS.
 
 ```ts

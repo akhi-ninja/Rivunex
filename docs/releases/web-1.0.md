@@ -1,6 +1,6 @@
-# Rivunex web 1.0 candidate
+# Rivunex web 1.0.0
 
-Publication is pending. These notes describe the ten packages under review. The first stable release targets browser apps, server rendering and shared TypeScript logic.
+Released **December 16, 2026**. The first stable web release covers browser apps, server rendering and shared TypeScript logic. All ten packages below passed [registry integrity, latest tag, fresh installation and provenance checks](https://github.com/akhi-ninja/Rivunex/actions/runs/49906904531).
 
 | Use | Packages in the @rivunex scope |
 | --- | --- |
@@ -9,11 +9,18 @@ Publication is pending. These notes describe the ten packages under review. The 
 | Navigation | router |
 | TSX and builds | compiler, vite |
 
-The compatibility target covers [documented entry points](../../compatibility/web-1.0.json). Import from public exports. Internal files, hydration markers and generated code can change. Plan compatible fixes as patches, additive APIs as minor versions and breaking API changes as major versions. Native, AI, adapters, UI components, application server, static generation, CLI and offline packages remain outside this commitment.
+The compatibility commitment covers [documented entry points](../../compatibility/web-1.0.json). Import from public exports. Internal files, hydration markers and generated code can change. Plan compatible fixes as patches, additive APIs as minor versions and breaking API changes as major versions. Native, AI, adapters, UI components, application server, static generation, CLI and offline packages remain outside this commitment.
 
-## Try the candidate
+## Start a web app
 
-Start with a clean checkout and the matching [web release plan](../web-stability.md). The isolated consumer installs local archives, typechecks TSX and builds an application. The browser runs use a temporary HTTP server and require the locked browser tools. No account or npm publishing token is needed to test the archives.
+[Download the starter ZIP](https://rivunex-akhininjas-projects.vercel.app/rivunex-starter.zip) and open the extracted folder that contains `package.json`. Use Node.js 24 with npm or Node.js 22.x from 22.13 onward.
+
+```sh
+npm install
+npm run dev
+```
+
+Try the counter at the local URL. Stop the server, then run `npm run build` and `npm run preview`. See [Getting started](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) for manual setup and [Package reference](https://rivunex-akhininjas-projects.vercel.app/docs/packages/) for individual npm commands. No npm credentials or monorepo build are needed.
 
 ## Upgrade an application
 

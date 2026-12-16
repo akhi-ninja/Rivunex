@@ -1,5 +1,7 @@
 # @rivunex/ai
 
+> **Experimental workspace.** This package is outside the [web 1.0 release](https://rivunex-akhininjas-projects.vercel.app/docs/releases/). See the [guide](https://rivunex-akhininjas-projects.vercel.app/docs/ai/) for context.
+
 Optional provider-neutral AI foundation. No AI dependency is added to ordinary Rivunex apps. Use createAI with a custom provider implementing generate and optionally stream. The server-only Chat Completions-compatible adapter implements buffered text generation using Fetch, not native SSE streaming. It requires a trusted HTTPS endpoint, rejects redirects, and bounds response bytes. Compatibility with individual providers or model-specific parameters is not certified. Never accept endpoint or credential values from untrusted requests. Never expose the server adapter or credentials to a browser. Enable the opt-in Vite runtime boundary plugin.
 
 ```ts

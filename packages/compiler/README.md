@@ -1,6 +1,12 @@
 # @rivunex/compiler
 
-Experimental TypeScript AST-based TSX compiler targeting direct DOM mount instructions or server HTML instructions. It emits JavaScript, optional source maps, diagnostics and versioned element metadata suitable for developer tooling and future AI analysis. The TypeScript dependency is build-time only for applications; the generated code imports the Rivunex DOM runtime.
+[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/compiler/v/1.0.0) · [Quick start](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) · [Guide](https://rivunex-akhininjas-projects.vercel.app/docs/components/)
+
+```sh
+npm install --save-dev @rivunex/compiler@1.0.0
+```
+
+TypeScript AST-based TSX compiler targeting direct DOM mount instructions or server HTML instructions. It emits JavaScript, optional source maps, diagnostics and versioned element metadata suitable for developer tooling and future AI analysis. The TypeScript dependency is build-time only for applications; the generated code imports the Rivunex DOM runtime.
 
 ```ts
 import { compile } from "@rivunex/compiler";
@@ -36,7 +42,7 @@ Intrinsic refs accept a writable object with a `current` field or a callback tha
 
 ## Compiler dependency compatibility
 
-The compiler uses the TypeScript 5.8 JavaScript AST and transformer API. Keep both the root build dependency and compiler package dependency on the verified 5.8 line. TypeScript 7 does not expose the required API in the tested package, so upgrading requires an explicit compiler migration with integration tests, not a routine version bump.
+The compiler uses the TypeScript 5.9 JavaScript AST and transformer API. Keep both the root build dependency and compiler package dependency on the verified 5.9 line. TypeScript 7 does not expose the required API in the tested package, so upgrading requires an explicit compiler migration with integration tests, not a routine version bump.
 
 
 ## Opt-in TypeScript JSX types

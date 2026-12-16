@@ -1,6 +1,12 @@
 # @rivunex/runtime-server
 
-Experimental DOM-free HTML rendering for server and static output.
+[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/runtime-server/v/1.0.0) · [Quick start](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) · [Guide](https://rivunex-akhininjas-projects.vercel.app/docs/rendering/)
+
+```sh
+npm install @rivunex/runtime-server@1.0.0
+```
+
+DOM-free HTML rendering for server and static output.
 
 ```ts
 import { compile } from "@rivunex/compiler";

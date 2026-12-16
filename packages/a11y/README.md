@@ -1,5 +1,7 @@
 # @rivunex/a11y
 
+> **Experimental workspace.** This package is outside the [web 1.0 release](https://rivunex-akhininjas-projects.vercel.app/docs/releases/). See the [guide](https://rivunex-akhininjas-projects.vercel.app/docs/accessibility/) for context.
+
 Optional preliminary accessibility audit utilities. auditDOM accepts an existing Document or Element; it does not load URLs, execute scripts or require a DOM implementation at runtime. Checks missing alt attributes, heuristic control names, broken ARIA references, selected boolean ARIA values, duplicate IDs, heading order, positive tabindex and custom control focus. Findings contain rule IDs, severity, related WCAG criterion numbers, location and remediation. WCAG references indicate related criteria, not definitive conformance failures. Reviews require human judgment. No complete accessible-name calculation, CSS visibility or layout evaluation, shadow DOM traversal, keyboard simulation, screen reader testing, full ARIA validation or WCAG certification.
 
 ```ts

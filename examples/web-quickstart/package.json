@@ -1,0 +1,20 @@
+{
+  "name": "rivunex-starter",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@rivunex/core": "1.0.0",
+    "@rivunex/runtime-dom": "1.0.0"
+  },
+  "devDependencies": {
+    "@rivunex/compiler": "1.0.0",
+    "@rivunex/vite": "1.0.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.2"
+  }
+}

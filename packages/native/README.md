@@ -1,5 +1,7 @@
 # @rivunex/native
 
+> **Experimental workspace.** This package is outside the [web 1.0 release](https://rivunex-akhininjas-projects.vercel.app/docs/releases/). See the [guide](https://rivunex-akhininjas-projects.vercel.app/docs/native/) for context.
+
 Experimental platform-neutral native rendering contract. No WebView, DOM, React Native or virtual DOM is used by this package. Experimental hosts are available in native/ios (UIKit/JavaScriptCore) and native/android (Android Views/Rhino); native SDK validation is pending.
 
 A NativeHost supplies protocolVersion 1, platform, opaque view handles, create/set/insert/remove/destroy/listen operations. Mount instructions use existing Rivunex component ownership and reactive effects to update individual properties and release listeners and views. The caller owns the root handle. Host operations are synchronous from JavaScript's perspective; actual platform adapters must guarantee UI-thread ordering and implement native resource lifecycle correctly. A host operation should either succeed or throw without partial mutation. Events must be delivered on the JavaScript runtime thread. Property names and finite primitive values are checked, but platform-specific value semantics are the adapter's responsibility. The host is trusted code, not a sandbox.
