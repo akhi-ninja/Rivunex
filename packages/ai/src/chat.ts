@@ -1,4 +1,4 @@
-import {batch,signal} from "@rivunex/core";
+import {batch,signal,untrack} from "@rivunex/core";
 import {AIError,createAI,type AIClient,type Message,type TextEvent} from "./client.js";
 import {eventData,failed,invalid,jsonRecord,positive,streamingProvider} from "./events.js";
 import {createAIState} from "./reactive.js";
@@ -46,45 +46,36 @@ export function createChat(options:ChatOptions){
   if(maxTurns>50)throw new AIError("invalid-request","At most 50 turns are supported");
   const client=options.client??remoteClient(options.endpoint,options.fetch??globalThis.fetch);
   const state=createAIState(client);
-  const history=signal<readonly Message[]>(empty);
-  const pending=signal<Message|undefined>(undefined);
-  let generation=0,disposed=false;
+  const input=signal<readonly Message[]>(empty);
+  let history=empty,disposed=false;
 
   function messages():readonly Message[]{
-    const current=pending();
-    if(!current)return history();
+    const current=input();
     const text=state.text();
-    return Object.freeze([...history(),current,...(text?[turn("assistant",text)]:[])]);
+    if(!text&&state.status()!=="complete")return current;
+    return Object.freeze([...current,turn("assistant",text)]);
   }
   async function send(content:string){
     if(disposed)throw new Error("Chat disposed");
     if(typeof content!=="string"||!content.trim())throw new AIError("invalid-request","Enter a message");
-    const id=++generation;
-    const user=turn("user",content);
-    const saved=history();
-    const input=[...saved.slice(Math.max(0,saved.length-2*(maxTurns-1))),user];
-    let run!:Promise<void>;
-    batch(()=>{
-      pending.set(user);
-      run=state.run({messages:input});
-    });
-    await run;
-    if(id!==generation||state.status()!=="complete")return;
-    batch(()=>{
-      history.set(Object.freeze([...input,turn("assistant",state.text())]));
-      pending.set(undefined);
+    // A completion effect may send again before the previous run promise resolves.
+    // Snapshot the finished pair synchronously, without subscribing the caller.
+    if(untrack(state.status)==="complete")history=untrack(messages);
+    const start=Math.max(0,history.length-2*(maxTurns-1));
+    const next=Object.freeze([...history.slice(start),turn("user",content)]);
+    return batch(()=>{
+      input.set(next);
+      return state.run({messages:next});
     });
   }
   function clear(){
     if(disposed)return;
-    generation++;
-    batch(()=>{state.reset();history.set(empty);pending.set(undefined);});
+    history=empty;
+    batch(()=>{state.reset();input.set(empty);});
   }
   function dispose(){
     if(disposed)return;
-    clear();
-    disposed=true;
-    state.dispose();
+    batch(()=>{clear();disposed=true;state.dispose();});
   }
   return Object.freeze({
     send,messages,response:state.text,status:state.status,error:state.error,usage:state.usage,

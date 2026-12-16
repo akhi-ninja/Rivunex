@@ -55,6 +55,50 @@ test("end-to-end fetch chat streams reactive text, forwards usage and bounds con
   await assert.rejects(chat.send("late"),/disposed/);
 });
 
+test("a synchronous follow-up on completion includes the finished turn exactly once",async()=>{
+  const calls:ModelRequest[]=[];
+  const ai=client({async generate(req){
+    calls.push(req);
+    return {text:"reply "+calls.length};
+  }});
+  const chat=createChat({client:ai,maxTurns:2});
+  let followUp:Promise<void>|undefined;
+  const stop=effect(()=>{
+    if(chat.status()==="complete"&&!followUp)followUp=chat.send("second");
+  });
+  try{
+    await chat.send("first");
+    assert.ok(followUp);
+    await followUp;
+    assert.deepEqual(calls[1].messages.map(m=>m.content),["first","reply 1","second"]);
+    assert.deepEqual(chat.messages().map(m=>m.content),["first","reply 1","second","reply 2"]);
+    await chat.send("third");
+    assert.deepEqual(calls[2].messages.map(m=>m.content),["second","reply 2","third"]);
+  }finally{stop();chat.dispose();}
+});
+
+test("failed and cancelled follow-ups preserve the last successful pair until clear",async()=>{
+  const calls:ModelRequest[]=[];
+  const chat=createChat({maxTurns:2,client:client({async generate(req){
+    calls.push(req);
+    if(calls.length===2)throw Error("failed");
+    return {text:"reply"};
+  }})});
+  await chat.send("first");
+  await chat.send("failed");
+  assert.equal(chat.status(),"error");
+  const pending=chat.send("cancelled");
+  chat.cancel();
+  await pending;
+  assert.equal(chat.status(),"cancelled");
+  await chat.send("retry");
+  assert.deepEqual(calls.at(-1)!.messages.map(m=>m.content),["first","reply","retry"]);
+  chat.clear();
+  await chat.send("fresh");
+  assert.deepEqual(calls.at(-1)!.messages.map(m=>m.content),["fresh"]);
+  chat.dispose();
+});
+
 test("new messages, cancellation and clear discard stale work without committing partial answers",async()=>{
   const calls:ModelRequest[]=[];
   let resume!:()=>void,started!:()=>void;
