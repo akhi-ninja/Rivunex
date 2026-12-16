@@ -9,6 +9,11 @@ export const aiVersion="1.1.0";
 export const coreVersion="1.0.0";
 export const aiFile="rivunex-ai-"+aiVersion+".tgz";
 
+export function hasPlatinumBanner(markdown){
+  const banner="[![MYC.dev — Official Platinum Sponsor of Rivunex](https://raw.githubusercontent.com/akhi-ninja/Rivunex/main/website/myc-platinum.svg)](https://myc.dev/)";
+  return markdown.split(/\r?\n/).some(line=>line===banner);
+}
+
 const modules=["chat","client","events","handler.server","index","providers.server","reactive","server"];
 const files=["LICENSE","README.md","package.json",...modules.flatMap(name=>["dist/"+name+".js","dist/"+name+".d.ts"])];
 const entries=name=>({types:"./dist/"+name+".d.ts",import:"./dist/"+name+".js"});
@@ -56,6 +61,6 @@ export async function verifyAI(dir){
   checkAIManifest(JSON.parse(tar("-xOf",file,"package/package.json")));
   const readme=tar("-xOf",file,"package/README.md");
   assert.ok(readme.includes("npm install "+aiName+"@"+aiVersion));
-  assert.ok(readme.includes("myc-platinum.svg")&&readme.includes("https://myc.dev/"));
+  assert.ok(hasPlatinumBanner(readme),"Missing the linked Platinum Sponsor banner");
   return report;
 }

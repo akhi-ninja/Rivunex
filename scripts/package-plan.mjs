@@ -7,7 +7,7 @@ import {createHash} from "node:crypto";
 const root=fileURLToPath(new URL("../",import.meta.url));
 const read=async p=>JSON.parse(await readFile(p,"utf8"));
 import {webNames,webVersion} from "./web-core.mjs";
-import {aiName,aiVersion,coreVersion} from "./ai-release.mjs";
+import {aiName,aiVersion,coreVersion,hasPlatinumBanner} from "./ai-release.mjs";
 import {candidateVersion} from "./release-version.mjs";
 const args=process.argv.slice(2);
 const web=args[0]==="--web-candidate";
@@ -68,7 +68,7 @@ if(pack){
    const funding={type:"github",url:"https://github.com/sponsors/akhi-ninja"};
    const rootReadme=await readFile(join(root,"README.md"),"utf8");
    const sponsor=rootReadme.match(/<!-- platinum:start -->([\s\S]+?)<!-- platinum:end -->/)?.[1].trim();
-   if(!sponsor?.includes("https://myc.dev/")||!sponsor.includes("myc-platinum.svg"))throw Error("Missing sponsor block in README.md");
+   if(!sponsor||!hasPlatinumBanner(sponsor))throw Error("Missing sponsor block in README.md");
    for(const item of report.packages){
      const {dir,manifest}=packages.get(item.name);
      const stage=join(temp,item.name.split("/")[1]);await mkdir(stage);

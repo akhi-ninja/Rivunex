@@ -5,7 +5,7 @@ import {createHash} from "node:crypto";
 import {mkdtemp,readFile,writeFile,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {aiName,aiVersion,aiFile,checkAIManifest,verifyAI} from "./ai-release.mjs";
+import {aiName,aiVersion,aiFile,checkAIManifest,verifyAI,hasPlatinumBanner} from "./ai-release.mjs";
 import {checkCandidate} from "./prepare-web.mjs";
 import {npmStaging,releaseFor,reviewedCandidate,stagingMode,submit} from "./publish-web.mjs";
 import {inspectAIPackage} from "./web-registry.mjs";
@@ -19,6 +19,13 @@ const env={GITHUB_REPOSITORY:"akhi-ninja/Rivunex",GITHUB_ACTOR:"akhi-ninja",GITH
 const run={id:123,head_sha:sha,head_branch:"main",path:".github/workflows/ci.yml",event:"push",conclusion:"success"};
 const item={name:aiName,filename:aiFile,integrity:"sha512-example"};
 const id="12345678-abcd-1234-abcd-123456789012",shasum="1".repeat(40);
+
+test("the complete sponsor banner must link to the official destination",async()=>{
+  const source=await readFile(new URL("../README.md",import.meta.url),"utf8");
+  assert.equal(hasPlatinumBanner(source),true);
+  const changed=source.replace(")](https://myc.dev/)",")](https://example.org/https://myc.dev/)");
+  assert.equal(hasPlatinumBanner(changed),false);
+});
 
 test("stage only the AI artifact after the five exact main checks and owner dispatch",()=>{
   function read(path){
