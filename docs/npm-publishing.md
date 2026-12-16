@@ -14,7 +14,9 @@ After all 25 versions are verified, check registry provenance and dist-tags, ins
 
 ## Staged first releases
 
-When npm exposes a temporary `0.0.0-stage` placeholder without a prior approved alpha and the expected alpha is absent, the script skips duplicate submissions and continues with the remaining packages. It reports expected SHASUMs for comparison and exits unsuccessfully until all exact versions can be verified. A placeholder alone cannot identify the staged contents. In npm account settings, open Staged Packages and review the publisher, name, version, alpha tag and SHASUM against the reviewed release. Approve only matching entries together with 2FA. Investigate missing or mismatched submissions separately. Rerun the updated job after approval to verify SHA-512 integrity for every version. A run started before this fix requires a fresh dispatch on main using the reviewed inputs for the current version.
+The alpha workflow uses its own `NPM_TOKEN`. Web 1.0 uses `NPM_STAGE_TOKEN` and a separate approval process. Never run the alpha workflow to release web 1.0.
+
+Before any submission, the alpha preflight checks pending entries on npm. It stops on an overlapping web submission, conflicting tag, mismatched archive or unexplained placeholder. A historical `0.0.0-stage` marker can remain after a web release. Only an exact pending alpha version with the expected tag, downloaded SHA-512 integrity and SHASUM goes on the alpha review list. Verify its publisher and contents before approving with 2FA. Recheck all registry digests after approval.
 
 ## Check public availability independently
 

@@ -2,6 +2,8 @@
 
 All public npm publishing remains disabled until explicitly approved. For each release candidate record the exact commit, reviewer, date and links to evidence. A checked item must have evidence; this checklist is not evidence of compliance.
 
+For [web 1.0](web-stability.md#stable-web-release-procedure), record the staging run, the ten archive checksums and npm approval with 2FA. A separate GitHub deployment reviewer is optional for this release. Keep code review and any configured GitHub protections in effect. Staging a new name can create a public `0.0.0-stage` placeholder.
+
 - [ ] Commit a reviewed npm lockfile from a real dependency resolution; switch CI and audit to npm ci and verify clean installs.
 - [ ] Verify every GitHub Actions reference against the upstream repository and pin immutable commit SHAs; retain readable version comments.
 - [ ] Require non-author human approval, up-to-date foundation checks, dependency audit, dependency review and applicable code scanning merge protection on main.

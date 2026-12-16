@@ -14,7 +14,7 @@ export async function inspectPackage(item,request=fetch){
     if(data.name!==item.name||!data.versions||!data["dist-tags"])return {baseline:null,status:"unknown"};
     const baseline=Boolean(data.versions[baselineVersion]?.dist?.integrity);
     const candidate=data.versions[candidateVersion];
-    if(!candidate)return {baseline,status:data.versions["0.0.0-stage"]&&!baseline?"check-staging":"absent"};
+    if(!candidate)return {baseline,status:data.versions["0.0.0-stage"]&&Object.keys(data.versions).length===1?"check-staging":"absent"};
     if(!candidate.dist?.integrity)return {baseline,status:"unknown"};
     if(candidate.dist.integrity!==item.integrity)return {baseline,status:"conflict"};
     return {baseline,status:data["dist-tags"].alpha===candidateVersion?"verified":"check-tag"};

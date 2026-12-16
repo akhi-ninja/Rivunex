@@ -1,7 +1,16 @@
-name: Publish Rivunex web 1.0
+name: Stage or verify Rivunex web 1.0
 on:
   workflow_dispatch:
     inputs:
+      approval:
+        description: Stage for npm review, resume after reconciliation, or verify after npm 2FA approval
+        type: choice
+        required: true
+        default: verify web 1.0.0
+        options:
+          - verify web 1.0.0
+          - stage web 1.0.0
+          - resume staging web 1.0.0
       candidate_run:
         description: Successful main CI push run ID
         required: true
@@ -14,19 +23,23 @@ on:
         description: SHA-256 of the reviewed release-plan.json
         required: true
         type: string
-      approval:
-        description: Type publish web 1.0.0 or resume web 1.0.0 after reconciling npm
-        required: true
-        type: string
 permissions:
   contents: read
   actions: read
 concurrency:
   group: rivunex-npm-alpha # Share the existing registry write lock.
   cancel-in-progress: false
+env:
+  CANDIDATE_RUN: ${{ inputs.candidate_run }}
+  CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+  PLAN_SHA256: ${{ inputs.plan_sha256 }}
+  APPROVAL: ${{ inputs.approval }}
 jobs:
-  release:
-    if: github.ref == 'refs/heads/main' && github.repository == 'akhi-ninja/Rivunex' && github.run_attempt == 1
+  stage:
+    if: >-
+      github.repository == 'akhi-ninja/Rivunex' && github.actor == 'akhi-ninja' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      (inputs.approval == 'stage web 1.0.0' || inputs.approval == 'resume staging web 1.0.0')
     environment: npm-release
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -34,77 +47,43 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    env:
-      CANDIDATE_RUN: ${{ inputs.candidate_run }}
-      CANDIDATE_SHA: ${{ inputs.candidate_sha }}
-      PLAN_SHA256: ${{ inputs.plan_sha256 }}
-      APPROVAL: ${{ inputs.approval }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '22'
+          node-version: '24.24.0' # npm 11.21.3 supports staging and provenance
           registry-url: https://registry.npmjs.org
-      - name: Verify main checks and retrieve the reviewed web archives
+      - name: Verify all five main checks and the reviewed archives
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          [[ "$APPROVAL" == "publish web 1.0.0" || "$APPROVAL" == "resume web 1.0.0" ]]
-          [[ "$CANDIDATE_RUN" =~ ^[0-9]+$ && "$PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          test "$CANDIDATE_SHA" = "$GITHUB_SHA"
-          repo="repos/$GITHUB_REPOSITORY"
-          test "$(gh api "$repo/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          # A named environment can exist without any approval or branch rules.
-          gh api "$repo/environments/npm-release" | jq -e '
-            .deployment_branch_policy.custom_branch_policies == true and
-            any(.protection_rules[]; .type=="required_reviewers" and (.reviewers|length)>0)'
-          gh api "$repo/environments/npm-release/deployment-branch-policies" | jq -e '
-            .total_count==1 and .branch_policies[0].name=="main" and (.branch_policies[0].type // "branch")=="branch"'
-          gh api "$repo/rules/branches/main" | jq -e '
-            any(.[]; .type=="pull_request" and .parameters.required_approving_review_count>=1)'
-          for file in ci security browser native comparative; do
-            run=$(gh api "$repo/actions/workflows/$file.yml/runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=1")
-            jq -e --arg sha "$GITHUB_SHA" '.workflow_runs[0] | .head_sha==$sha and .head_branch=="main" and .event=="push" and .conclusion=="success"' <<< "$run"
-            if [[ "$file" == ci ]]; then
-              test "$(jq -r '.workflow_runs[0].id' <<< "$run")" = "$CANDIDATE_RUN"
-            fi
-          done
-          gh api "$repo/actions/runs/$CANDIDATE_RUN/artifacts" | jq -e '[.artifacts[] | select(.name=="rivunex-web-core-candidate" and .expired==false)] | length==1'
-          gh run download "$CANDIDATE_RUN" --name rivunex-web-core-candidate --dir "$RUNNER_TEMP/web"
-          node scripts/publish-web.mjs "$RUNNER_TEMP/web" --verify
-      - name: Publish reviewed web archives and verify npm integrity and latest tags
+        run: node scripts/prepare-web.mjs "$RUNNER_TEMP/web"
+      - name: Stage only for manual 2FA approval on npm
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: node scripts/publish-web.mjs "$RUNNER_TEMP/web" --publish
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_STAGE_TOKEN }}
+        run: node scripts/publish-web.mjs "$RUNNER_TEMP/web" --stage
+
   verify-public:
-    needs: release
+    if: >-
+      github.repository == 'akhi-ninja/Rivunex' && github.ref == 'refs/heads/main' &&
+      inputs.approval == 'verify web 1.0.0'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    permissions:
-      contents: read
-      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '24'
-      - name: Recover the approved plan and verify public versions
+          node-version: '24.24.0'
+      - name: Recover the approved plan and check public integrity and latest tags
         env:
           GH_TOKEN: ${{ github.token }}
-          CANDIDATE_RUN: ${{ inputs.candidate_run }}
-          PLAN_SHA256: ${{ inputs.plan_sha256 }}
         run: |
-          gh run download "$CANDIDATE_RUN" --name rivunex-web-core-candidate --dir "$RUNNER_TEMP/web"
-          node scripts/publish-web.mjs "$RUNNER_TEMP/web" --verify
+          node scripts/prepare-web.mjs "$RUNNER_TEMP/web"
           node scripts/web-registry.mjs "$RUNNER_TEMP/web" --require-published
       - name: Test a fresh npm installation and verify provenance
-        env:
-          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
         run: |
           node scripts/verify-lockfile.mjs
           npm ci --ignore-scripts
