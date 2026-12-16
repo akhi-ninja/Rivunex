@@ -53,6 +53,10 @@ The stable packages cover reactivity, component ownership, state, rendering, hyd
 
 The CLI still targets preview packages. Native hosts, AI integrations, framework adapters, the application server, static generation, SEO helpers, UI, accessibility tooling and offline sync remain experimental. See the [roadmap](ROADMAP.md).
 
+## Try the experimental AI chat
+
+After building the workspace, run `npm run dev:ai` and open http://127.0.0.1:4317/. Start with sample replies or configure a server-side OpenAI, Anthropic, Gemini or local model. See the [chat example](examples/ai-chat/README.md) and [AI SDK reference](packages/ai/README.md). The web 1.0 starter remains independent of AI.
+
 ## Working on the framework
 
 Clone this repository for framework development. From the root, run `npm ci --ignore-scripts`, `npm run build`, then `npm run dev:example`. Source workspaces use private development versions. The [website](website/README.md) uses Rivunex server rendering and static generation. Maintainers can find the release checks in the [web release guide](docs/web-stability.md).

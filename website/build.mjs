@@ -5,6 +5,7 @@ import {writeStaticSite} from "@rivunex/ssg/node";
 import {element as e,text as t} from "@rivunex/runtime-server";
 import api from "../compatibility/web-1.0.json" with {type:"json"};
 import {sections} from "./content.mjs";
+import {buildChat} from "../examples/ai-chat/build.mjs";
 import {install,starterArchive,starterPath} from "./quickstart.mjs";
 
 const github="https://github.com/akhi-ninja/Rivunex";
@@ -59,6 +60,9 @@ function snippet(value,label="Example"){
   ]);
 }
 function renderBlock([kind,value,extra]){
+  if(kind==="chat")return e("div",{attrs:{id:"rivunex-chat","data-mode":"embedded"}},[
+    p("Enable JavaScript to try the sample chat, or run the local example below.")
+  ]);
   if(kind==="p")return p(value);
   if(kind==="h")return e("h2",{},[t(value)]);
   if(kind==="code")return snippet(value,extra);
@@ -135,8 +139,15 @@ for(const [i,section] of sections.entries()){
 const site=await generateStaticSite({origin,pages,defaults:{siteName:"Rivunex"},robots:preview?{disallow:["/"]}:{allow:["/"]}});
 // SSG has no head injection API. Only add these fixed, local assets to HTML.
 const assets='<link rel="icon" type="image/svg+xml" href="/logo.svg"><link rel="stylesheet" href="/style.css"><script src="/docs.js" defer></script>';
-const files=site.files.map(file=>file.contentType.startsWith("text/html")
-  ?{...file,content:file.content.replace("</head>",assets+"\n</head>")}:file);
+const chat=await buildChat();
+const chatAssets='<link rel="stylesheet" href="/chat.css"><script type="module" src="/chat.js"></script>';
+const files=site.files.map(file=>{
+  if(!file.contentType.startsWith("text/html"))return file;
+  const head=assets+(file.path==="docs/ai/index.html"?chatAssets:"");
+  return {...file,content:file.content.replace("</head>",head+"\n</head>")};
+});
+files.push({path:"chat.js",contentType:"text/javascript",content:chat.script},
+  {path:"chat.css",contentType:"text/css",content:chat.style});
 for(const [path,contentType] of [["myc-platinum.svg","image/svg+xml"],["logo.svg","image/svg+xml"],["style.css","text/css"],["docs.js","text/javascript"]]){
   files.push({path,contentType,content:await readFile(new URL(path,import.meta.url),"utf8")});
 }

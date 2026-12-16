@@ -1,4 +1,4 @@
-import {AIError,type AIProvider,type ModelRequest,type TextResult} from "./index.js";
+import {AIError,type AIProvider,type ModelRequest,type TextResult} from "./client.js";
 /** A server-only adapter for an explicitly configured Chat Completions-compatible endpoint.
  * The endpoint and credentials must be trusted configuration, never request-controlled.
  */
@@ -25,3 +25,7 @@ export function chatCompletionsProvider(options:{endpoint:string;apiKey:string;f
   }
   return Object.freeze({generate});
 }
+
+export {openAIProvider,anthropicProvider,geminiProvider,localProvider,
+  type CloudProviderOptions,type LocalProviderOptions} from "./providers.server.js";
+export {createChatHandler,type ChatHandlerOptions} from "./handler.server.js";

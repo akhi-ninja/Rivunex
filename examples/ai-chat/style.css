@@ -1,0 +1,28 @@
+.rv-chat{color-scheme:dark;background:linear-gradient(140deg,#13253a 0%,#0d1929 50%);color:#f1f5ff;border:1px solid #304765;border-radius:18px;padding:clamp(1rem,3vw,1.6rem);margin:1.4rem 0;font:1rem/1.55 system-ui,sans-serif;box-shadow:0 16px 36px #030a151f}
+.rv-chat *{box-sizing:border-box}
+.rv-chat [hidden]{display:none}
+.rv-chat-head,.rv-chat-prompts,.rv-chat form,.rv-chat-mark{display:flex;align-items:center;gap:.6rem}
+.rv-chat-head{flex-wrap:wrap;font-size:1.18rem;letter-spacing:-.03em}
+.rv-chat-mark{background:#163e50;border:1px solid #305b70;border-radius:11px;padding:.6rem;gap:3px;height:2.5rem}
+.rv-chat-mark i{height:6px;background:#a5f3fc;width:3px;border-radius:2px}
+.rv-chat-mark i:nth-child(even){height:15px}
+.rv-chat-mark i:nth-child(3){height:22px}
+.rv-chat button,.rv-chat input{border-radius:10px;border:1px solid #46627d;font:inherit;color:inherit;padding:.62rem .85rem}
+.rv-chat button{background:#182b41;font-size:.89rem;font-weight:600;cursor:pointer}
+.rv-chat-head button{margin-left:auto;background:transparent;color:#d2e1f2}
+.rv-chat button:hover{background:#254961}
+.rv-chat :focus-visible{outline:3px solid #f4c85b;outline-offset:3px}
+.rv-chat-note,.rv-chat-status{font-size:.86rem;color:#bdd0e7;margin-top:.65rem}
+.rv-chat-prompts{flex-wrap:wrap;margin:1.5rem 0}
+.rv-chat ol{max-height:21rem;overflow:auto;padding:0;list-style:none;scrollbar-color:#476686 #0d1929}
+.rv-chat ol:empty{display:none}
+.rv-chat li{margin:1rem 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.rv-chat li strong{font-size:.8rem;display:block;margin-bottom:.3rem;color:#9ae6f7}
+.rv-chat li[data-speaker=user]{background:#1a3048;border-radius:12px;padding:.75rem 1rem}
+.rv-chat li[data-speaker=user] strong{color:#c9d7f1}
+.rv-chat input{min-width:0;flex:1;background:#08121f}
+.rv-chat input::placeholder{color:#a3b8d1}
+.rv-chat form button{background:#a5f3fc;color:#08121d;border-color:transparent;min-width:4.6rem;padding-block:.72rem}
+.rv-chat form button:hover{background:#d1f9ff}
+.rv-chat button:disabled{background:#30455e;color:#d2e1f2;cursor:default}
+@media(max-width:430px){.rv-chat form{flex-direction:column;align-items:stretch}.rv-chat-head{font-size:1rem}.rv-chat-prompts button{width:100%}}

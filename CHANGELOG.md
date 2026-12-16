@@ -2,6 +2,11 @@
 
 The [web release notes](docs/releases/web-1.0.md) describe the public API and upgrade policy.
 
+## Unreleased
+
+- Added experimental streaming chat, cancellation, bounded conversation history and a Fetch server handler to the optional AI workspace.
+- Added text streaming adapters for OpenAI, Anthropic, Gemini and local Chat Completions servers. The [sample chat](examples/ai-chat/README.md) runs without a key.
+
 ## 1.0.0 — December 16, 2026
 
 - Released the stable web core to npm. Signals, components and stores are available in `@rivunex/reactivity`, `@rivunex/core` and `@rivunex/store`.

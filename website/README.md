@@ -17,6 +17,10 @@ npm run docs:check
 
 The default output directory is `website/dist`. The SSG writer requires a new directory. To keep an earlier build, use the same fresh path for both commands, for example `npm run docs:build -- /tmp/rivunex-docs` and `npm run docs:check -- /tmp/rivunex-docs`.
 
+## AI guide
+
+The AI guide loads the [chat example](../examples/ai-chat/README.md) as a separate client bundle. Its scripted provider runs in the browser without credentials or model requests. The site checks verify that only this guide references the bundle. The browser checks cover streaming, follow-up questions, cancellation, text rendering and clearing history.
+
 ## Updating the starter
 
 Edit the standalone files in [examples/web-quickstart](../examples/web-quickstart/). The build reads those files for the tutorial, derives npm commands from their manifest and creates `/rivunex-starter.zip` with a fixed list of seven files. The app is separate from the private workspaces. Keep its dependencies aligned with published versions.
