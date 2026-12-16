@@ -28,6 +28,10 @@ for(const path of pages){
  assert.ok(doc.querySelector('a[href="https://myc.dev/"]'));
  assert.doesNotMatch(doc.body.textContent,/publication (?:is )?pending|alpha publication is in progress/i);
  assert.ok(doc.querySelector('script[src="/docs.js"][defer]'));
+ const isAI=path===join(root,"docs/ai/index.html");
+ assert.equal(Boolean(doc.querySelector('script[src="/chat.js"][type="module"]')),isAI);
+ assert.equal(Boolean(doc.querySelector('link[href="/chat.css"]')),isAI);
+ assert.equal(Boolean(doc.querySelector('#rivunex-chat[data-mode="embedded"]')),isAI);
  if(path===join(root,"docs/getting-started/index.html")){
    assert.equal(doc.querySelector("a[download]")?.getAttribute("href"),"/"+starterPath);
    const snippets=[...doc.querySelectorAll("pre code")].map(node=>node.textContent);
@@ -64,5 +68,11 @@ for(const path of pages){
 }
 assert.ok(sources.has("docs/releases/web-1.0.md"));
 for(const source of sources)await readFile(new URL("../"+source,import.meta.url));
+await readFile(join(root,"chat.css"));
+const browserScript=await readFile(join(root,"chat.js"),"utf8");
+// Inspect the whole bundle for a leaked server adapter, regardless of where its URL occurs.
+for(const marker of ["api.openai.com","api.anthropic.com","generativelanguage.googleapis.com"]){
+ assert.ok(!browserScript.includes(marker),"Server provider in the chat bundle");
+}
 await readFile(join(root,"docs.js"));await readFile(join(root,"style.css"));assert.match(await readFile(join(root,"logo.svg"),"utf8"),/<svg\b/);await readFile(join(root,"sitemap.xml"));await readFile(join(root,"robots.txt"));
 console.log("Verified",pages.length,"pages, starter ZIP, npm links, internal navigation, basic SEO and preliminary accessibility checks");

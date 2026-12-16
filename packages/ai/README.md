@@ -1,16 +1,101 @@
 # @rivunex/ai
 
-> **Experimental workspace.** This package is outside the [web 1.0 release](https://rivunex-akhininjas-projects.vercel.app/docs/releases/). See the [guide](https://rivunex-akhininjas-projects.vercel.app/docs/ai/) for context.
+**Experimental workspace for the proposed 1.1 release.** The [stable web core](https://rivunex.vercel.app/docs/releases/) has no AI dependency. Use the [source example](../../examples/ai-chat/README.md) to try this API. The web 1.0.0 starter does not include it.
 
-Optional provider-neutral AI foundation. No AI dependency is added to ordinary Rivunex apps. Use createAI with a custom provider implementing generate and optionally stream. The server-only Chat Completions-compatible adapter implements buffered text generation using Fetch, not native SSE streaming. It requires a trusted HTTPS endpoint, rejects redirects, and bounds response bytes. Compatibility with individual providers or model-specific parameters is not certified. Never accept endpoint or credential values from untrusted requests. Never expose the server adapter or credentials to a browser. Enable the opt-in Vite runtime boundary plugin.
+## Start a chat
 
-```ts
-import {createAI} from "@rivunex/ai";
-import {chatCompletionsProvider} from "@rivunex/ai/server";
-const ai=createAI({model:process.env.MODEL_ID!,provider:chatCompletionsProvider({
-  endpoint:process.env.MODEL_ENDPOINT!,apiKey:process.env.MODEL_API_KEY!
-})});
-const result=await ai.generate({messages:[{role:"user",content:"Explain signals"}]});
+From the repository root, run `npm ci --ignore-scripts`, `npm run build` and `npm run dev:ai`. Open http://127.0.0.1:4317/ for a conversation with sample replies.
+
+Create a separate controller for each mounted chat. The endpoint accepts a root-relative, same-origin path. Use this inside a component with the Rivunex Vite plugin enabled.
+
+```tsx
+import { onDispose } from "@rivunex/core";
+import { createChat } from "@rivunex/ai";
+
+function Chat() {
+  const chat = createChat({ endpoint: "/api/chat", maxTurns: 10, maxInputChars: 32_000 });
+  onDispose(chat.dispose);
+  return (
+    <section>
+      <p>{chat.response()}</p>
+      <p role="status">{chat.error() ?? chat.status()}</p>
+      <button type="button" onClick={() => chat.send("Explain signals")}>Ask</button>
+      <button type="button" onClick={chat.cancel}>Stop</button>
+    </section>
+  );
+}
 ```
 
-The core supports text, optional usage/finish metadata, custom async iterable streaming, buffered fallback, caller-supplied JSON validation via structured(), character limits and cooperative cancellation. Structured output parses JSON text; it does not enforce provider-native schema modes. Input and output character limits are not token budgets; maxOutputTokens is forwarded to the provider, not enforced locally. Providers must honor AbortSignal to interrupt blocked work. Unknown provider exceptions are sanitized; custom AIError instances must contain safe public messages. The reactive subpath provides request-local text/status/usage/error signals, cancellation and stale-update suppression. Use a trusted authenticated server-backed transport for browser applications. No automatic retries, fallback routing, tool execution, agent orchestration, persistence, SSE provider adapter, embeddings, multimodal input, or production provider certification yet. Treat model responses as untrusted content; validate outputs and never execute model text as code.
+- `await chat.send(text)` returns `"complete"`, `"error"` or `"cancelled"` for that particular turn, even if a new send has started. A new valid question cancels the active one. Empty or oversized questions and sends after disposal reject before starting a request.
+- `messages()` includes the active question and any partial text. Each request includes the newest completed pairs that fit alongside the new question. The default window is 10 turns including the new question. The maximum is 50.
+- `maxInputChars` limits the combined message content in UTF-16 code units. It defaults to 100,000. Set it to fit your server budget after reserving space for server instructions. HTTP requests also respect the 128 KiB JSON limit after escaping and UTF-8 encoding. The server enforces its own limits independently.
+- `response()`, `status()`, `error()` and `usage()` are reactive getters. Status is idle, running, complete, cancelled or error. Usage depends on the provider.
+- `cancel()` leaves the partial reply visible. `clear()` cancels and erases local history. `dispose()` ends the controller's lifetime. None of these operations can retract data already sent to a service.
+- For an in-process fixture, pass `{ client: createAI({ model, provider }) }` in place of the endpoint. Use only browser-safe providers in a client bundle.
+
+## Serve POST /api/chat
+
+Use a Fetch-compatible server route. The example assumes that your application supplies `allowChat` to authenticate the request, check the origin and enforce a per-user quota. Returning false or throwing denies access.
+
+```ts
+import { createAI } from "@rivunex/ai";
+import { createChatHandler, openAIProvider } from "@rivunex/ai/server";
+import { allowChat } from "./access.server.js";
+
+const ai = createAI({
+  model: process.env.RIVUNEX_MODEL!,
+  provider: openAIProvider({ apiKey: process.env.OPENAI_API_KEY! }),
+  maxInputChars: 32_768,
+  maxOutputChars: 16_384
+});
+
+export const POST = createChatHandler({
+  ai,
+  authorize: allowChat,
+  system: "Help developers learn Rivunex.",
+  maxOutputTokens: 512,
+  timeoutMs: 30_000
+});
+```
+
+The route accepts a JSON object with only `messages`. Each entry has a role and string content. Roles alternate between user and assistant, starting and ending with user. The server owns system instructions, the model, endpoint and credentials. Client history can be fabricated. Never authorize an action based on a message.
+
+The handler limits JSON bodies to 128 KiB and 99 messages. It streams text deltas and one finish or error record over server-sent events. The default generation request is 1,024 output tokens with a 60-second abort signal. The authorization callback must set its own deadlines. Disconnects and aborts depend on the host and provider honoring cancellation. Disable proxy buffering for streaming and avoid logging prompts and responses by default.
+
+## Server providers
+
+Import providers from `@rivunex/ai/server`. Select the model separately in `createAI`. The streaming adapters use Fetch, disallow redirects and limit incoming data to 2 MiB by default. Override `maxResponseBytes` for your workload.
+
+| Factory | Endpoint or protocol | Configuration |
+| --- | --- | --- |
+| `openAIProvider` | [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) | Server API key |
+| `anthropicProvider` | [Messages streaming](https://platform.claude.com/docs/en/build-with-claude/streaming) | Server API key |
+| `geminiProvider` | [streamGenerateContent](https://ai.google.dev/api/generate-content) | Server API key and a bare model ID |
+| `localProvider` | [OpenAI-compatible local server](https://docs.ollama.com/api/openai-compatibility) | Optional loopback endpoint, no key |
+| `chatCompletionsProvider` | Existing buffered Chat Completions adapter | Trusted HTTPS endpoint and key |
+
+The new adapters implement `generate` by collecting the text stream. Choose a model with text streaming support. Anthropic and Gemini accept one optional leading system message. No automatic fallback, retries, tool execution or multimodal handling is enabled. The adapters are tested with protocol fixtures. Check the live model, service policy and billing settings before enabling it.
+
+## Validate a structured response
+
+On the server, reuse the configured AI client. A parser must validate the JSON and return only the fields you need.
+
+```ts
+const { data } = await ai.structured({
+  messages: [{ role: "user", content: 'Return just JSON with a string field "title".' }]
+}, value => {
+  if (!value || typeof value !== "object" || !("title" in value)
+      || typeof value.title !== "string" || value.title.length > 100) {
+    throw new Error("Invalid title");
+  }
+  return { title: value.title };
+});
+```
+
+This parses generated text locally. It does not request a provider-native schema. Treat the result as untrusted even after validation. Render model output as text and never execute it.
+
+## Lower-level APIs
+
+`createAI` accepts a custom provider implementing `generate` and optionally `stream`. Without a stream implementation, the client emits one buffered delta. A stream must end with a finish event. The client checks input and output character limits. The requested output token limit is forwarded to the provider. Reported usage cannot enforce a billing cap.
+
+`createAIState` from `@rivunex/ai/reactive` exposes text, status, error and usage signals for the current request. Use `runWithResult(input)` to await a specific outcome. The existing `run(input)` still resolves to void. It supports cancellation, reset and disposal. Supply a cooperative provider and use safe public messages for custom AIError instances. Enable the [Vite boundary plugin](../vite/README.md#explicit-runtime-boundary-plugin) to detect server-only imports in browser code.

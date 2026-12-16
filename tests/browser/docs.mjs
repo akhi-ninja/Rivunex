@@ -16,9 +16,10 @@ for(const file of await readdir(root,{recursive:true})){
   files.set(route,{contentType:"text/html; charset=utf-8",body:await readFile(join(root,file))});
 }
 assert.ok(pages.includes("/")&&pages.includes("/docs/releases/"));
-for(const file of ["style.css","logo.svg","myc-platinum.svg"]){
+for(const file of ["style.css","chat.css","logo.svg","myc-platinum.svg"]){
   files.set("/"+file,{contentType:file.endsWith(".css")?"text/css":"image/svg+xml",body:await readFile(join(root,file))});
 }
+files.set("/chat.js",{contentType:"text/javascript",body:await readFile(join(root,"chat.js"))});
 files.set("/docs.js",{contentType:"text/javascript",body:await readFile(join(root,"docs.js"))});
 const browser=await chromium.launch({headless:true});
 try{
@@ -39,6 +40,35 @@ try{
 
   const page=await browser.newPage({baseURL:"https://docs.test"});
   await page.route("**/*",serve);
+  await page.goto("/docs/ai/");
+  const chat=page.getByRole("region",{name:"Rivunex chat"});
+  const message=chat.getByRole("textbox");
+  const send=chat.getByRole("button",{name:"Send"});
+  const clear=chat.getByRole("button",{name:"Clear"});
+  await chat.getByText("Try streaming").click();
+  await chat.getByRole("button",{name:"Stop"}).click();
+  await chat.getByText("Stopped",{exact:true}).waitFor();
+  await clear.click();
+  await chat.getByText("Explain signals").click();
+  await chat.getByText("Reply complete").waitFor();
+  await message.fill("Show me an example");
+  await send.click();
+  await chat.getByText("Reply complete").waitFor();
+  assert.match(await chat.innerText(),/count\.update/);
+  await message.fill("<img src=x>");
+  await message.press("Enter");
+  await chat.getByText("<img src=x>",{exact:true}).waitFor();
+  assert.equal(await chat.locator("img").count(),0);
+  await clear.click();
+  assert.equal(await chat.getByRole("listitem").count(),0);
+  const tooLong="x".repeat(32_001);
+  await message.fill(tooLong);
+  await send.click();
+  await chat.getByText("Message too long. Shorten it and send again.").waitFor();
+  assert.equal(await message.inputValue(),tooLong);
+  assert.equal(await chat.getByRole("listitem").count(),0);
+  await clear.click();
+  await chat.getByText("Ready",{exact:true}).waitFor();
   await page.goto("/docs/getting-started/");
   await page.context().grantPermissions(["clipboard-read","clipboard-write"],{origin:"https://docs.test"});
   await page.getByRole("button",{name:"Copy main.tsx"}).click();
