@@ -161,6 +161,10 @@ test("the public verification job has no npm secret, environment, staging step o
   assert.match(stage,/default: verify web 1\.0\.0/);
   assert.match(stage,/environment: npm-release/);
   assert.match(stage,/--stage/);
+  assert.match(stage,/secrets\.NPM_STAGE_TOKEN/);
+  assert.doesNotMatch(stage,/secrets\.NPM_TOKEN/);
+  const alpha=await readFile(new URL("../.github/workflows/publish-alpha.yml",import.meta.url),"utf8");
+  assert.doesNotMatch(alpha,/secrets\.NPM_STAGE_TOKEN/);
   assert.match(verify,/--require-published/);
   assert.match(verify,/--from-registry/);
   assert.doesNotMatch(verify,/secrets\.|environment:|id-token|--stage|needs: stage/);

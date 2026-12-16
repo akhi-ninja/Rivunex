@@ -61,7 +61,7 @@ jobs:
         run: node scripts/prepare-web.mjs "$RUNNER_TEMP/web"
       - name: Stage only for manual 2FA approval on npm
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_STAGE_TOKEN }}
         run: node scripts/publish-web.mjs "$RUNNER_TEMP/web" --stage
 
   verify-public:

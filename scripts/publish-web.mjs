@@ -6,6 +6,7 @@ import {tmpdir} from "node:os";
 import {resolve,join} from "node:path";
 import {pathToFileURL} from "node:url";
 import {verifyWeb,webVersion,webNames} from "./web-core.mjs";
+import {stageReader,pendingStage,validId,checkReceipt} from "./staged-archives.mjs";
 import {inspectWebPackage} from "./web-registry.mjs";
 
 export function stagingMode(env){
@@ -24,32 +25,13 @@ export async function reviewedWeb(dir,digest){
   return verifyWeb(dir);
 }
 
-const validId=id=>typeof id==="string"&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id);
-function checkReceipt(item,result){
-  // npm's --json output is keyed by package name. Never echo raw npm responses.
-  const receipt=result?.[item.name];
-  assert.ok(receipt?.name===item.name&&receipt.version===webVersion&&
-    receipt.integrity===item.integrity&&/^[a-f0-9]{40}$/.test(receipt.shasum),
-    "Unexpected npm archive for "+item.name);
-  return receipt;
-}
-
 export function npmStaging(dir,npm){
-  const json=args=>JSON.parse(npm([...args,"--json"]));
   return {
-    list(){
-      const entries=json(["stage","list"]);
-      assert.ok(Array.isArray(entries)&&entries.every(e=>typeof e?.packageName==="string"),
-        "Could not read staged packages. Reconcile them on npm before retrying");
-      return entries;
-    },
-    download(item,id){
-      assert.ok(validId(id),"Invalid npm staging ID");
-      return checkReceipt(item,json(["stage","download",id])).shasum;
-    },
+    ...stageReader(npm,webVersion),
     stage(item){
-      const receipt=checkReceipt(item,json(["stage","publish",join(dir,item.filename),
-        "--access=public","--tag=latest","--ignore-scripts","--provenance","--fetch-retries=0"]));
+      const result=JSON.parse(npm(["stage","publish",join(dir,item.filename),
+        "--access=public","--tag=latest","--ignore-scripts","--provenance","--fetch-retries=0","--json"]));
+      const receipt=checkReceipt(item,result,webVersion);
       assert.ok(validId(receipt.stageId),"Missing npm stage receipt for "+item.name+". Check npm before resuming");
       return receipt.shasum;
     }
@@ -65,20 +47,17 @@ export async function submit(packages,{mode,inspect,list,download,stage,record})
   const pending=[];
   for(const item of packages){
     const status=await inspect(item);
-    const matches=entries.filter(entry=>entry.packageName===item.name);
     const absent=status==="version-absent"||status==="not-visible";
-    if(mode==="resume"&&matches.length===0&&status==="matching"){
+    const staged=entries.some(entry=>entry.packageName===item.name);
+    if(mode==="resume"&&!staged&&status==="matching"){
       await record(item,"Already public");
-    }else if(mode==="resume"&&matches.length===1&&(absent||status==="check-staging")){
-      const [entry]=matches;
-      assert.ok(entry.tag==="latest"&&entry.version===webVersion,"Wrong staged version or tag for "+item.name);
-      const shasum=await download(item,entry.id);
-      assert.equal(shasum,entry.shasum,"Staged SHASUM mismatch for "+item.name);
+    }else if(mode==="resume"&&staged&&(absent||status==="check-staging")){
+      const shasum=pendingStage(entries,item,webVersion,"latest",download);
       await record(item,"Previously staged",shasum);
-    }else if(absent&&matches.length===0){
+    }else if(absent&&!staged){
       pending.push(item);
     }else{
-      throw Error(item.name+" blocked before staging ("+status+", "+matches.length+" staged). Reconcile on npm first");
+      throw Error(item.name+" blocked before staging ("+status+", pending entry: "+staged+"). Reconcile on npm first");
     }
   }
   for(const item of pending){
@@ -94,7 +73,7 @@ export async function submit(packages,{mode,inspect,list,download,stage,record})
 
 async function stageWeb(dir,packages){
   const mode=stagingMode(process.env);
-  assert.ok(process.env.NODE_AUTH_TOKEN,"Set NPM_TOKEN with stage access to @rivunex");
+  assert.ok(process.env.NODE_AUTH_TOKEN,"Set NPM_STAGE_TOKEN with stage access to @rivunex");
   const cwd=await mkdtemp(join(tmpdir(),"rivunex-web-stage-"));
   const npm=args=>execFileSync("npm",[...args,"--registry=https://registry.npmjs.org/"],
     {cwd,timeout:120000,encoding:"utf8",maxBuffer:8*1024*1024,stdio:["ignore","pipe","inherit"]});

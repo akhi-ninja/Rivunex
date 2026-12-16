@@ -91,7 +91,7 @@ The release owner can stage from GitHub and approve on npm as a solo maintainer.
 #### Prepare the candidate
 
 1. Enable 2FA on the npm maintainer account. Confirm permission to create and maintain all ten packages in the `@rivunex` scope. Check private names and pending submissions. A successful `npm whoami` cannot establish write access.
-2. Set the GitHub Actions secret `NPM_TOKEN` to a granular token with **Read and write (stage only)** for the `@rivunex` package scope. Leave 2FA bypass off. Organization management access alone does not grant package access. The workflow uses Node 24.24.0 with npm 11.21.3 and requests GitHub OIDC provenance.
+2. Set the GitHub Actions secret `NPM_STAGE_TOKEN` to a granular token with **Read and write (stage only)** for the `@rivunex` package scope. Leave 2FA bypass off. Keep the alpha workflow’s `NPM_TOKEN` separate. Organization management access alone does not grant package access. The workflow uses Node 24.24.0 with npm 11.21.3 and requests GitHub OIDC provenance.
 3. Freeze main. Wait for CI, Security, Browser integration, Native SDK integration and Comparative benchmarks to succeed on the same main push. Copy the three values together from that push's CI summary. After merging a PR, use the new main build even if its packages have identical checksums.
 4. Review `rivunex-web-core-candidate`, its plan digest, the browser evidence and the security checklist. Record explicit staging approval. **Staging a new name creates a public `0.0.0-stage` placeholder.** The proposed 1.0.0 contents wait for npm approval.
 

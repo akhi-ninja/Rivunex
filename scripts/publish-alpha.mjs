@@ -3,7 +3,9 @@ import {join,resolve} from "node:path";
 import {tmpdir} from "node:os";
 import {createHash} from "node:crypto";
 import {spawnSync} from "node:child_process";
-const version="0.1.0-alpha.2";
+import {stageReader,pendingStage} from "./staged-archives.mjs";
+import {candidateVersion as version,baselineVersion} from "./release-version.mjs";
+import {webVersion} from "./web-core.mjs";
 const names="a11y agents ai angular cli compiler core hydration mcp native offline react reactivity renderer router runtime-dom runtime-server seo server ssg store svelte ui vite vue".split(" ").map(n=>"@rivunex/"+n);
 const registry="https://registry.npmjs.org/";
 if(process.argv.length!==4||!["--verify","--publish"].includes(process.argv[3]))throw Error("Usage: publish-alpha.mjs CANDIDATE_DIR --verify|--publish");
@@ -40,33 +42,51 @@ if(publish){
  try{
   if(npm(["whoami"]).status!==0)throw Error("npm authentication failed; confirm token permissions and expiration");
 
-  // A public placeholder does not prove which bytes are awaiting approval.
-  const holding=item=>view(item,"0.0.0-stage","version")==="0.0.0-stage";
+  const {list,download}=stageReader(args=>{
+   const result=npm(args);
+   if(result.status!==0)throw Error("Cannot inspect staged submissions. Check npm before retrying.");
+   return result.stdout;
+  },version);
+  const checkPending=(stages,item)=>pendingStage(stages,item,version,"alpha",download);
   const review=[];
-  async function defer({item,path}){
-   const sha=createHash("sha1").update(await readFile(path)).digest("hex");
+  function defer(item,shasum){
    review.push(item.name);
-   console.log("Review in npm Staged Packages: "+item.name+"@"+version+" expected SHASUM "+sha);
+   console.log("Review in npm Staged Packages: "+item.name+"@"+version+" expected SHASUM "+shasum);
   }
-  const pending=[];
-  for(const entry of entries){const existing=view(entry.item);if(existing!==null&&existing!==entry.item.integrity)throw Error("Version collision: "+entry.item.name);if(existing===null)pending.push(entry);}
+  // Resolve every overlap before the first write, including names owned by web 1.0.
+  const stages=list(),pending=[];
+  for(const entry of entries){
+   const {item}=entry;
+   const existing=view(item);
+   if(existing!==null&&existing!==item.integrity)throw Error("Version collision: "+item.name);
+   const shasum=checkPending(stages,item);
+   if(existing!==null){
+    if(shasum)throw Error("Both public and staged copies found for "+item.name);
+    continue;
+   }
+   if(shasum){defer(item,shasum);continue;}
+   if(view(item,"0.0.0-stage","version")!==null&&!view(item,baselineVersion)&&!view(item,webVersion)){
+    throw Error("Unresolved npm staging placeholder for "+item.name);
+   }
+   pending.push(entry);
+  }
   console.log("Registry preflight complete; "+pending.length+" packages absent");
-  for(const entry of pending){
-   const {item,path}=entry;
-   // npm keeps the holding version in history after the first approval.
-   if(holding(item)&&view(item,"0.1.0-alpha.1")===null){await defer(entry);continue;}
+  for(const {item,path} of pending){
+   const prior=checkPending(list(),item);
+   if(prior){defer(item,prior);continue;}
    const result=npm(["publish",path,"--access","public","--tag","alpha","--ignore-scripts","--provenance"]);
    if(result.status!==0)throw Error("Publish stopped at "+item.name+"; inspect npm error code and reconcile immutable versions before rerun: "+(result.stderr??"").split("\n").filter(x=>/npm error code|npm ERR! code/.test(x)).join(" "));
    console.log("Submitted "+item.name+"@"+version);
-   let verified=false,staged=false;
+   let verified=false,staged=null;
    for(let attempt=0;attempt<6;attempt++){
     const integrity=view(item);
     if(integrity===item.integrity){verified=true;break;}
     if(integrity!==null)throw Error("Registry integrity mismatch: "+item.name);
-    if(holding(item)){staged=true;break;}
+    staged=checkPending(list(),item);
+    if(staged)break;
     await new Promise(ok=>setTimeout(ok,5000));
    }
-   if(staged){await defer(entry);continue;}
+   if(staged){defer(item,staged);continue;}
    if(!verified)throw Error("Published version not visible yet: "+item.name);
   }
   if(review.length)throw Error(review.length+" package(s) need npm review or registry verification. Review publisher, alpha tag, version and SHASUM in npm, approve matching entries, then rerun to verify. Investigate missing stages before retrying.");
