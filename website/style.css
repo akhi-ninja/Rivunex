@@ -14,7 +14,7 @@
 /* Keep the guides and examples usable with or without JavaScript. */
 .preview{color:var(--accent);text-decoration:none}
 .guide-menu{min-width:0}
-.guide-menu summary{display:none;cursor:pointer;color:var(--accent);padding:.65rem 0;font-weight:650}
+.guide-menu summary{display:list-item;cursor:pointer;color:var(--accent);padding:.65rem 0;font-weight:650}
 .guide-menu summary:focus-visible,.snippet button:focus-visible{outline:3px solid #f4c85b;outline-offset:3px}
 .article h1{margin:.35em 0}
 .article>.eyebrow{margin:0}
@@ -28,8 +28,8 @@
 .snippet pre{margin:0;border-radius:0 0 10px 10px;border-top:0;padding:1rem}
 .package h3{margin-top:0}
 .package p{margin-bottom:0}
+@media(min-width:851px){.guide-menu[open] summary{display:none}}
 @media(max-width:850px){
-  .guide-menu summary{display:list-item}
   .guide-menu[open] summary{margin-bottom:1rem}
   .docs-layout{padding-top:.6rem;gap:.65rem;grid-template-columns:minmax(0,1fr)}
   .article .lead{font-size:1.05rem}

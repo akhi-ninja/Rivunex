@@ -51,12 +51,10 @@ This log includes early implementations and experimental work outside the 1.0.0 
 - Experimental offline mutation queue with async storage contracts, memory and IndexedDB adapters, persisted FIFO delivery/attempts, explicit conflict recovery, cooperative cancellation and reactive synchronization status.
 - Reproducible performance baseline harness with ten correctness-checked workloads, sample statistics, approximate heap deltas, production example compression sizes, report comparison and informational CI artifacts.
 - Preliminary cross-platform threat model, release security evidence checklist, clarified SCA/SAST remediation policies and informational static release-readiness inventory with opt-in strict mode.
-- Private npm developer-preview packaging preparation with dependency-ordered release plan, staged alpha manifests, export/bin checks, tarball inventory and integrity reports; no publishing enabled.
-- Framework-powered static documentation portal with responsive homepage, 14 guides/reference pages, generated package inventory, preview indexing controls and CI link/SEO/accessibility smoke checks.
+- Private npm developer-preview packaging preparation with dependency-ordered release plan, staged alpha manifests, export/bin checks, tarball inventory and integrity reports for the initial preview.
+- Framework-powered static documentation portal with responsive homepage, guides and reference pages, generated package inventory, preview indexing controls and CI link/SEO/accessibility smoke checks.
 - Release hardening: reject ambiguous normalized navigation and unsafe static/wildcard route definitions, sanitize invalid HTTP handler responses, and add isolated private-tarball consumer installation/runtime/type smoke checks.
-- Lockfile bootstrap with real CI-generated candidate artifact, workspace/registry/integrity metadata validation and conditional locked installation in CI and security workflows; committing the reviewed lockfile remains required.
+- Lockfile bootstrap with real CI-generated candidate artifact, workspace/registry/integrity metadata validation and conditional locked installation in the original CI and security workflows.
 - Commit the CI-generated npm v3 lockfile with verified byte identity and require locked installs in CI and Security workflows.
 - Real-browser integration fixture and separate Chromium/Firefox/WebKit CI workflow covering direct rendering, keyed identity, controlled inputs, routing, SSR hydration, IndexedDB and preliminary accessibility.
-- Native SDK integration workflows for iOS simulator and Android emulator, including freshly bundled framework counter tests exercising actual native controls, reactive updates and disposal; execution verification pending.
-
-No public package release has been made.
+- Native SDK integration workflows for iOS simulator and Android emulator, including freshly bundled framework counter tests exercising actual native controls, reactive updates and disposal.

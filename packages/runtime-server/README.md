@@ -9,14 +9,13 @@ npm install @rivunex/runtime-server@1.0.0
 DOM-free HTML rendering for server and static output.
 
 ```ts
-import { compile } from "@rivunex/compiler";
 import { renderToString, element, text } from "@rivunex/runtime-server";
 
-const compiled = compile("export default () => <h1>Hello</h1>", { target: "server" });
 const html = renderToString(() => element("h1", {}, [text("Hello")]), {});
+console.log(html); // <h1>Hello</h1>
 ```
 
-The server target uses the same restricted JSX lowering as the DOM target, but imports server instructions. Component setup/rendering is synchronous and each invocation disposes its owned scope. Create mutable stores per request and dispose them explicitly when appropriate. Do not store user data in module globals.
+For TSX, also install `@rivunex/compiler@1.0.0` as a development dependency. Set its target to `server` so the generated code imports server instructions. Component setup/rendering is synchronous and each invocation disposes its owned scope. Create mutable stores per request and dispose them explicitly when appropriate. Do not store user data in module globals.
 
 - renderWithData awaits external data before synchronous rendering. Async components and suspense are not supported.
 - renderToStream returns a pull-driven UTF-8 Web Stream.
