@@ -8,6 +8,9 @@ import {sections} from "./content.mjs";
 import {install,starterArchive,starterPath} from "./quickstart.mjs";
 
 const github="https://github.com/akhi-ninja/Rivunex";
+// A preview or early production deployment may be ahead of main.
+const revision=process.env.VERCEL_GIT_COMMIT_SHA;
+const sourceRef=/^[0-9a-f]{40}$/.test(revision??"")?revision:"main";
 const origin=process.env.RIVUNEX_DOCS_ORIGIN??(process.env.VERCEL_ENV==="production"&&process.env.VERCEL_PROJECT_PRODUCTION_URL?"https://"+process.env.VERCEL_PROJECT_PRODUCTION_URL:"https://rivunex.invalid");
 const preview=origin==="https://rivunex.invalid"||process.env.VERCEL_ENV==="preview";
 // Published version is independent of private workspace versions and future candidates.
@@ -64,7 +67,7 @@ function renderBlock([kind,value,extra]){
   if(kind==="download")return link(extra,value,{class:"primary",download:starterPath});
   throw Error("Unknown documentation block");
 }
-function pLink(path,label){return e("p",{},[link(github+"/blob/main/"+path,label+" ↗")]);}
+function pLink(path,label){return e("p",{},[link(github+"/blob/"+sourceRef+"/"+path,label+" ↗")]);}
 const packages=[];
 for(const name of (await readdir(new URL("../packages/",import.meta.url),{withFileTypes:true})).filter(x=>x.isDirectory()).map(x=>x.name).sort()){
   const manifest=JSON.parse(await readFile(new URL("../packages/"+name+"/package.json",import.meta.url),"utf8"));

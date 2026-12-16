@@ -17,6 +17,9 @@ for(const [name,source] of Object.entries(files)){
 const app=JSON.parse(files["package.json"]);
 assert.equal(app.private,true);
 assert.deepEqual(app.scripts,{dev:"vite",build:"tsc --noEmit && vite build",preview:"vite preview"});
+const sourcePrefix="https://github.com/akhi-ninja/Rivunex/blob/";
+const revision=process.env.VERCEL_GIT_COMMIT_SHA;
+const sources=new Set();
 const pages=await walk(root);assert.equal(pages.length,16);
 for(const path of pages){
  const dom=new JSDOM(await readFile(path,"utf8"));const doc=dom.window.document;
@@ -46,11 +49,20 @@ for(const path of pages){
  const report=auditDOM(doc);assert.equal(report.errors,0,JSON.stringify(report.findings));
  for(const anchor of doc.querySelectorAll("a[href]")){
   const href=anchor.getAttribute("href");
-  if(href.startsWith("#"))assert.ok(doc.getElementById(href.slice(1)),href);
+  if(href.startsWith(sourcePrefix)){
+   const [ref,...parts]=href.slice(sourcePrefix.length).split("/");
+   assert.match(ref,/^(?:main|[0-9a-f]{40})$/);
+   if(/^[0-9a-f]{40}$/.test(revision??""))assert.equal(ref,revision,href);
+   assert.ok(parts.length&&parts.every(part=>/^[a-z0-9_-][a-z0-9_.-]*$/i.test(part)),href);
+   sources.add(parts.join("/"));
+  }
+  else if(href.startsWith("#"))assert.ok(doc.getElementById(href.slice(1)),href);
   else if(href==="/"+starterPath)assert.ok(anchor.hasAttribute("download"));
   else if(href.startsWith("/")){assert.ok(!href.startsWith("//"));await readFile(join(root,href,"index.html"));}
  }
  dom.window.close();
 }
+assert.ok(sources.has("docs/releases/web-1.0.md"));
+for(const source of sources)await readFile(new URL("../"+source,import.meta.url));
 await readFile(join(root,"docs.js"));await readFile(join(root,"style.css"));assert.match(await readFile(join(root,"logo.svg"),"utf8"),/<svg\b/);await readFile(join(root,"sitemap.xml"));await readFile(join(root,"robots.txt"));
 console.log("Verified",pages.length,"pages, starter ZIP, npm links, internal navigation, basic SEO and preliminary accessibility checks");
