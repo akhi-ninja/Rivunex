@@ -55,6 +55,8 @@ The CLI still targets preview packages. Native hosts, AI integrations, framework
 
 ## Try the experimental AI chat
 
+The optional `@rivunex/ai@1.1.0` package targets the published web core 1.0.0. Check availability with `npm view @rivunex/ai@1.1.0 version`. Once npm returns `1.1.0`, add it to your app with `npm install @rivunex/ai@1.1.0`. See the [interactive guide](https://rivunex-akhininjas-projects.vercel.app/docs/ai/).
+
 After building the workspace, run `npm run dev:ai` and open http://127.0.0.1:4317/. Start with sample replies or configure a server-side OpenAI, Anthropic, Gemini or local model. See the [chat example](examples/ai-chat/README.md) and [AI SDK reference](packages/ai/README.md). The web 1.0 starter remains independent of AI.
 
 ## Working on the framework

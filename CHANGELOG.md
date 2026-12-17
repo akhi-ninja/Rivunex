@@ -6,6 +6,7 @@ The [web release notes](docs/releases/web-1.0.md) describe the public API and up
 
 - Added experimental streaming chat, cancellation, bounded conversation history and a Fetch server handler to the optional AI workspace.
 - Added text streaming adapters for OpenAI, Anthropic, Gemini and local Chat Completions servers. The [sample chat](examples/ai-chat/README.md) runs without a key.
+- Prepared [a standalone AI 1.1.0 candidate](docs/releases/ai-1.1.md) that uses the published web core 1.0.0. CI tests the packed archive in an isolated TypeScript app.
 
 ## 1.0.0 — December 16, 2026
 

@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import {execFileSync} from "node:child_process";
+import {createHash} from "node:crypto";
+import {copyFile,mkdtemp,readFile,rm,writeFile} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join,resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+import {aiName,aiVersion,coreVersion} from "./ai-release.mjs";
+
+const fromRegistry=process.argv[3]==="--from-registry";
+if(process.argv.length!==(fromRegistry?4:3))throw Error("Usage: node scripts/test-ai-consumer.mjs path-to-ai.tgz [--from-registry]");
+if(fromRegistry)assert.match(process.env.CANDIDATE_SHA??"",/^[0-9a-f]{40}$/);
+const archive=resolve(process.argv[2]);
+const registry="https://registry.npmjs.org/";
+const tsc=fileURLToPath(new URL("../node_modules/typescript/bin/tsc",import.meta.url));
+const cwd=await mkdtemp(join(tmpdir(),"rivunex-ai-consumer-"));
+const run=(command,...args)=>execFileSync(command,args,{cwd,stdio:"inherit",timeout:180000});
+try{
+  await copyFile(archive,join(cwd,"candidate.tgz"));
+  const integrity="sha512-"+createHash("sha512").update(await readFile(join(cwd,"candidate.tgz"))).digest("base64");
+  await writeFile(join(cwd,"package.json"),JSON.stringify({
+    name:"rivunex-ai-consumer",private:true,type:"module",
+    dependencies:{[aiName]:fromRegistry?aiVersion:"file:./candidate.tgz","@rivunex/core":coreVersion}
+  }));
+  run("npm","install","--ignore-scripts","--no-audit","--no-fund","--strict-peer-deps","--package-lock","--registry="+registry);
+  const {packages}=JSON.parse(await readFile(join(cwd,"package-lock.json"),"utf8"));
+  const ai="node_modules/"+aiName;
+  const web=["node_modules/@rivunex/core","node_modules/@rivunex/reactivity"];
+  assert.deepEqual(Object.keys(packages).filter(Boolean).sort(),[ai,...web]);
+  assert.equal(packages[ai].version,aiVersion);
+  assert.equal(packages[ai].integrity,integrity);
+  for(const name of web)assert.equal(packages[name].version,coreVersion);
+  for(const name of fromRegistry?[ai,...web]:web){
+    assert.equal(new URL(packages[name].resolved).origin,new URL(registry).origin);
+  }
+  if(fromRegistry){
+    const {checkAIProvenance}=await import("./web-provenance.mjs");
+    const audit=execFileSync("npm",["audit","signatures","--json","--include-attestations","--registry="+registry],
+      {cwd,encoding:"utf8",maxBuffer:32*1024*1024,timeout:300000});
+    checkAIProvenance(JSON.parse(audit),[{name:aiName,integrity}],process.env.CANDIDATE_SHA);
+    console.log("Verified public npm provenance for the reviewed AI workflow, commit and archive");
+  }
+
+  // Resolve the declarations and run the emitted ESM entirely outside the workspace.
+  await writeFile(join(cwd,"consumer.ts"),`import {effect} from "@rivunex/core";
+import {createAI,createChat} from "@rivunex/ai";
+import {createAIState,type AIOutcome} from "@rivunex/ai/reactive";
+import {createChatHandler,openAIProvider,anthropicProvider,geminiProvider,localProvider} from "@rivunex/ai/server";
+
+for(const adapter of [openAIProvider,anthropicProvider,geminiProvider,localProvider]){
+  if(typeof adapter!=="function")throw Error("Missing provider adapter");
+}
+const requests:string[][]=[];
+const ai=createAI({model:"fixture",provider:{
+  async generate(){throw Error("Expected a stream");},
+  async *stream(request){
+    requests.push(request.messages.map(message=>message.content));
+    yield {type:"delta",text:"Hello"};
+    yield {type:"delta",text:" world"};
+    yield {type:"finish",usage:{outputTokens:2}};
+  }
+}});
+const handler=createChatHandler({ai,authorize:req=>req.url==="https://app.invalid/api/chat"});
+const chat=createChat({endpoint:"/api/chat",fetch:async(path,init)=>
+  handler(new Request(new URL(String(path),"https://app.invalid"),init))
+});
+const seen:string[]=[];
+const stop=effect(()=>{seen.push(chat.response());});
+const first:AIOutcome=await chat.send("First");
+if(first!=="complete"||!seen.includes("Hello")||chat.response()!=="Hello world")throw Error("Streaming failed");
+if(chat.usage()?.outputTokens!==2)throw Error("Missing token usage");
+if(await chat.send("Next")!=="complete"||JSON.stringify(requests[1])!==JSON.stringify(["First","Hello world","Next"])){
+  throw Error("Follow-up lost the completed turn");
+}
+stop();
+chat.clear();
+if(chat.messages().length||chat.status()!=="idle")throw Error("Chat did not reset");
+chat.dispose();
+const state=createAIState(ai);
+await state.run({messages:[{role:"user",content:"Test"}]});
+if(state.text()!=="Hello world"||state.status()!=="complete")throw Error("Reactive request failed");
+state.dispose();
+`);
+  run(process.execPath,tsc,"--strict","--target","ES2022","--module","NodeNext","consumer.ts");
+  run(process.execPath,"consumer.js");
+  console.log("Verified "+aiName+"@"+aiVersion+", public web "+coreVersion+" dependencies, TypeScript and streaming chat");
+}finally{
+  await rm(cwd,{recursive:true,force:true});
+}

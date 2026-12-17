@@ -7,40 +7,58 @@ import {resolve,join} from "node:path";
 import {pathToFileURL} from "node:url";
 import {verifyWeb,webVersion,webNames} from "./web-core.mjs";
 import {stageReader,pendingStage,validId,checkReceipt} from "./staged-archives.mjs";
-import {inspectWebPackage} from "./web-registry.mjs";
+import {aiName,aiVersion,verifyAI} from "./ai-release.mjs";
+import {inspectAIPackage,inspectWebPackage} from "./web-registry.mjs";
 
-export function stagingMode(env){
+const web=Object.freeze({label:"web "+webVersion,version:webVersion,names:webNames,
+  artifact:"rivunex-web-core-candidate",verify:verifyWeb,inspect:inspectWebPackage});
+const ai=Object.freeze({label:"ai "+aiVersion,version:aiVersion,names:Object.freeze([aiName]),
+  artifact:"rivunex-ai-candidate",verify:verifyAI,inspect:inspectAIPackage});
+
+// A CLI flag selects a fixed release. No package names or tags come from workflow inputs.
+export function releaseFor(flag){
+  if(flag===undefined)return web;
+  if(flag==="--ai")return ai;
+  throw Error("Unknown release target");
+}
+
+export function stagingMode(env,release=web){
   if(env.GITHUB_EVENT_NAME!=="workflow_dispatch"||env.GITHUB_REF!=="refs/heads/main"||
      env.GITHUB_REPOSITORY!=="akhi-ninja/Rivunex"||env.GITHUB_ACTOR!=="akhi-ninja"||
      env.GITHUB_RUN_ATTEMPT!=="1"||!/^[a-f0-9]{40}$/.test(env.GITHUB_SHA)||
      env.GITHUB_SHA!==env.CANDIDATE_SHA)throw Error("Expected a fresh owner dispatch on the exact main commit");
-  if(env.APPROVAL==="stage web "+webVersion)return "stage";
-  if(env.APPROVAL==="resume staging web "+webVersion)return "resume";
-  throw Error("Select an explicit web staging operation");
+  if(release===ai)assert.equal(env.GITHUB_WORKFLOW_REF,"akhi-ninja/Rivunex/.github/workflows/publish-ai.yml@refs/heads/main");
+  if(env.APPROVAL==="stage "+release.label)return "stage";
+  if(env.APPROVAL==="resume staging "+release.label)return "resume";
+  throw Error("Select an explicit staging operation for "+release.label);
 }
 
 export async function reviewedWeb(dir,digest){
-  const bytes=await readFile(join(dir,"release-plan.json"));
-  if(createHash("sha256").update(bytes).digest("hex")!==digest)throw Error("Reviewed plan digest mismatch");
-  return verifyWeb(dir);
+  return reviewedCandidate(dir,digest,web);
 }
 
-export function npmStaging(dir,npm){
+export async function reviewedCandidate(dir,digest,release){
+  const bytes=await readFile(join(dir,"release-plan.json"));
+  if(createHash("sha256").update(bytes).digest("hex")!==digest)throw Error("Reviewed plan digest mismatch");
+  return release.verify(dir);
+}
+
+export function npmStaging(dir,npm,release=web){
   return {
-    ...stageReader(npm,webVersion),
+    ...stageReader(npm,release.version),
     stage(item){
       const result=JSON.parse(npm(["stage","publish",join(dir,item.filename),
         "--access=public","--tag=latest","--ignore-scripts","--provenance","--fetch-retries=0","--json"]));
-      const receipt=checkReceipt(item,result,webVersion);
+      const receipt=checkReceipt(item,result,release.version);
       assert.ok(validId(receipt.stageId),"Missing npm stage receipt for "+item.name+". Check npm before resuming");
       return receipt.shasum;
     }
   };
 }
 
-export async function submit(packages,{mode,inspect,list,download,stage,record}){
+export async function submit(packages,{mode,inspect,list,download,stage,record},release=web){
   assert.ok(mode==="stage"||mode==="resume","Expected staging mode");
-  assert.deepEqual(packages.map(p=>p.name),webNames,"Expected the ten web packages in dependency order");
+  assert.deepEqual(packages.map(p=>p.name),release.names,release===web?"Expected the ten web packages in dependency order":"Expected only "+aiName);
   // Existing packages can have pending submissions without a public placeholder.
   // Inspect both sources for every package before writing anything.
   const entries=await list();
@@ -52,7 +70,7 @@ export async function submit(packages,{mode,inspect,list,download,stage,record})
     if(mode==="resume"&&!staged&&status==="matching"){
       await record(item,"Already public");
     }else if(mode==="resume"&&staged&&(absent||status==="check-staging")){
-      const shasum=pendingStage(entries,item,webVersion,"latest",download);
+      const shasum=pendingStage(entries,item,release.version,"latest",download);
       await record(item,"Previously staged",shasum);
     }else if(absent&&!staged){
       pending.push(item);
@@ -71,10 +89,10 @@ export async function submit(packages,{mode,inspect,list,download,stage,record})
   }
 }
 
-async function stageWeb(dir,packages){
-  const mode=stagingMode(process.env);
+async function stageCandidate(dir,packages,release){
+  const mode=stagingMode(process.env,release);
   assert.ok(process.env.NODE_AUTH_TOKEN,"Set NPM_STAGE_TOKEN with stage access to @rivunex");
-  const cwd=await mkdtemp(join(tmpdir(),"rivunex-web-stage-"));
+  const cwd=await mkdtemp(join(tmpdir(),"rivunex-stage-"));
   const npm=args=>execFileSync("npm",[...args,"--registry=https://registry.npmjs.org/"],
     {cwd,timeout:120000,encoding:"utf8",maxBuffer:8*1024*1024,stdio:["ignore","pipe","inherit"]});
   const summary=async line=>{
@@ -83,11 +101,11 @@ async function stageWeb(dir,packages){
   };
   try{
     npm(["whoami"]);
-    await summary("## Rivunex web "+webVersion+" · npm review\n\nCheck the publisher, latest tag and SHASUM on npm before 2FA approval.\n");
+    await summary("## Rivunex "+release.label+" · npm review\n\nCheck the publisher, latest tag and SHASUM on npm before 2FA approval.\n");
     await summary("| Package | Status | npm SHASUM |\n| --- | --- | --- |");
-    await submit(packages,{mode,inspect:inspectWebPackage,...npmStaging(dir,npm),
-      record:(item,state,shasum)=>summary("| "+item.name+" | "+state+" | "+(shasum??"Verified public integrity")+" |")});
-    await summary("\nApprove pending entries on npm with 2FA, then dispatch verify web "+webVersion+" using the same inputs.");
+    await submit(packages,{mode,inspect:release.inspect,...npmStaging(dir,npm,release),
+      record:(item,state,shasum)=>summary("| "+item.name+" | "+state+" | "+(shasum??"Verified public integrity")+" |")},release);
+    await summary("\nApprove pending entries on npm with 2FA, then dispatch verify "+release.label+" using the same inputs.");
   }catch(error){
     await summary("\nStopped. Check npm for partial submissions before resuming. Do not approve unverified entries.");
     throw error;
@@ -95,10 +113,15 @@ async function stageWeb(dir,packages){
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
-  const [,,path,mode]=process.argv;
-  if(!path||!["--verify","--stage"].includes(mode))throw Error("Expected candidate directory and --verify or --stage");
+  const [,,path,mode,flag]=process.argv;
+  const release=releaseFor(flag);
+  if(!path||process.argv.length>5||!["--verify","--stage","--require-published"].includes(mode))
+    throw Error("Expected candidate directory and --verify, --stage or --require-published");
   const dir=resolve(path);
-  const {packages}=await reviewedWeb(dir,process.env.PLAN_SHA256);
-  console.log("Verified reviewed web plan and all ten archives");
-  if(mode==="--stage")await stageWeb(dir,packages);
+  const {packages}=await reviewedCandidate(dir,process.env.PLAN_SHA256,release);
+  console.log("Verified reviewed plan and archives for "+release.label);
+  if(mode==="--stage")await stageCandidate(dir,packages,release);
+  if(mode==="--require-published"){
+    for(const item of packages)assert.equal(await release.inspect(item),"matching","Check public bytes and latest tag for "+item.name);
+  }
 }

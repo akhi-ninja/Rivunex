@@ -1,10 +1,18 @@
 # @rivunex/ai
 
-**Experimental workspace for the proposed 1.1 release.** The [stable web core](https://rivunex.vercel.app/docs/releases/) has no AI dependency. Use the [source example](../../examples/ai-chat/README.md) to try this API. The web 1.0.0 starter does not include it.
+Optional streaming chat for [Rivunex web 1.0](https://rivunex-akhininjas-projects.vercel.app/docs/releases/). Each chat tracks its messages, status and token usage with signals. Your server chooses a provider and keeps the credentials.
+
+## Install in a Rivunex app
+
+```sh
+npm install @rivunex/ai@1.1.0
+```
+
+The package pulls in `@rivunex/core@1.0.0`. Import the chat controller from `@rivunex/ai` and keep `@rivunex/ai/server` on the server. The provider adapters are experimental. See the [interactive guide](https://rivunex-akhininjas-projects.vercel.app/docs/ai/) and [complete chatbot example](https://github.com/akhi-ninja/Rivunex/tree/main/examples/ai-chat).
 
 ## Start a chat
 
-From the repository root, run `npm ci --ignore-scripts`, `npm run build` and `npm run dev:ai`. Open http://127.0.0.1:4317/ for a conversation with sample replies.
+To run the source example, use `npm ci --ignore-scripts`, `npm run build` and `npm run dev:ai` from the Rivunex repository root. Open http://127.0.0.1:4317/ for a conversation with sample replies.
 
 Create a separate controller for each mounted chat. The endpoint accepts a root-relative, same-origin path. Use this inside a component with the Rivunex Vite plugin enabled.
 
@@ -98,4 +106,4 @@ This parses generated text locally. It does not request a provider-native schema
 
 `createAI` accepts a custom provider implementing `generate` and optionally `stream`. Without a stream implementation, the client emits one buffered delta. A stream must end with a finish event. The client checks input and output character limits. The requested output token limit is forwarded to the provider. Reported usage cannot enforce a billing cap.
 
-`createAIState` from `@rivunex/ai/reactive` exposes text, status, error and usage signals for the current request. Use `runWithResult(input)` to await a specific outcome. The existing `run(input)` still resolves to void. It supports cancellation, reset and disposal. Supply a cooperative provider and use safe public messages for custom AIError instances. Enable the [Vite boundary plugin](../vite/README.md#explicit-runtime-boundary-plugin) to detect server-only imports in browser code.
+`createAIState` from `@rivunex/ai/reactive` exposes text, status, error and usage signals for the current request. Use `runWithResult(input)` to await a specific outcome. The existing `run(input)` still resolves to void. It supports cancellation, reset and disposal. Supply a cooperative provider and use safe public messages for custom AIError instances. Enable the [Vite boundary plugin](https://github.com/akhi-ninja/Rivunex/blob/main/packages/vite/README.md#explicit-runtime-boundary-plugin) to detect server-only imports in browser code.

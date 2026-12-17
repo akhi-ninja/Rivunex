@@ -8,4 +8,6 @@ The project policy is to require non-author human review and passing applicable 
 
 For the [web 1.0 release](docs/web-stability.md#stable-web-release-procedure), the repository owner may stage the ten reviewed archives after all five workflows pass on main. The final release decision takes place on npm with a maintainer's two-factor authentication. This permits a solo maintainer to approve the staged versions without a separate GitHub deployment reviewer. Existing repository and environment protections still apply. This release procedure does not change the code review policy.
 
+The [optional AI 1.1.0 release](docs/releases/ai-1.1.md) follows the same owner staging and npm approval procedure for one reviewed archive, `@rivunex/ai@1.1.0`. Its workflow and approval are separate from web 1.0 and alpha releases.
+
 New maintainers may be invited based on sustained constructive contributions, technical judgment and community trust. Release authority and repository access remain with authorized maintainers. Changes to governance should be proposed publicly and reviewed before adoption.

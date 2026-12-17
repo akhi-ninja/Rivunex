@@ -35,6 +35,30 @@ jobs:
       - run: npm test
       - run: npm run api:check
       - run: npm run build
+      - name: Verify standalone AI 1.1.0 against the published web core
+        run: |
+          node --test scripts/ai-release.test.mjs
+          npm run release:pack -- --ai-candidate "$RUNNER_TEMP/rivunex-ai"
+          export PLAN_SHA256="$(sha256sum "$RUNNER_TEMP/rivunex-ai/release-plan.json" | cut -d' ' -f1)"
+          node scripts/publish-web.mjs "$RUNNER_TEMP/rivunex-ai" --verify --ai
+          archive="$RUNNER_TEMP/rivunex-ai/rivunex-ai-1.1.0.tgz"
+          node scripts/test-ai-consumer.mjs "$archive"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            {
+              echo '### @rivunex/ai 1.1.0 candidate for review'
+              echo 'Stage only after all five main workflows pass.'
+              printf -- '- Main CI run ID `%s`\n' "$GITHUB_RUN_ID"
+              printf -- '- Reviewed commit `%s`\n' "$GITHUB_SHA"
+              printf -- '- AI plan SHA-256 `%s`\n' "$PLAN_SHA256"
+              printf -- '- Archive SHASUM `%s`\n' "$(sha1sum "$archive" | cut -d' ' -f1)"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rivunex-ai-candidate
+          path: ${{ runner.temp }}/rivunex-ai/
+          if-no-files-found: error
+          retention-days: 21
       - name: Install isolated browser test tooling
         timeout-minutes: 8
         run: |

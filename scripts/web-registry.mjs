@@ -2,10 +2,21 @@ import {resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {verifyWeb,webNames,webVersion} from "./web-core.mjs";
 
+import {aiName,aiVersion} from "./ai-release.mjs";
+
 const record=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
 
 export async function inspectWebPackage(item,request=fetch){
   if(!webNames.includes(item.name)||!item.integrity)throw Error("Expected verified web package");
+  return inspect(item,request,webVersion);
+}
+
+export async function inspectAIPackage(item,request=fetch){
+  if(item.name!==aiName||!item.integrity)throw Error("Expected verified AI package");
+  return inspect(item,request,aiVersion);
+}
+
+async function inspect(item,request,version){
   const url="https://registry.npmjs.org/"+item.name.replace("/","%2f");
   try{
     const response=await request(url,{redirect:"error",signal:AbortSignal.timeout(10000)});
@@ -14,18 +25,18 @@ export async function inspectWebPackage(item,request=fetch){
     const data=await response.json();
     const versions=data.versions,tags=data["dist-tags"];
     if(data.name!==item.name||!record(versions)||!record(tags))return "unknown";
-    if(!Object.hasOwn(versions,webVersion)){
-      if(tags.latest===webVersion)return "unknown";
+    if(!Object.hasOwn(versions,version)){
+      if(tags.latest===version)return "unknown";
       if(Object.keys(versions).length===1&&versions["0.0.0-stage"])return "check-staging";
       if(typeof tags.latest!=="string"||!Object.hasOwn(versions,tags.latest)||!record(versions[tags.latest]))return "unknown";
-      // A new 1.0.0 must not move latest backwards.
+      // Only advance an existing 0.x tag automatically. Review other versions first.
       if(!/^0\.\d+\.\d+(-[\w.-]+)?$/.test(tags.latest))return "review-latest";
       return "version-absent";
     }
-    const pkg=versions[webVersion];
-    if(pkg?.name!==item.name||pkg.version!==webVersion||!pkg.dist?.integrity)return "unknown";
+    const pkg=versions[version];
+    if(pkg?.name!==item.name||pkg.version!==version||!pkg.dist?.integrity)return "unknown";
     if(pkg.dist.integrity!==item.integrity)return "conflict";
-    return tags.latest===webVersion?"matching":"check-latest";
+    return tags.latest===version?"matching":"check-latest";
   }catch{return "unknown";}
 }
 
