@@ -57,8 +57,10 @@ function checkSearch(doc,path){
    assert.equal(person["@type"],"Person");
    assert.equal(person.name,"Akhil Gopinath");
    assert.equal(person["@id"],siteOrigin+"/about/#akhil-gopinath");
-   assert.ok(person.sameAs.includes("https://github.com/akhi-ninja"));
-   assert.ok(person.sameAs.some(url=>url.startsWith("https://www.linkedin.com/in/")));
+   assert.deepEqual(person.sameAs,[
+     "https://github.com/akhi-ninja",
+     "https://www.linkedin.com/in/akhil-gopinath-b915bb17/"
+   ],path);
    if(route==="/"){
      const project=find("SoftwareSourceCode");
      assert.equal(project.creator["@id"],person["@id"]);
