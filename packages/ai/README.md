@@ -1,6 +1,6 @@
 # @rivunex/ai
 
-Optional streaming chat for [Rivunex web 1.0](https://rivunex-akhininjas-projects.vercel.app/docs/releases/). Each chat tracks its messages, status and token usage with signals. Your server chooses a provider and keeps the credentials.
+Optional streaming chat for [Rivunex web 1.0](https://rivunex.vercel.app/docs/releases/). Each chat tracks its messages, status and token usage with signals. Your server chooses a provider and keeps the credentials.
 
 ## Install in a Rivunex app
 
@@ -8,7 +8,7 @@ Optional streaming chat for [Rivunex web 1.0](https://rivunex-akhininjas-project
 npm install @rivunex/ai@1.1.0
 ```
 
-The package pulls in `@rivunex/core@1.0.0`. Import the chat controller from `@rivunex/ai` and keep `@rivunex/ai/server` on the server. The provider adapters are experimental. See the [interactive guide](https://rivunex-akhininjas-projects.vercel.app/docs/ai/) and [complete chatbot example](https://github.com/akhi-ninja/Rivunex/tree/main/examples/ai-chat).
+The package pulls in `@rivunex/core@1.0.0`. Import the chat controller from `@rivunex/ai` and keep `@rivunex/ai/server` on the server. The provider adapters are experimental. See the [interactive guide](https://rivunex.vercel.app/docs/ai/) and [complete chatbot example](https://github.com/akhi-ninja/Rivunex/tree/main/examples/ai-chat).
 
 ## Start a chat
 

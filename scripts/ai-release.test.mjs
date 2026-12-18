@@ -64,6 +64,13 @@ test("AI candidate contains exactly the checked package and detects archive or p
   await assert.rejects(reviewedCandidate(dir,digest,releaseFor()));
   const archive=join(dir,aiFile);
   const manifest=JSON.parse(execFileSync("tar",["-xOf",archive,"package/package.json"]));
+  const readme=execFileSync("tar",["-xOf",archive,"package/README.md"],{encoding:"utf8"});
+  assert.equal(manifest.homepage,"https://rivunex.vercel.app/");
+  assert.deepEqual(manifest.author,{name:"Akhil Gopinath",url:"https://github.com/akhi-ninja"});
+  assert.ok(readme.includes("Rivunex was created by [Akhil Gopinath](https://rivunex.vercel.app/about/)."));
+  assert.throws(()=>checkAIManifest(manifest,readme.replaceAll("Akhil Gopinath","Unknown")),/creator credit/);
+  assert.throws(()=>checkAIManifest({...manifest,author:undefined}));
+  assert.throws(()=>checkAIManifest({...manifest,homepage:"https://example.org/"}));
   for(const change of [{name:"@rivunex/native"},{private:true},{scripts:{prepare:"no"}},
     {dependencies:{"@rivunex/core":"1.1.0"}},{publishConfig:{tag:"alpha"}},{version:"0.0.1"},{exports:{}}]){
     assert.throws(()=>checkAIManifest({...manifest,...change}));

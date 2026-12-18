@@ -118,7 +118,7 @@ export const sections=[
 ["p","Choose a topic, then ask for an example. Press Stop to interrupt a reply. This demo uses scripted answers in your browser. Your messages stay on this page."],
 ["chat"],
 ["h","Add chat to a Rivunex app"],
-["p","Check availability with npm view @rivunex/ai@1.1.0 version. When npm returns 1.1.0, run the command below in your project. If the version is unavailable, use the source example below."],
+["p","Install the optional AI package in your project to add streaming chat to a Rivunex web app."],
 ["code","npm install @rivunex/ai@1.1.0","Terminal"],
 ["p","Use createChat to build the conversation view and createChatHandler on your server. The chatbot interface above is an example you can adapt. The provider adapters are experimental."],
 ["h","Run the chat app locally"],

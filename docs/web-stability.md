@@ -1,6 +1,6 @@
 # Web core 1.0 release record and procedure
 
-Rivunex web **1.0.0** shipped on **December 16, 2026**. [Start a new app](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) or [upgrade from a preview](releases/web-1.0.md). The following procedures are for maintainers.
+Rivunex web **1.0.0** shipped on **December 16, 2026**. [Start a new app](https://rivunex.vercel.app/docs/getting-started/) or [upgrade from a preview](releases/web-1.0.md). The following procedures are for maintainers.
 
 **The release is complete.** Do not stage 1.0.0 again. Use the original reviewed archives for historical integrity checks. Even a README edit changes a tarball digest. A future release needs its own version, review and approval.
 

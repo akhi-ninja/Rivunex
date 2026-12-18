@@ -1,6 +1,6 @@
 # Project Governance
 
-Rivunex is an independent open-source project under the MIT License. The repository owner, @akhi-ninja, is the initial maintainer and release authority.
+Rivunex is an independent open-source project under the MIT License. The creator and repository owner, [Akhil Gopinath (@akhi-ninja)](https://github.com/akhi-ninja), is the initial maintainer and release authority.
 
 Contributors may propose changes through issues and pull requests. Maintainers review correctness, compatibility, security, accessibility and alignment with the architecture. Significant decisions should be recorded in public RFCs or architecture decision records. Seek consensus and document unresolved tradeoffs; maintainers make final decisions when consensus cannot be reached.
 

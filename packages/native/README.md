@@ -1,6 +1,6 @@
 # @rivunex/native
 
-> **Experimental workspace.** This package is outside the [web 1.0 release](https://rivunex-akhininjas-projects.vercel.app/docs/releases/). See the [guide](https://rivunex-akhininjas-projects.vercel.app/docs/native/) for context.
+> **Experimental workspace.** This package is outside the [web 1.0 release](https://rivunex.vercel.app/docs/releases/). See the [guide](https://rivunex.vercel.app/docs/native/) for context.
 
 Experimental platform-neutral native rendering contract. No WebView, DOM, React Native or virtual DOM is used by this package. Experimental hosts are available in native/ios (UIKit/JavaScriptCore) and native/android (Android Views/Rhino); native SDK validation is pending.
 

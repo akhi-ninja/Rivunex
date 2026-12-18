@@ -1,6 +1,6 @@
 # @rivunex/vite
 
-[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/vite/v/1.0.0) · [Quick start](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) · [TSX components](https://rivunex-akhininjas-projects.vercel.app/docs/components/)
+[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/vite/v/1.0.0) · [Quick start](https://rivunex.vercel.app/docs/getting-started/) · [TSX components](https://rivunex.vercel.app/docs/components/)
 
 ```sh
 npm install --save-dev @rivunex/vite@1.0.0

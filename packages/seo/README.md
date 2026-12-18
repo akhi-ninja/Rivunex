@@ -1,6 +1,6 @@
 # @rivunex/seo
 
-> **Experimental workspace.** This package is outside the [web 1.0 release](https://rivunex-akhininjas-projects.vercel.app/docs/releases/). See the [guide](https://rivunex-akhininjas-projects.vercel.app/docs/rendering/) for context.
+> **Experimental workspace.** This package is outside the [web 1.0 release](https://rivunex.vercel.app/docs/releases/). See the [guide](https://rivunex.vercel.app/docs/rendering/) for context.
 
 Dependency-free server/build-time SEO helpers: mergeSEO, canonicalURL, renderHead, renderJSONLD, renderSitemap and renderRobots. HTML attributes and text are escaped; JSON-LD protects the script boundary. Canonical and image URLs require HTTP(S). Supply trusted site configuration; metadata is not a substitute for content security policy. Use routeMeta to obtain inherited route metadata and explicitly map validated fields to SEO inputs. Head output is a fragment, not a whole document. Sitemap URLs should belong to the intended site; the caller owns enumeration and site policy. No client head reconciliation, automatic route discovery, sitemap index, automatic schema generation or indexing guarantees. Robots rules are not access control.
 

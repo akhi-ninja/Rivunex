@@ -1,6 +1,6 @@
 # @rivunex/cli
 
-> **Preview CLI.** The generated projects target alpha packages. To build a stable web 1.0 app, use the [npm quick start](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/).
+> **Preview CLI.** The generated projects target alpha packages. To build a stable web 1.0 app, use the [npm quick start](https://rivunex.vercel.app/docs/getting-started/).
 
 To try the experimental CLI from the repository, run `npm ci --ignore-scripts` and `npm run build`, then use these commands.
 

@@ -1,6 +1,6 @@
 # @rivunex/runtime-dom
 
-[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/runtime-dom/v/1.0.0) · [Quick start](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) · [Guide](https://rivunex-akhininjas-projects.vercel.app/docs/components/)
+[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/runtime-dom/v/1.0.0) · [Quick start](https://rivunex.vercel.app/docs/getting-started/) · [Guide](https://rivunex.vercel.app/docs/components/)
 
 ```sh
 npm install @rivunex/runtime-dom@1.0.0

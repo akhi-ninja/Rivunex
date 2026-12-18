@@ -1,6 +1,6 @@
 # @rivunex/hydration
 
-[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/hydration/v/1.0.0) · [Quick start](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) · [Guide](https://rivunex-akhininjas-projects.vercel.app/docs/rendering/)
+[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/hydration/v/1.0.0) · [Quick start](https://rivunex.vercel.app/docs/getting-started/) · [Guide](https://rivunex.vercel.app/docs/rendering/)
 
 ```sh
 npm install @rivunex/hydration@1.0.0
