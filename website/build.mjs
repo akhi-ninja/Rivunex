@@ -2,18 +2,14 @@ import {readFile,readdir} from "node:fs/promises";
 import {resolve} from "node:path";
 import {generateStaticSite} from "@rivunex/ssg";
 import {writeStaticSite} from "@rivunex/ssg/node";
-import {element as e,text as t} from "@rivunex/runtime-server";
+import {element as e,text as t,escapeHTML} from "@rivunex/runtime-server";
 import api from "../compatibility/web-1.0.json" with {type:"json"};
 import {sections} from "./content.mjs";
 import {buildChat} from "../examples/ai-chat/build.mjs";
 import {install,starterArchive,starterPath} from "./quickstart.mjs";
+import {author} from "../scripts/package-metadata.mjs";
+import {aboutPath,github,linkedin,origin,page,preview,sitemap,sourceURL} from "./metadata.mjs";
 
-const github="https://github.com/akhi-ninja/Rivunex";
-// A preview or early production deployment may be ahead of main.
-const revision=process.env.VERCEL_GIT_COMMIT_SHA;
-const sourceRef=/^[0-9a-f]{40}$/.test(revision??"")?revision:"main";
-const origin=process.env.RIVUNEX_DOCS_ORIGIN??(process.env.VERCEL_ENV==="production"&&process.env.VERCEL_PROJECT_PRODUCTION_URL?"https://"+process.env.VERCEL_PROJECT_PRODUCTION_URL:"https://rivunex.invalid");
-const preview=origin==="https://rivunex.invalid"||process.env.VERCEL_ENV==="preview";
 // Published version is independent of private workspace versions and future candidates.
 const release="1.0.0";
 const webNames=Object.keys(api).filter(name=>name.split("/").length===2);
@@ -40,10 +36,11 @@ const nav=current=>e("nav",{attrs:{"aria-label":"Documentation",class:"sidebar"}
 const header=()=>tag("header","topbar",[
   e("a",{attrs:{href:"/",class:"brand"}},[e("img",{attrs:{src:"/logo.svg",alt:"",width:36,height:36}}),t("rivunex")]),
   link("/docs/releases/","Web "+release,{class:"preview"}),
-  tag("div","toplinks",[link("/docs/getting-started/","Docs"),link("/docs/packages/","Packages"),link("/docs/releases/","Releases"),link(github,"GitHub")])
+  tag("div","toplinks",[link("/docs/getting-started/","Docs"),link("/docs/packages/","Packages"),link("/docs/releases/","Releases"),link(aboutPath,"About"),link(github,"GitHub")])
 ]);
 const footer=()=>tag("footer","footer",[
-  p("Rivunex · MIT licensed"),link("https://myc.dev/","Platinum Sponsor · MYC.dev"),
+  e("p",{},[t("Rivunex · Created by "),link(aboutPath,author.name),t(" · MIT license")]),
+  link("https://myc.dev/","Platinum Sponsor · MYC.dev"),
   link("https://github.com/sponsors/akhi-ninja","Sponsor Rivunex"),link(github,"Source repository")
 ]);
 function shell(current,content){
@@ -71,7 +68,7 @@ function renderBlock([kind,value,extra]){
   if(kind==="download")return link(extra,value,{class:"primary",download:starterPath});
   throw Error("Unknown documentation block");
 }
-function pLink(path,label){return e("p",{},[link(github+"/blob/"+sourceRef+"/"+path,label+" ↗")]);}
+function pLink(path,label){return e("p",{},[link(sourceURL(path),label+" ↗")]);}
 const packages=[];
 for(const name of (await readdir(new URL("../packages/",import.meta.url),{withFileTypes:true})).filter(x=>x.isDirectory()).map(x=>x.name).sort()){
   const manifest=JSON.parse(await readFile(new URL("../packages/"+name+"/package.json",import.meta.url),"utf8"));
@@ -111,7 +108,8 @@ const home=()=>e("div",{},[link("#content","Skip to content",{class:"skip"}),hea
   tag("section","hero",[
     tag("p","eyebrow",[t("OPEN SOURCE · TYPESCRIPT FIRST")]),
     e("h1",{},[t("One framework."),e("br"),t("Every platform."),e("br"),tag("span","accent",[t("Every runtime.")])]),
-    tag("p","lead",[t("Build reactive web apps with signals, direct DOM updates and server rendering. Rivunex web "+release+" is available on npm.")]),
+    tag("p","lead",[t("Rivunex is an open-source TypeScript framework created by "),link(aboutPath,author.name),
+      t(". Build reactive web apps with signals, direct DOM updates and server rendering.")]),
     tag("div","actions",[link("/docs/getting-started/","Get started",{class:"primary"}),link("/docs/packages/","Explore packages",{class:"secondary"})]),
     snippet(install,"Web runtime"),
     tag("div","metrics",[
@@ -126,24 +124,59 @@ const home=()=>e("div",{},[link("#content","Skip to content",{class:"skip"}),hea
   e("a",{attrs:{href:"https://myc.dev/",class:"platinum"}},[e("img",{attrs:{src:"/myc-platinum.svg",alt:"MYC.dev — Official Platinum Sponsor of Rivunex",width:1000,height:188}})]),
   tag("section","example",[e("h2",{},[t("React to a signal")]),snippet('import { signal, effect } from "@rivunex/core";\n\nconst count = signal(0);\nconst stop = effect(() => console.log(count()));\ncount.set(1);\nstop();',"TypeScript"),link("/docs/reactivity/","Learn about signals →")])
 ]),footer()]);
-const pages=[{path:"/",meta:{title:"Rivunex — One framework. Every platform. Every runtime.",description:"Build a TypeScript app with Rivunex web 1.0. Install the stable npm packages for signals, direct DOM updates, routing and server rendering."},noIndex:preview,render:home}];
+const about=()=>e("div",{},[link("#content","Skip to content",{class:"skip"}),header(),
+  e("main",{attrs:{id:"content",class:"creator",tabindex:-1}},[
+    tag("section","creator-intro",[
+      tag("p","eyebrow",[t("Creator of Rivunex")]),
+      e("h1",{},[t(author.name)]),
+      tag("p","lead",[t("Akhil Gopinath is an enterprise solution architect and the creator of Rivunex. He maintains the open-source TypeScript framework as "),
+        link(author.url,"@akhi-ninja",{rel:"me"}),t(" on GitHub.")]),
+      tag("div","actions",[link(author.url,"GitHub profile",{class:"primary",rel:"me"}),link(linkedin,"LinkedIn profile",{class:"secondary",rel:"me"})])
+    ]),
+    tag("section","creator-work",[
+      e("div",{},[
+        e("h2",{},[t("How Rivunex works")]),
+        p("Rivunex connects state to the parts of a page that use it. When a counter changes, the framework can update the text that displays the count and leave the rest of the page alone."),
+        p("The same TypeScript component can render HTML on the server and respond to user input in the browser."),
+        link("/docs/getting-started/","Build your first Rivunex app →")
+      ]),
+      snippet('import { signal } from "@rivunex/core";\n\nfunction Counter() {\n  const count = signal(0);\n  return (\n    <button type="button"\n      onClick={() => count.update(n => n + 1)}>\n      Count: {count()}\n    </button>\n  );\n}',"Counter.tsx")
+    ]),
+    tag("section","creator-project",[
+      e("h2",{},[t("Contribute to Rivunex")]),
+      e("p",{},[t("Rivunex is available under the "),link(sourceURL("LICENSE"),"MIT license"),
+        t(". Explore the "),link(github,"source code"),t(" or read the "),link("/docs/contributing/","contribution guide"),t(" to get involved.")])
+    ])
+  ]),footer()]);
+const pages=[
+  page("/","Rivunex | Open-source TypeScript framework",
+    "Rivunex is an open-source TypeScript framework created by Akhil Gopinath. Build reactive web apps with signals, direct DOM updates and server rendering.",home),
+  page(aboutPath,"Akhil Gopinath | Creator of Rivunex",
+    "Meet Akhil Gopinath, creator and maintainer of Rivunex. Explore his open-source TypeScript framework, the source code and how to contribute.",about)
+];
 for(const [i,section] of sections.entries()){
   const next=sections[i+1];
-  pages.push({path:"/docs/"+section.slug,meta:{title:section.title+" | Rivunex",description:section.description},noIndex:preview,render:()=>shell(section.slug,[
+  pages.push(page("/docs/"+section.slug+"/",section.title+" | Rivunex",section.description,()=>shell(section.slug,[
     tag("p","eyebrow",[t(section.group)]),e("h1",{},[t(section.title)]),tag("p","lead",[t(section.description)]),
     ...section.blocks.map(renderBlock),
     ...(section.slug==="packages"?[...packageList(true),...packageList(false)]:[]),
     ...(next?[tag("div","next",[link("/docs/"+next.slug+"/","Next → "+next.title)])]:[])
-  ])});
+  ])));
 }
 const site=await generateStaticSite({origin,pages,defaults:{siteName:"Rivunex"},robots:preview?{disallow:["/"]}:{allow:["/"]}});
-// SSG has no head injection API. Only add these fixed, local assets to HTML.
+// The SSG has no head injection API. Add local assets and page-specific metadata here.
+const token=!preview&&process.env.VERCEL_ENV==="production"&&process.env.GOOGLE_SITE_VERIFICATION;
+if(token&&!/^[A-Za-z0-9_-]+$/.test(token))throw Error("GOOGLE_SITE_VERIFICATION must contain only the Google HTML tag's content value");
+const verification=token?'<meta name="google-site-verification" content="'+escapeHTML(token)+'">':"";
 const assets='<link rel="icon" type="image/svg+xml" href="/logo.svg"><link rel="stylesheet" href="/style.css"><script src="/docs.js" defer></script>';
 const chat=await buildChat();
 const chatAssets='<link rel="stylesheet" href="/chat.css"><script type="module" src="/chat.js"></script>';
 const files=site.files.map(file=>{
+  if(file.path==="sitemap.xml")return {...file,content:sitemap(pages)};
   if(!file.contentType.startsWith("text/html"))return file;
-  const head=assets+(file.path==="docs/ai/index.html"?chatAssets:"");
+  const attribution=file.path==="index.html"||file.path==="about/index.html"
+    ?'<meta name="author" content="'+escapeHTML(author.name)+'"><link rel="author" href="'+aboutPath+'">':"";
+  const head=attribution+(file.path==="index.html"?verification:"")+assets+(file.path==="docs/ai/index.html"?chatAssets:"");
   return {...file,content:file.content.replace("</head>",head+"\n</head>")};
 });
 files.push({path:"chat.js",contentType:"text/javascript",content:chat.script},

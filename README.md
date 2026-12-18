@@ -6,13 +6,13 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Rivunex is a TypeScript framework for reactive web apps. Read signals in TSX, update the DOM directly and render HTML on the server. **Web 1.0.0 is available on npm** for [ten packages](docs/releases/web-1.0.md).
+[Rivunex](https://rivunex.vercel.app/) is an open-source TypeScript framework for reactive web apps created by [**Akhil Gopinath**](https://rivunex.vercel.app/about/) ([@akhi-ninja](https://github.com/akhi-ninja)). Read signals in TSX, update the DOM directly and render HTML on the server. **Web 1.0.0 is available on npm** for [ten packages](docs/releases/web-1.0.md).
 
-[Getting started](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) · [Package reference](https://rivunex-akhininjas-projects.vercel.app/docs/packages/) · [Release notes](docs/releases/web-1.0.md) · [Sponsor Rivunex](https://github.com/sponsors/akhi-ninja)
+[Getting started](https://rivunex.vercel.app/docs/getting-started/) · [Package reference](https://rivunex.vercel.app/docs/packages/) · [Release notes](docs/releases/web-1.0.md) · [Sponsor Rivunex](https://github.com/sponsors/akhi-ninja)
 
 ## Quick start
 
-Use Node.js 24 with npm or Node.js 22.x from 22.13 onward. [Download the starter ZIP](https://rivunex-akhininjas-projects.vercel.app/rivunex-starter.zip), extract it, then open a terminal in the folder containing `package.json`.
+Use Node.js 24 with npm or Node.js 22.x from 22.13 onward. [Download the starter ZIP](https://rivunex.vercel.app/rivunex-starter.zip), extract it, then open a terminal in the folder containing `package.json`.
 
 ```sh
 npm install
@@ -26,7 +26,7 @@ npm run build
 npm run preview
 ```
 
-The build typechecks the app and writes the production files to `dist/`. Deploy the contents of that directory to a static host. The [starter source](examples/web-quickstart/) and the [step-by-step guide](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) also show how to start with an empty directory.
+The build typechecks the app and writes the production files to `dist/`. Deploy the contents of that directory to a static host. The [starter source](examples/web-quickstart/) and the [step-by-step guide](https://rivunex.vercel.app/docs/getting-started/) also show how to start with an empty directory.
 
 ## Install in a Vite project
 
@@ -55,7 +55,7 @@ The CLI still targets preview packages. Native hosts, AI integrations, framework
 
 ## Try the experimental AI chat
 
-The optional `@rivunex/ai@1.1.0` package targets the published web core 1.0.0. Check availability with `npm view @rivunex/ai@1.1.0 version`. Once npm returns `1.1.0`, add it to your app with `npm install @rivunex/ai@1.1.0`. See the [interactive guide](https://rivunex-akhininjas-projects.vercel.app/docs/ai/).
+The optional [@rivunex/ai package](https://www.npmjs.com/package/@rivunex/ai/v/1.1.0) works with Rivunex web 1.0.0. Add it to your app with `npm install @rivunex/ai@1.1.0`. See the [interactive guide](https://rivunex.vercel.app/docs/ai/).
 
 After building the workspace, run `npm run dev:ai` and open http://127.0.0.1:4317/. Start with sample replies or configure a server-side OpenAI, Anthropic, Gemini or local model. See the [chat example](examples/ai-chat/README.md) and [AI SDK reference](packages/ai/README.md). The web 1.0 starter remains independent of AI.
 

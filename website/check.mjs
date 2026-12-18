@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFile,readdir} from "node:fs/promises";
-import {resolve,join} from "node:path";
+import {resolve,join,relative,sep} from "node:path";
 import {files,starterPath} from "./quickstart.mjs";
 import {webNames} from "../scripts/web-core.mjs";
 import {unzipSync,strFromU8} from "fflate";
@@ -20,10 +20,62 @@ assert.deepEqual(app.scripts,{dev:"vite",build:"tsc --noEmit && vite build",prev
 const sourcePrefix="https://github.com/akhi-ninja/Rivunex/blob/";
 const revision=process.env.VERCEL_GIT_COMMIT_SHA;
 const sources=new Set();
-const pages=await walk(root);assert.equal(pages.length,16);
+const pages=await walk(root);
+assert.equal(pages.length,17);
+const canonicalPages=new Set();
+const titles=new Set();
+const descriptions=new Set();
+const siteOrigin=new URL(process.env.RIVUNEX_DOCS_ORIGIN??
+  (process.env.VERCEL_ENV==="production"?"https://rivunex.vercel.app":"https://rivunex.invalid")).origin;
+const hidden=process.env.VERCEL_ENV==="preview"||siteOrigin==="https://rivunex.invalid";
+function checkSearch(doc,path){
+ const route="/"+relative(root,path).split(sep).join("/").slice(0,-"index.html".length);
+ const canonical=siteOrigin+route;
+ const meta=name=>doc.querySelector('meta[name="'+name+'"]')?.content;
+ assert.equal(doc.querySelectorAll('link[rel="canonical"]').length,1,path);
+ assert.equal(doc.querySelector('link[rel="canonical"]').href,canonical,path);
+ assert.equal(doc.querySelector('meta[property="og:url"]')?.content,canonical,path);
+ assert.equal(meta("robots"),hidden?"noindex, nofollow":undefined,path);
+ const verify=route==="/"&&!hidden&&process.env.VERCEL_ENV==="production";
+ assert.equal(meta("google-site-verification"),verify?process.env.GOOGLE_SITE_VERIFICATION||undefined:undefined,path);
+ assert.ok(doc.title&&!titles.has(doc.title),path);
+ assert.ok(meta("description")&&!descriptions.has(meta("description")),path);
+ titles.add(doc.title);
+ descriptions.add(meta("description"));
+ if(!hidden)canonicalPages.add(canonical);
+ const data=JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent);
+ assert.equal(data["@context"],"https://schema.org");
+ const find=type=>data["@graph"].find(entry=>entry["@type"]===type);
+ assert.equal(find("WebSite").url,siteOrigin+"/");
+ assert.equal(find(route==="/about/"?"ProfilePage":"WebPage").url,canonical);
+ assert.equal(doc.querySelector('footer a[href="/about/"]')?.textContent,"Akhil Gopinath",path);
+ if(route==="/"||route==="/about/"){
+   assert.equal(meta("author"),"Akhil Gopinath");
+   assert.match(doc.querySelector("main").textContent,/Akhil Gopinath/);
+   assert.match(meta("description"),/Akhil Gopinath/);
+   const person=route==="/"?find("Person"):find("ProfilePage").mainEntity;
+   assert.equal(person["@type"],"Person");
+   assert.equal(person.name,"Akhil Gopinath");
+   assert.equal(person["@id"],siteOrigin+"/about/#akhil-gopinath");
+   assert.ok(person.sameAs.includes("https://github.com/akhi-ninja"));
+   assert.ok(person.sameAs.some(url=>url.startsWith("https://www.linkedin.com/in/")));
+   if(route==="/"){
+     const project=find("SoftwareSourceCode");
+     assert.equal(project.creator["@id"],person["@id"]);
+     assert.equal(project.codeRepository,"https://github.com/akhi-ninja/Rivunex");
+     assert.equal(doc.querySelector('main a[href="/about/"]').textContent,person.name);
+   }else{
+     for(const url of person.sameAs)assert.ok(doc.querySelector('main a[rel="me"][href="'+url+'"]'),url);
+   }
+ }else{
+   assert.equal(find("BreadcrumbList").itemListElement.at(-1).item,canonical);
+ }
+}
 for(const path of pages){
  const dom=new JSDOM(await readFile(path,"utf8"));const doc=dom.window.document;
- assert.equal(doc.querySelectorAll("h1").length,1,path);assert.ok(doc.title);assert.ok(doc.querySelector('link[rel="canonical"]'));assert.ok(doc.querySelector('meta[name="description"]'));assert.equal(doc.querySelector('link[rel="stylesheet"]').getAttribute("href"),"/style.css");
+ assert.equal(doc.querySelectorAll("h1").length,1,path);
+ checkSearch(doc,path);
+ assert.equal(doc.querySelector('link[rel="stylesheet"]').getAttribute("href"),"/style.css");
  assert.ok(doc.querySelector('a[href="https://github.com/sponsors/akhi-ninja"]'));
  assert.ok(doc.querySelector('a[href="https://myc.dev/"]'));
  assert.doesNotMatch(doc.body.textContent,/publication (?:is )?pending|alpha publication is in progress/i);
@@ -75,5 +127,13 @@ const browserScript=await readFile(join(root,"chat.js"),"utf8");
 for(const marker of ["api.openai.com","api.anthropic.com","generativelanguage.googleapis.com"]){
  assert.ok(!browserScript.includes(marker),"Server provider in the chat bundle");
 }
-await readFile(join(root,"docs.js"));await readFile(join(root,"style.css"));assert.match(await readFile(join(root,"logo.svg"),"utf8"),/<svg\b/);await readFile(join(root,"sitemap.xml"));await readFile(join(root,"robots.txt"));
-console.log("Verified",pages.length,"pages, starter ZIP, npm links, internal navigation, basic SEO and preliminary accessibility checks");
+await readFile(join(root,"docs.js"));await readFile(join(root,"style.css"));assert.match(await readFile(join(root,"logo.svg"),"utf8"),/<svg\b/);
+const xml=new JSDOM(await readFile(join(root,"sitemap.xml"),"utf8"),{contentType:"application/xml"});
+const urls=[...xml.window.document.querySelectorAll("loc")].map(loc=>loc.textContent);
+assert.deepEqual(urls.sort(),[...canonicalPages].sort(),"Sitemap must match indexable canonical URLs");
+xml.window.close();
+const robots=await readFile(join(root,"robots.txt"),"utf8");
+assert.ok(robots.includes("Sitemap: "+siteOrigin+"/sitemap.xml"));
+assert.ok(robots.split("\n").includes(hidden?"Disallow: /":"Allow: /"));
+if(!hidden)assert.doesNotMatch(robots,/^Disallow: \/$/m);
+console.log("Verified",pages.length,"pages, starter ZIP, npm links, internal navigation, creator attribution, search metadata, sitemap and preliminary accessibility checks");

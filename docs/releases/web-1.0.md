@@ -13,14 +13,14 @@ The compatibility commitment covers [documented entry points](../../compatibilit
 
 ## Start a web app
 
-[Download the starter ZIP](https://rivunex-akhininjas-projects.vercel.app/rivunex-starter.zip) and open the extracted folder that contains `package.json`. Use Node.js 24 with npm or Node.js 22.x from 22.13 onward.
+[Download the starter ZIP](https://rivunex.vercel.app/rivunex-starter.zip) and open the extracted folder that contains `package.json`. Use Node.js 24 with npm or Node.js 22.x from 22.13 onward.
 
 ```sh
 npm install
 npm run dev
 ```
 
-Try the counter at the local URL. Stop the server, then run `npm run build` and `npm run preview`. See [Getting started](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) for manual setup and [Package reference](https://rivunex-akhininjas-projects.vercel.app/docs/packages/) for individual npm commands. No npm credentials or monorepo build are needed.
+Try the counter at the local URL. Stop the server, then run `npm run build` and `npm run preview`. See [Getting started](https://rivunex.vercel.app/docs/getting-started/) for manual setup and [Package reference](https://rivunex.vercel.app/docs/packages/) for individual npm commands. No npm credentials or monorepo build are needed.
 
 ## Upgrade an application
 

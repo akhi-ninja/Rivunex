@@ -1,6 +1,6 @@
 # npm developer preview preparation
 
-> **Historical preview documentation.** For stable apps, follow [Getting started](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) and the [web 1.0.0 release notes](releases/web-1.0.md). The alpha workflow is outside this release.
+> **Historical preview documentation.** For stable apps, follow [Getting started](https://rivunex.vercel.app/docs/getting-started/) and the [web 1.0.0 release notes](releases/web-1.0.md). The alpha workflow is outside this release.
 
 This plan describes the 0.1.0-alpha.2 candidate. See the [alpha.2 migration guide](migration-alpha.2.md) for compatibility checks against alpha.1. All 25 workspace manifests remain private at their development versions. Native Swift/Kotlin SDKs are outside the npm release.
 

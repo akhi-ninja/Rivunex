@@ -16,7 +16,7 @@ Computed values are lazy and memoized. Dependency invalidation propagates synchr
 
 ## Remaining limitations
 
-The scheduler runs synchronously. Use `createResource` for asynchronous data and dispose subscriptions when their owners end. See [the core reference](packages/core/README.md) and [benchmark methodology](https://rivunex-akhininjas-projects.vercel.app/docs/performance/).
+The scheduler runs synchronously. Use `createResource` for asynchronous data and dispose subscriptions when their owners end. See [the core reference](packages/core/README.md) and [benchmark methodology](https://rivunex.vercel.app/docs/performance/).
 
 ## Component and renderer contracts
 

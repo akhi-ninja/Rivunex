@@ -1,6 +1,6 @@
 # Publishing the Rivunex alpha
 
-> **Historical preview documentation.** For stable apps, follow [Getting started](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) and the [web 1.0.0 release notes](releases/web-1.0.md). The alpha workflow is outside this release.
+> **Historical preview documentation.** For stable apps, follow [Getting started](https://rivunex.vercel.app/docs/getting-started/) and the [web 1.0.0 release notes](releases/web-1.0.md). The alpha workflow is outside this release.
 
 The manually dispatched **Publish Rivunex alpha** workflow never runs on pushes or PRs. It accepts only main, the literal approval phrase, a successful reviewed main CI run and its exact SHA. The approved candidate must also have successful Security, Browser integration, Native SDK integration and Comparative benchmarks runs. It downloads the existing public-format artifact and verifies all 25 names, manifest versions, internal dependency order, SHA-256 and SHA-512, and rejects lifecycle scripts. It does not rebuild the packages or expose npm credentials to build steps.
 

@@ -2,7 +2,7 @@
 
 Thank you for helping build an independent, lightweight universal application framework. Contributions from developers of all experience levels are welcome.
 
-To build an application with published packages, follow [Getting started](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/). The steps below build the framework from source.
+To build an application with published packages, follow [Getting started](https://rivunex.vercel.app/docs/getting-started/). The steps below build the framework from source.
 
 ## Contributor setup
 

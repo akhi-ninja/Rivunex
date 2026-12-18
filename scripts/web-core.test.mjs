@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {checkWebManifest,webNames,webVersion} from "./web-core.mjs";
+import {checkPackageMetadata} from "./package-metadata.mjs";
 
 const core={name:"@rivunex/core",version:webVersion,license:"MIT",
   publishConfig:{access:"public",tag:"latest",registry:"https://registry.npmjs.org/"},
@@ -29,4 +30,15 @@ test("reject preview tags, private manifests and lifecycle hooks",()=>{
   assert.throws(()=>check({...core,publishConfig:{...core.publishConfig,tag:"alpha"}}));
   assert.throws(()=>check({...core,private:true}));
   assert.throws(()=>check({...core,scripts:{preinstall:"echo unexpected"}}));
+});
+
+test("only the original stable releases can verify with the old documentation URL and no author",()=>{
+  const homepage="https://rivunex-akhininjas-projects.vercel.app/";
+  for(const [name,version] of [["@rivunex/core","1.0.0"],["@rivunex/ai","1.1.0"]]){
+    const legacy={name,version,homepage};
+    assert.throws(()=>checkPackageMetadata(legacy,"New README"));
+    checkPackageMetadata(legacy,"Original README",{allowLegacy:true});
+    assert.throws(()=>checkPackageMetadata({...legacy,version:"1.2.0"},"",{allowLegacy:true}));
+    assert.throws(()=>checkPackageMetadata({...legacy,author:{name:"Someone else"}},"",{allowLegacy:true}));
+  }
 });

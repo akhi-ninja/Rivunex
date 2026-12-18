@@ -3,6 +3,7 @@ import {createHash} from "node:crypto";
 import {readFile,readdir} from "node:fs/promises";
 import {join} from "node:path";
 import {execFileSync} from "node:child_process";
+import {checkPackageMetadata} from "./package-metadata.mjs";
 
 export const webVersion="1.0.0";
 export const webNames=Object.freeze([
@@ -45,9 +46,10 @@ export async function verifyWeb(dir){
     const get=path=>execFileSync("tar",["-xOf",file,"package/"+path],{encoding:"utf8"});
     const manifest=JSON.parse(get("package.json"));
     checkWebManifest(manifest,item.name,seen);
-    assert.equal(manifest.homepage,"https://rivunex-akhininjas-projects.vercel.app/");
+    const readme=get("README.md");
+    checkPackageMetadata(manifest,readme,{allowLegacy:true});
     assert.equal(manifest.funding.url,"https://github.com/sponsors/akhi-ninja");
-    assert.match(get("README.md"),/myc-platinum\.svg/);
+    assert.match(readme,/myc-platinum\.svg/);
     seen.add(item.name);
   }
   assert.deepEqual((await readdir(dir)).sort(),["release-plan.json",...report.packages.map(p=>p.filename)].sort());

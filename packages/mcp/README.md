@@ -1,6 +1,6 @@
 # @rivunex/mcp
 
-> **Experimental workspace.** This package is outside the [web 1.0 release](https://rivunex-akhininjas-projects.vercel.app/docs/releases/). See the [guide](https://rivunex-akhininjas-projects.vercel.app/docs/ai/) for context.
+> **Experimental workspace.** This package is outside the [web 1.0 release](https://rivunex.vercel.app/docs/releases/). See the [guide](https://rivunex.vercel.app/docs/ai/) for context.
 
 Experimental server-side MCP client foundation for the explicitly selected 2025-06-18 protocol revision. A caller-supplied trusted transport exchanges JSON-RPC objects; the package is not a complete MCP transport or server implementation. It supports initialize, initialized notification, capability checks, bounded tools/list pagination, tools/call, response ID validation, cancellation propagation and connection close. Remote error details are not exposed. A remote tool must be explicitly mapped via mcpAgentTool with a local input parser, authorization callback and output parser; approval is required by default. Discovered schemas are informational, not automatically trusted or executed. Do not automatically register all discovered tools or treat remote descriptions/results as trusted instructions.
 

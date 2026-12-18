@@ -1,6 +1,6 @@
 # @rivunex/reactivity
 
-[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/reactivity/v/1.0.0) · [Quick start](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) · [Guide](https://rivunex-akhininjas-projects.vercel.app/docs/reactivity/)
+[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/reactivity/v/1.0.0) · [Quick start](https://rivunex.vercel.app/docs/getting-started/) · [Guide](https://rivunex.vercel.app/docs/reactivity/)
 
 ```sh
 npm install @rivunex/reactivity@1.0.0

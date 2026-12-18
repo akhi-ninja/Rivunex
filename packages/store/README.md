@@ -1,6 +1,6 @@
 # @rivunex/store
 
-[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/store/v/1.0.0) · [Quick start](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/) · [Guide](https://rivunex-akhininjas-projects.vercel.app/docs/state/)
+[Web 1.0.0 on npm](https://www.npmjs.com/package/@rivunex/store/v/1.0.0) · [Quick start](https://rivunex.vercel.app/docs/getting-started/) · [Guide](https://rivunex.vercel.app/docs/state/)
 
 ```sh
 npm install @rivunex/store@1.0.0

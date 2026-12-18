@@ -2,7 +2,7 @@
 
 ## Released in web 1.0.0
 
-[Ten packages](docs/releases/web-1.0.md) are available on npm. They cover signal reactivity, stores, component ownership, DOM rendering, server rendering, hydration, routing, TSX compilation and Vite integration. [Build your first app](https://rivunex-akhininjas-projects.vercel.app/docs/getting-started/).
+[Ten packages](docs/releases/web-1.0.md) are available on npm. They cover signal reactivity, stores, component ownership, DOM rendering, server rendering, hydration, routing, TSX compilation and Vite integration. [Build your first app](https://rivunex.vercel.app/docs/getting-started/).
 
 ## Maintaining the web core
 
@@ -15,4 +15,4 @@ Keep documented entry points compatible, test changes with real browser and serv
 - Native iOS and Android hosts, device APIs and offline synchronization.
 - AI providers, agent tooling and MCP integrations.
 
-These workspaces need separate compatibility, testing and publication decisions. The [package reference](https://rivunex-akhininjas-projects.vercel.app/docs/packages/) distinguishes the two groups.
+These workspaces need separate compatibility, testing and publication decisions. The [package reference](https://rivunex.vercel.app/docs/packages/) distinguishes the two groups.

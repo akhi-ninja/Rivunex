@@ -3,6 +3,7 @@ import {createHash} from "node:crypto";
 import {readFile,readdir} from "node:fs/promises";
 import {join} from "node:path";
 import {execFileSync} from "node:child_process";
+import {checkPackageMetadata} from "./package-metadata.mjs";
 
 export const aiName="@rivunex/ai";
 export const aiVersion="1.1.0";
@@ -18,7 +19,7 @@ const modules=["chat","client","events","handler.server","index","providers.serv
 const files=["LICENSE","README.md","package.json",...modules.flatMap(name=>["dist/"+name+".js","dist/"+name+".d.ts"])];
 const entries=name=>({types:"./dist/"+name+".d.ts",import:"./dist/"+name+".js"});
 
-export function checkAIManifest(pkg){
+export function checkAIManifest(pkg,readme){
   assert.equal(pkg.name,aiName);
   assert.equal(pkg.version,aiVersion);
   assert.equal(pkg.type,"module");
@@ -31,7 +32,7 @@ export function checkAIManifest(pkg){
   assert.deepEqual(pkg.publishConfig,{access:"public",tag:"latest",registry:"https://registry.npmjs.org/"});
   assert.deepEqual(pkg.repository,{type:"git",url:"git+https://github.com/akhi-ninja/Rivunex.git",directory:"packages/ai"});
   assert.equal(pkg.funding.url,"https://github.com/sponsors/akhi-ninja");
-  assert.equal(pkg.homepage,"https://rivunex-akhininjas-projects.vercel.app/");
+  checkPackageMetadata(pkg,readme,{allowLegacy:true});
 }
 
 // Runs with Node built-ins only, including on the credential-isolated staging runner.
@@ -58,8 +59,8 @@ export async function verifyAI(dir){
   assert.deepEqual(contents.sort(),files.map(path=>"package/"+path).sort());
   assert.equal(item.fileCount,contents.length);
   assert.ok(tar("-tvzf",file).trimEnd().split("\n").every(row=>row.startsWith("-")),"Expected regular files");
-  checkAIManifest(JSON.parse(tar("-xOf",file,"package/package.json")));
   const readme=tar("-xOf",file,"package/README.md");
+  checkAIManifest(JSON.parse(tar("-xOf",file,"package/package.json")),readme);
   assert.ok(readme.includes("npm install "+aiName+"@"+aiVersion));
   assert.ok(hasPlatinumBanner(readme),"Missing the linked Platinum Sponsor banner");
   return report;

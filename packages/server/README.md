@@ -1,6 +1,6 @@
 # @rivunex/server
 
-> **Experimental workspace.** This package is outside the [web 1.0 release](https://rivunex-akhininjas-projects.vercel.app/docs/releases/). See the [guide](https://rivunex-akhininjas-projects.vercel.app/docs/routing/) for context.
+> **Experimental workspace.** This package is outside the [web 1.0 release](https://rivunex.vercel.app/docs/releases/). See the [guide](https://rivunex.vercel.app/docs/routing/) for context.
 
 Experimental Fetch-compatible HTTP application framework with optional Node adapter. No external server framework required.
 
