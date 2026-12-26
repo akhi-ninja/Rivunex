@@ -164,3 +164,5 @@ export function aiPlanner(client:AIClient,options:{system?:string;maxOutputToken
     return {decision:result.data,usage:result.usage};
   };
 }
+
+export {createWorkflow,type WorkflowNode,type WorkflowContext,type WorkflowOptions,type WorkflowRunOptions,type WorkflowProgress,type WorkflowNodeResult,type WorkflowResult} from "./workflow.js";

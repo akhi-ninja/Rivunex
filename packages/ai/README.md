@@ -200,3 +200,24 @@ Try the [offline dashboard example](../../examples/ai-ui/) locally with `npm run
 `createAI` accepts a custom provider implementing `generate` and optionally `stream`. Without a stream implementation, the client emits one buffered delta. A stream must end with a finish event. The client checks input and output character limits. The requested output token limit is forwarded to the provider. Reported usage cannot enforce a billing cap.
 
 `createAIState` from `@rivunex/ai/reactive` exposes text, status, error and usage signals for the current request. Use `runWithResult(input)` to await a specific outcome. The existing `run(input)` still resolves to void. It supports cancellation, reset and disposal. Supply a cooperative provider and use safe public messages for custom AIError instances. Enable the [Vite boundary plugin](https://github.com/akhi-ninja/Rivunex/blob/main/packages/vite/README.md#explicit-runtime-boundary-plugin) to detect server-only imports in browser code.
+
+
+## Reactive agent runs (unreleased source preview)
+
+`createAgentRunState` from `@rivunex/ai/reactive` connects a component to an application-owned agent transport. It supports both a single agent and a multi-agent workflow; the browser never imports the server-only agent package.
+
+```ts
+import { createAgentRunState } from "@rivunex/ai/reactive";
+import { onDispose } from "@rivunex/core";
+
+// Inside a component. Implement the transport and schema parser in your app.
+const agent = createAgentRunState({
+  run: (task, { signal, report }) => requestAgent(task, { signal, report }),
+  parse: parsePublicAgentResult
+});
+onDispose(agent.dispose);
+await agent.run("Review weekly revenue");
+// agent.status(), agent.progress(), agent.result(), agent.error()
+```
+
+Your transport must call an authenticated, authorized server route, propagate cancellation where possible, and report public node status metadata as it arrives. The required synchronous parser validates and projects the public response before it commits to the reactive result. Only a validated complete response commits; errors use a generic message. Progress retains up to 128 events with a bounded identifier and a running/complete/error/cancelled status, discarding extra fields. As with other Rivunex reactive controllers, a newer run invalidates earlier completions, cancellation and reset ignore late progress, and disposal ends the controller lifetime. Never use model-produced content as executable instructions. The application is responsible for data minimization, server-side permissions, response limits and safe rendering; cancellation cannot undo server-side actions. No automatic transport or credentials are bundled. See the [agent workflow guide](../agents/README.md) and [offline example](../../examples/agent-workflow/). These APIs are not included in published 1.1.0.
