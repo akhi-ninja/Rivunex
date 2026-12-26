@@ -1,4 +1,5 @@
 import {createAgent,createWorkflow,defineTool} from "@rivunex/agents";
+import {createAITraceStore} from "@rivunex/ai";
 import {createAgentRunState} from "@rivunex/ai/reactive";
 import {effect} from "@rivunex/core";
 
@@ -23,9 +24,10 @@ const workflow=createWorkflow({nodes:[
 ]});
 // In this Node-only example the transport is in-process; a browser uses an
 // authenticated server endpoint and validates its public response.
+const trace=createAITraceStore({capacity:64});
 const state=createAgentRunState({
   run:async (task,{signal,report})=>{
-    const result=await workflow.run(task,{signal,onProgress:report});
+    const result=await workflow.run(task,{signal,onProgress:report,trace});
     return result.nodes.at(-1).text;
   },
   parse(value){if(typeof value!=="string"||value.length>32000)throw Error("Invalid result");return value;}
@@ -37,4 +39,6 @@ const stop=effect(()=>{
 try{
   if(await state.run("Analyze weekly sales")!=="complete")throw Error("Workflow failed");
   console.log(state.result());
+  console.table(trace.entries().map(({id,parentId,kind,name,status,durationMs})=>({id,parentId,kind,name,status,durationMs:Math.round(durationMs??0)})));
+  console.log("Trace summary",trace.summary());
 }finally{stop();state.dispose();}

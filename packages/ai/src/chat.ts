@@ -2,11 +2,12 @@ import {batch,signal,untrack} from "@rivunex/core";
 import {AIError,createAI,type AIClient,type Message,type TextEvent} from "./client.js";
 import {chatBodyBytes,eventData,failed,invalid,jsonRecord,positive,streamingProvider} from "./events.js";
 import {createAIState} from "./reactive.js";
+import type {AITraceContext} from "./trace.js";
 
 export type ChatOptions=(
   | {readonly endpoint:string;readonly fetch?:typeof fetch;readonly client?:never}
   | {readonly client:AIClient;readonly endpoint?:never;readonly fetch?:never}
-)&{readonly maxTurns?:number;readonly maxInputChars?:number};
+)&{readonly maxTurns?:number;readonly maxInputChars?:number;readonly trace?:AITraceContext};
 
 function remoteClient(endpoint:string,transport:typeof fetch,maxInputChars:number){
   // Resolve only relative paths on the current origin. Do not follow authentication redirects.
@@ -83,7 +84,7 @@ export function createChat(options:ChatOptions){
     const next=Object.freeze([...history.slice(start),user]);
     return batch(()=>{
       input.set(next);
-      return state.runWithResult({messages:next});
+      return state.runWithResult({messages:next,trace:options.trace});
     });
   }
   function clear(){

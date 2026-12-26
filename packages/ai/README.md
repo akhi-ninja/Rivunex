@@ -221,3 +221,32 @@ await agent.run("Review weekly revenue");
 ```
 
 Your transport must call an authenticated, authorized server route, propagate cancellation where possible, and report public node status metadata as it arrives. The required synchronous parser validates and projects the public response before it commits to the reactive result. Only a validated complete response commits; errors use a generic message. Progress retains up to 128 events with a bounded identifier and a running/complete/error/cancelled status, discarding extra fields. As with other Rivunex reactive controllers, a newer run invalidates earlier completions, cancellation and reset ignore late progress, and disposal ends the controller lifetime. Never use model-produced content as executable instructions. The application is responsible for data minimization, server-side permissions, response limits and safe rendering; cancellation cannot undo server-side actions. No automatic transport or credentials are bundled. See the [agent workflow guide](../agents/README.md) and [offline example](../../examples/agent-workflow/). These APIs are not included in published 1.1.0.
+
+
+## AI DevTools and execution tracing (unreleased source preview)
+
+Opt in to `createAITraceStore` for local reactive diagnostics. Pass it as a `trace` option on a request, or configure a trusted default on `createAI`, `createModelRouter` or `createChat`. Native tracing covers generate, structured parsing and streaming, and connects each router attempt to its logical model call.
+
+```ts
+import { createAITraceStore } from "@rivunex/ai";
+import { createModelRouter } from "@rivunex/ai/server";
+
+const trace = createAITraceStore({ capacity: 256 });
+const ai = createModelRouter({ routes: configuredRoutes, trace });
+await ai.generate({
+  messages: [{ role: "user", content: "Review weekly revenue" }]
+});
+console.table(trace.entries()); // bounded metadata, not generated text
+console.log(trace.summary());  // retained-span metrics
+trace.clear();                 // invalidates outstanding span handles
+```
+
+A scope can create children explicitly with `trace.start(kind, name)` and `span.start(kind, name)`. Use only static application-owned identifiers, never usernames, account IDs, requests, prompts or model-generated labels. Each span has a local numeric ID, optional parent ID, kind, name, relative start/duration, outcome and allowlisted numeric metrics. The store rejects invalid names, strips arbitrary metrics, ignores duplicate finish and prevents cleared or evicted entries from reappearing. It retains at most 256 spans by default (configurable 1–2,048), and the dropped counter records evictions. Store getters are reactive; there is no automatic logging, persistence, network exporter or global tracing.
+
+Summary values describe the **retained window**, not lifetime totals. Reported input/output tokens are summed only from logical model spans, excluding duplicate route and agent totals. Missing or partial provider usage, early stream closure and evictions can make totals incomplete; they are not a hard quota, billing estimate or proof of cost. Routing attempts may be unavailable without any actual fallback. Tool spans include denied/failed attempts, not only executed tools. Durations include time spent waiting for provider/consumer completion.
+
+The same context flows into `createWorkflow` and `createAgent` on the server, including planner and tool spans. A `createChat` trace captures the local SDK request, not the internal server's history; server and browser traces are separate unless the application deliberately correlates sanitized metadata. Custom providers must serialize only required provider fields, never the trace context. No server-only agent imports or credentials belong in the browser.
+
+Use isolated stores per authorized scope and share only approved metadata through authenticated, authorized transport. Names and timing can themselves be sensitive. Trace callbacks are diagnostic, not authorization or access policy. No prompts, raw errors, completions, tool inputs/outputs, endpoint URLs, model configuration or credentials are automatically recorded. This is a local, in-memory source preview, not a hosted monitoring service or formal OpenTelemetry exporter.
+
+Try the [offline execution inspector](../../examples/ai-devtools/) with `npm run build && npm run dev:ai-devtools`. Run a successful, failing or cancelled local workflow and filter the bounded timeline. Real server-agent spans are demonstrated by the [agent workflow example](../../examples/agent-workflow/).

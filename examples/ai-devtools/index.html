@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rivunex AI DevTools</title>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <div><p class="brand">RIVUNEX / AI</p><h1>Execution inspector</h1><p class="muted">Local trace timeline · scripted providers · no network requests</p></div>
+      <div class="controls"><button id="run">Run workflow</button><button id="fail" class="secondary">Simulate failure</button><button id="stop" class="secondary" disabled>Cancel run</button><button id="clear" class="secondary">Clear traces</button></div>
+    </header>
+    <section class="metrics" aria-label="Retained trace metrics">
+      <article><h2>Model requests</h2><output id="calls">0</output></article>
+      <article><h2>Reported tokens</h2><output id="tokens">0</output><p id="usage" class="note">No usage reported</p></article>
+      <article><h2>Mean model duration</h2><output id="duration">—</output></article>
+      <article><h2>Retained spans</h2><output id="retained">0</output><p id="dropped" class="note">0 evicted</p></article>
+    </section>
+    <section class="panel">
+      <div class="section-head"><div><h2>Execution timeline</h2><p class="muted">Relative timing and parent-child relationships</p></div><label>Status <select id="filter"><option value="all">All statuses</option><option value="running">Running</option><option value="complete">Complete</option><option value="error">Error</option><option value="cancelled">Cancelled</option><option value="denied">Denied</option><option value="unavailable">Unavailable</option></select></label></div>
+      <p id="status" role="status">Ready</p>
+      <div class="table-wrap"><table><thead><tr><th scope="col">Span / operation</th><th scope="col">Status</th><th scope="col">Timeline</th><th scope="col">Duration</th><th scope="col">Tokens in / out</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <p id="empty" class="muted">Run a workflow to see trace activity.</p>
+    </section>
+    <p class="foot">Only bounded execution metadata is retained. No prompts, generated text, tool arguments or credentials are displayed. Token counts are provider-reported, not billing estimates.</p>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

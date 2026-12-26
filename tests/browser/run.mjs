@@ -1,4 +1,5 @@
 import {verifyHot} from "./hot.mjs";
+import {verifyAIDevtools} from "./ai-devtools.mjs";
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
 import {readFile} from "node:fs/promises";
@@ -131,6 +132,7 @@ try{
    assert.deepEqual(await page.evaluate(()=>window.fixture.preferences(false)),{values:[true],draft:""});
    assert.deepEqual(errors,[]);
    await verifyHot(browser);
+   if(name==="chromium")await verifyAIDevtools(browser);
    console.log(name+": rendering, keyed identity, forms, history, hydration, IndexedDB and preliminary accessibility passed");
   }finally{await browser.close();}
  }

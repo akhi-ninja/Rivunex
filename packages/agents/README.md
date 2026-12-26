@@ -59,3 +59,16 @@ A workflow stops on the first failure or cancellation, and shares no mutable run
 From a Rivunex component, use the browser-safe `createAgentRunState` in `@rivunex/ai/reactive` with your authenticated server transport. The API does not provide a network endpoint or authorization by itself.
 
 Run the [offline workflow example](../../examples/agent-workflow/) with `npm run build && node examples/agent-workflow/demo.mjs`. It uses scripted planners, real agent execution and reactive progress without provider calls.
+
+
+## Execution tracing (source preview)
+
+Pass a request-scoped `createAITraceStore` from `@rivunex/ai` to a workflow:
+
+```ts
+const trace = createAITraceStore({ capacity: 256 });
+await workflow.run("Review revenue", { signal: request.signal, trace });
+console.table(trace.entries());
+```
+
+For an individual agent use `agent.run(task, signal, trace)`; a trusted default trace can also be configured in agent/workflow options. The built-in runtime connects workflow, node, agent, planner, tool and AI planner model spans by local parent IDs. The planner may report its own usage; summary token counts only include logical model calls through the traced SDK, not custom planner totals. Tool spans show success, denial, error or cancellation; a denied tool never executes. Existing `onTrace` and `onProgress` callbacks still work. A custom runner can accept the optional third trace-context argument to contribute child spans. Use no sensitive names, raw errors, tool arguments, observations or generated text in diagnostics. See [AI trace store](../ai/README.md#ai-devtools-and-execution-tracing-unreleased-source-preview) for capacity, metadata and privacy constraints.

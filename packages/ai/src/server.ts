@@ -1,3 +1,4 @@
+import {startAITrace,finishAITrace} from "./trace.js";
 import {AIError,createAI,type AIClient,type AIOptions,type AIProvider,type ModelRequest,type TextEvent,type TextResult,type Usage} from "./client.js";
 import {AIUnavailableError,httpFailure} from "./events.js";
 /** A server-only adapter for an explicitly configured Chat Completions-compatible endpoint.
@@ -59,7 +60,7 @@ export interface ModelAttempt {
   readonly usage?:Usage;
   readonly errorCode?:AIError["code"];
 }
-export interface ModelRouterOptions extends Pick<AIOptions,"maxInputChars"|"maxOutputChars"> {
+export interface ModelRouterOptions extends Pick<AIOptions,"maxInputChars"|"maxOutputChars"|"trace"> {
   readonly routes:readonly ModelRoute[];
   /** Trusted server policy; receives counts, never the message text. */
   readonly select?:(context:RoutingContext)=>string;
@@ -131,12 +132,15 @@ export function createModelRouter(options:ModelRouterOptions):AIClient{
       active(req.signal);
       const route=plan[index],start=performance.now();
       const info={requestId,attempt:index+1,mode:"generate" as const,route:route.name,model:route.model};
+      const span=startAITrace(req.trace,"route",route.name);
       try{
-        const result=await route.client.generate(req);
+        const result=await route.client.generate({...req,trace:undefined});
+        finishAITrace(span,"complete",result.usage);
         trace({...info,outcome:"complete",durationMs:performance.now()-start,usage:result.usage});
         return result;
       }catch(cause){
         const error=safeError(cause,req.signal);
+        finishAITrace(span,outcome(error));
         trace({...info,outcome:outcome(error),durationMs:performance.now()-start,errorCode:error.code});
         if(!(error instanceof AIUnavailableError)||index===plan.length-1)throw error;
       }
@@ -150,9 +154,10 @@ export function createModelRouter(options:ModelRouterOptions):AIClient{
       active(req.signal);
       const route=plan[index],start=performance.now();
       const info={requestId,attempt:index+1,mode:"stream" as const,route:route.name,model:route.model};
+      const span=startAITrace(req.trace,"route",route.name);
       let emitted=false,reported=false,finish:Extract<TextEvent,{type:"finish"}>|undefined;
       try{
-        for await(const event of route.client.stream(req)){
+        for await(const event of route.client.stream({...req,trace:undefined})){
           if(event.type==="delta"){
             // Once anything crosses the boundary, never switch models mid-response.
             emitted=true;
@@ -162,20 +167,22 @@ export function createModelRouter(options:ModelRouterOptions):AIClient{
         if(!finish)throw new AIError("invalid-response","Missing stream finish");
         active(req.signal);
         reported=true;
+        finishAITrace(span,"complete",finish.usage);
         trace({...info,outcome:"complete",durationMs:performance.now()-start,usage:finish.usage});
         yield finish;
         return;
       }catch(cause){
         const error=safeError(cause,req.signal);
         reported=true;
+        finishAITrace(span,outcome(error));
         trace({...info,outcome:outcome(error),durationMs:performance.now()-start,errorCode:error.code});
         if(emitted||!(error instanceof AIUnavailableError)||index===plan.length-1)throw error;
       }finally{
         // A consumer that closes the stream early is not a successful completion.
-        if(!reported)trace({...info,outcome:"cancelled",durationMs:performance.now()-start,errorCode:"aborted"});
+        if(!reported){finishAITrace(span,"cancelled");trace({...info,outcome:"cancelled",durationMs:performance.now()-start,errorCode:"aborted"});}
       }
     }
     throw new AIUnavailableError();
   }
-  return createAI({...limits,model:"router",provider:{generate,stream}});
+  return createAI({...limits,model:"router",provider:{generate,stream},trace:options.trace});
 }
