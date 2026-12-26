@@ -138,6 +138,63 @@ const { data } = await ai.structured({
 
 This parses generated text locally. It does not request a provider-native schema. Treat the result as untrusted even after validation. Render model output as text and never execute it.
 
+## Generative UI (unreleased)
+
+AI can choose approved application components and populate their typed properties, without emitting executable UI code. The new source-workspace API is additive; it is not available in the already published 1.1.0 package. It adds no UI renderer, model provider or third-party dependency to the AI package.
+
+```ts
+import { createAIUIRegistry, defineAIComponent } from "@rivunex/ai";
+import { element, text, fragment, type DOMMount } from "@rivunex/runtime-dom";
+
+const metric = defineAIComponent({
+  name: "metric",
+  description: "A short metric label and a numeric value.",
+  example: { label: "Revenue", value: 42000 },
+  parse(props) {
+    if (Object.keys(props).length !== 2 ||
+        typeof props.label !== "string" || props.label.length > 80 ||
+        typeof props.value !== "number" || props.value < 0) {
+      throw new Error("Invalid metric");
+    }
+    return { label: props.label, value: props.value };
+  },
+  render: props => element("article", {}, [
+    element("h2", {}, [text(props.label)]),
+    element("p", {}, [text(props.value)])
+  ])
+});
+
+const registry = createAIUIRegistry<DOMMount>({ components: [metric] });
+
+// Validate again on the client, even if the server already validated the result.
+const document = registry.parseJSON('{"version":1,"blocks":[{"component":"metric","props":{"label":"Revenue","value":42000}}]}');
+const view = fragment(registry.render(document));
+// Mount the view using the normal Rivunex DOM lifecycle.
+```
+
+A registry accepts up to 32 unique names with descriptions and valid JSON property examples. The version-1 document has exactly `version` and `blocks`; each block has exactly `component` and `props`. Unknown components or invalid properties reject the entire document before any renderer is called. Properties are immutable snapshots of bounded JSON data, with nested accessors, cycles, nonplain objects and prototype-mutation keys rejected. Defaults are 32,768 serialized UTF-16 characters, 16 blocks, 12 levels of nesting and 2,048 JSON nodes. Configure stricter bounds for your use case.
+
+```ts
+import { generateAIUI, createAIUIState } from "@rivunex/ai";
+
+// On the authenticated server, reuse its model client and a registry with the
+// same pure property validators. No renderer runs during generation.
+const { document, usage } = await generateAIUI(ai, serverRegistry, {
+  messages: [{ role: "user", content: "Show a revenue dashboard." }],
+  maxOutputTokens: 512
+});
+
+// In a component with a browser-safe or server-backed AIClient:
+const ui = createAIUIState(client, registry);
+await ui.run({ messages: [{ role: "user", content: "Build a dashboard." }] });
+// Reactive getters: ui.document(), ui.status(), ui.error(), ui.usage().
+// Cancel, reset and dispose are supported; only valid complete documents commit.
+```
+
+`generateAIUI` appends the registry catalog to a single initial system message and validates the entire generated JSON result. It works with the existing model router. This is buffered structured output, not incremental UI streaming or a provider-native response schema. The catalog examples guide the model; the trusted application parser enforces property types and allowed fields. Parser and renderer functions are synchronous and must be pure view/validation factories; parse can run more than once (for example, on server and browser). Never trust generated text as executable code, insert it as raw HTML, or use unchecked values for CSS, URLs, actions or permissions. A registry is not a sandbox for developer-written renderers. It does not establish factual correctness or authorization of the model's claims. Your application is responsible for authenticated endpoints, filtering data, quotas, timeouts and permissions. No model-triggered actions are enabled by this API.
+
+Try the [offline dashboard example](../../examples/ai-ui/) locally with `npm run build && npm run dev:ai-ui`. It demonstrates metric cards, charts, insight panels, JSON inspection, cancellation and reactive replacement using fixture responses (no model account required).
+
 ## Lower-level APIs
 
 `createAI` accepts a custom provider implementing `generate` and optionally `stream`. Without a stream implementation, the client emits one buffered delta. A stream must end with a finish event. The client checks input and output character limits. The requested output token limit is forwarded to the provider. Reported usage cannot enforce a billing cap.

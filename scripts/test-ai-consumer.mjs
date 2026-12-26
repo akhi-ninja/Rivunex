@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {copyFile,mkdtemp,readFile,rm,writeFile} from "node:fs/promises";
+import {appendFile,copyFile,mkdtemp,readFile,rm,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -80,6 +80,25 @@ const state=createAIState(ai);
 await state.run({messages:[{role:"user",content:"Test"}]});
 if(state.text()!=="Hello world"||state.status()!=="complete")throw Error("Reactive request failed");
 state.dispose();
+`);
+  // Exercise the new source-preview APIs from the installed candidate without
+  // requiring older already-published releases to export them.
+  if(!fromRegistry)await appendFile(join(cwd,"consumer.ts"),`
+import {createAIUIRegistry,defineAIComponent,generateAIUI,createAIUIState} from "@rivunex/ai";
+const registry=createAIUIRegistry({components:[defineAIComponent({
+  name:"metric",description:"Numeric metric",example:{value:1},
+  parse(props){if(Object.keys(props).length!==1||typeof props.value!=="number")throw Error("Invalid metric");return {value:props.value};},
+  render:props=>props.value
+})]});
+const uiClient=createAI({model:"fixture",provider:{
+  async generate(){return {text:JSON.stringify({version:1,blocks:[{component:"metric",props:{value:7}}]})};}
+}});
+const uiInput={messages:[{role:"user" as const,content:"Metric"}]};
+const generated=await generateAIUI(uiClient,registry,uiInput);
+if(registry.render(generated.document)[0]!==7)throw Error("Generative UI registry failed");
+const uiState=createAIUIState(uiClient,registry);
+if(await uiState.run(uiInput)!=="complete"||registry.render(uiState.document())[0]!==7)throw Error("Reactive UI failed");
+uiState.dispose();
 `);
   run(process.execPath,tsc,"--strict","--target","ES2022","--module","NodeNext","consumer.ts");
   run(process.execPath,"consumer.js");
