@@ -17,7 +17,7 @@
     "dev:ai-devtools": "vite --config examples/ai-devtools/vite.config.mjs",
     "build:ai-devtools": "tsc -p examples/ai-devtools/tsconfig.json && vite build --config examples/ai-devtools/vite.config.mjs",
     "test:ai-devtools": "npm run build:ai-devtools && node --test examples/ai-devtools/test.mjs",
-    "test:ai": "tsc -p examples/ai-chat/tsconfig.json && node --experimental-strip-types --test packages/ai/test/*.test.ts examples/ai-chat/test.mjs examples/knowledge-memory/test.mjs && npm run test:ai-ui && npm run test:ai-devtools",
+    "test:ai": "tsc -p examples/ai-chat/tsconfig.json && node --experimental-strip-types --test packages/ai/test/*.test.ts examples/ai-chat/test.mjs examples/knowledge-memory/test.mjs examples/ai-governance/test.mjs && npm run test:ai-ui && npm run test:ai-devtools",
     "dev:example": "vite --config examples/vite-counter/vite.config.mjs",
     "build:example": "vite build --config examples/vite-counter/vite.config.mjs",
     "test:summit": "node examples/summit/build.mjs && node --test examples/summit/test.mjs",

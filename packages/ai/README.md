@@ -323,3 +323,76 @@ The reference in-memory adapter is bounded (128 scopes by default, max 1,024), b
 Derive scopes on the server from authenticated tenant/user/conversation identity; do not accept raw scope keys or memory writes from model output or untrusted clients. Implement authorization, consent, retention, encryption, backup deletion and audit policy in your application/storage service. Records and source text may be sensitive; store only permitted information. Model calls may transmit selected records to the configured provider. The trace store records operation names and bounded item counts without scope IDs, source text or memories.
 
 The [offline knowledge and memory demo](../../examples/knowledge-memory/) reopens a file-backed adapter and runs RAG and a context-aware agent. Run `npm run build && node examples/knowledge-memory/demo.mjs`. The file adapter is a single-process sample with atomic replacement and a process-local lock, not a production multi-worker database implementation. The built-in lexical retrieval, storage contract, RAG and agent context APIs are unreleased workspace previews.
+
+
+## AI guardrails and governance (unreleased source preview, server only)
+
+Wrap a configured AI client or model router with application-owned rules. There are no automatic safety model calls or network-bound moderation services.
+
+```ts
+import { createAITraceStore } from "@rivunex/ai";
+import {
+  createAIPolicy, createGuardedAI, createAIAuditLog,
+  denyInputLiterals, denyOutputLiterals, allowTools
+} from "@rivunex/ai/server";
+
+const trace = createAITraceStore();
+const audit = createAIAuditLog({ capacity: 256 });
+const policy = createAIPolicy({
+  name: "application_policy",
+  inputRules: [denyInputLiterals("injection_heuristic", ["ignore prior rules"])],
+  outputRules: [denyOutputLiterals("restricted_marker", ["PRIVATE_MARKER"])],
+  toolRules: [allowTools("read_only", ["read_report"])],
+  audit,
+  auditMode: "required",
+  trace
+});
+const guarded = createGuardedAI({
+  client: ai, // a trusted createAI or createModelRouter instance
+  policy, trace, maxRequestedOutputTokens: 512
+});
+const result = await guarded.generate({ messages, signal: request.signal });
+```
+
+The wrapper checks a bounded immutable snapshot of the exact messages before passing it to the provider. It checks the complete generated text before returning it or parsing structured JSON. **Guarded streams buffer all output** (including chunk boundaries) and emit one checked text delta followed by the finish event only after the output policy and required audit succeed. This intentionally adds latency and does not provide token-by-token delivery. It is bounded by input/output UTF-16 characters (100,000 each by default, max 1,000,000), message count (1,000), and stream event count (10,000 default, max 100,000). The optional requested output token limit is forwarded to the provider and refuses larger requests, not a hard billing or usage cap. Unknown provider finish-reason values are omitted. Output rejection cannot undo token consumption or a provider-side effect.
+
+Rules run sequentially. A trusted rule is `{ name, check(context) }` returning exactly true to allow or false to deny; a thrown exception or invalid non-boolean result fails closed. Input, output and tool stages have distinct typed contexts. Names must be static application identifiers. Input rules receive message snapshots; output rules receive text and validated usage; central tool rules receive only the registered tool name and step. A policy denial produces a generic `AIPolicyError` (reason: denied, rule-error or audit-error); use the authorized audit sink to inspect which rule denied. Custom synchronous or async rules can implement application-specific content policies, output schema predicates, role checks or a trusted moderation service. They must honor cancellation and application timeouts; the framework cannot forcibly interrupt noncooperative callbacks.
+
+The optional literal rules perform NFKC-normalized, case-insensitive substring checks. Input rules scan non-system messages; trusted system instructions must never contain untrusted data. These are deterministic **heuristics**, not comprehensive prompt-injection detection, privacy filtering or content moderation. A hostile prompt, retrieved passage, encoded string or model response can evade a literal check. Use defense in depth: scoped retrieval and memory, trusted system prompts, schema validation, safe output rendering, least-privilege tools and human approval for sensitive actions. Apply guardrails to every relevant AI client, including RAG and agent planners; merely creating a policy does not protect unwrapped clients.
+
+### Metadata-only policy audit
+
+Pass an application-owned `AIAuditSink` with a sync or async `record(event)` method. With a configured sink, required audit is the default. A failed required write blocks the corresponding input, output or tool boundary. Best-effort mode explicitly tolerates sink failures but cannot turn a rule denial into permission. Explicit required mode without a sink is rejected.
+
+Audit entries contain static policy/rule identifiers, a policy-instance-local operation ID, operation/stage, allow/deny/error/cancelled decision, and static tool name/step for tool checks. No prompt, response, credentials, raw error text or tool arguments are recorded automatically. Input and output checks from one guarded operation share an ID. Audit entries describe **policy decisions**, not overall provider completion, parser validation, tool execution or delivery. A later authorization, parse error, transport error or cancellation may still stop the operation. Invalid request limits can fail before a rule is invoked. The trace store records guardrail spans and outcome metadata separately.
+
+The reference `createAIAuditLog` is bounded process-local metadata (256 records default, max 4,096), exposes immutable snapshots and eviction count, and supports explicit clear. It is not a durable, centralized, signed or tamper-evident log. For production, implement an authenticated durable sink with application-owned correlation IDs, access controls, retention/deletion and, if required, append-only/tamper-evident storage. IDs local to one policy or log are not global request IDs. Do not use user data or secrets as names. An application must decide whether an audit outage should stop a request and handle operational recovery; no compliance certification is claimed.
+
+## AI evaluation and regression gates (unreleased source preview, server only)
+
+```ts
+import { runAIEvaluations, exactMatch } from "@rivunex/ai/server";
+
+const report = await runAIEvaluations({
+  cases: [
+    { name: "known_answer", input: "What is the sample policy?",
+      expected: "Returns accepted within 30 days.", required: true }
+  ],
+  checks: [exactMatch()],
+  run: async (input, { signal, trace }) => {
+    const result = await guarded.generate({
+      messages: [{ role: "user", content: input }], signal, trace
+    });
+    return result.text;
+  },
+  minPassRate: 1,
+  trace
+});
+if (!report.gatePassed) throw new Error("AI regression gate failed");
+```
+
+A suite validates all case and check names before execution, supports up to 128 cases and 16 checks per case, executes sequentially and has bounded fixture/output sizes. Built-in exact-match, nonempty expected-substring, and JSON-predicate checks are deterministic. Define custom trusted checks for domain-specific correctness; an application can explicitly implement a model judge in a check, but Rivunex does not create one or make paid calls automatically. Check failures count toward a configurable minimum pass rate; required fixtures, runner/check errors, cancellation and skipped cases always fail the release gate. A runner exception is an error, not a successful safety test: explicitly map expected typed policy denials to an application-owned fixture outcome when testing refusals. Cancellation stops scheduling more tests; in-flight work is cooperative.
+
+Reports and evaluation traces retain only names, status, durations, counts and gate results; no raw test prompt, expected answer, generated text or diagnostic exception is retained. Use static fixture names without user identity or sensitive data. Exact-match and JSON checks do not establish factual truth, fairness or safety; representative fixtures, human review and deployment-specific checks remain necessary. Real model calls through your runner/checks cost tokens, may vary across runs and need application-owned spending controls.
+
+Run the [offline governance example](../../examples/ai-governance/) with `npm run build && node examples/ai-governance/demo.mjs`. It runs a scripted three-case regression gate, proves denied stream content emits zero events, blocks a tool through central governance and prints metadata-only audit decisions.

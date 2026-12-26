@@ -1,6 +1,6 @@
 import {batch,signal} from "@rivunex/core";
 
-export type AITraceKind="model"|"route"|"workflow"|"node"|"agent"|"step"|"tool"|"retrieval"|"memory"|"rag";
+export type AITraceKind="model"|"route"|"workflow"|"node"|"agent"|"step"|"tool"|"retrieval"|"memory"|"rag"|"guardrail"|"evaluation";
 export type AITraceOutcome="complete"|"error"|"cancelled"|"unavailable"|"denied";
 export interface AITraceMetrics {
   readonly inputTokens?:number;
@@ -45,7 +45,7 @@ export interface AITraceSummary {
   readonly modelCallsWithUsage:number;
   readonly meanModelDurationMs?:number;
 }
-const kinds:readonly AITraceKind[]=["model","route","workflow","node","agent","step","tool","retrieval","memory","rag"];
+const kinds:readonly AITraceKind[]=["model","route","workflow","node","agent","step","tool","retrieval","memory","rag","guardrail","evaluation"];
 const outcomes:readonly AITraceOutcome[]=["complete","error","cancelled","unavailable","denied"];
 const names=/^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 const metricNames=["inputTokens","outputTokens","reportedTokens","steps","toolCalls","items"] as const;
