@@ -99,6 +99,19 @@ if(registry.render(generated.document)[0]!==7)throw Error("Generative UI registr
 const uiState=createAIUIState(uiClient,registry);
 if(await uiState.run(uiInput)!=="complete"||registry.render(uiState.document())[0]!==7)throw Error("Reactive UI failed");
 uiState.dispose();
+
+import {createAgentRunState} from "@rivunex/ai/reactive";
+const agentState=createAgentRunState({
+  run:async (task,{report})=>{
+    report({name:"analysis",status:"running"});
+    report({name:"analysis",status:"complete"});
+    return task+"!";
+  },
+  parse(value){if(typeof value!=="string")throw Error("Invalid public result");return value;}
+});
+if(await agentState.run("Review")!=="complete"||agentState.result()!=="Review!"||
+  agentState.progress().length!==2)throw Error("Reactive agent run failed");
+agentState.dispose();
 `);
   run(process.execPath,tsc,"--strict","--target","ES2022","--module","NodeNext","consumer.ts");
   run(process.execPath,"consumer.js");

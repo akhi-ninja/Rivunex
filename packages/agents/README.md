@@ -17,4 +17,45 @@ const result=await agent.run("Double 21");
 
 The aiPlanner adapter requests and validates JSON decisions through the existing SDK. It is not provider-native function calling. The planner sees registered tool names/descriptions and prior JSON observations; custom planners can supply any trusted model adapter. Tools are sequential, allowlisted, validated, authorized and optionally approved before execution. No automatic retries. Observations and final output have character limits. JSON snapshots reject accessors, nonplain objects and cycles, and freeze copied values. The model is untrusted; prompt instructions do not guarantee resistance to injection. Do not send secrets or unnecessary private data in observations. Tools and parsers are trusted code; validators must not have side effects. Tool output size is checked after execution, so an oversized response cannot undo an operation. A cancellation signal prevents later work but cannot undo completed actions or force a noncooperative provider/tool to stop. maxReportedTokens checks provider-reported usage after each planning call; it is not a hard billing cap and a single call can exceed it. Missing usage fails closed when configured. Trace callbacks expose step and tool names only, not payloads. Returned observations may contain application data; do not blindly expose them to clients.
 
-Enable Vite runtimeBoundaries to reject agent execution imports in browser graphs. This is a convention, not a sandbox. No automatic browser RPC, durable memory, parallel/multi-agent workflows, native function calling, persisted approval UI, tool output schema validator beyond JSON, retries or distributed orchestration yet. No live model requests are made by tests.
+Enable Vite runtimeBoundaries to reject agent execution imports in browser graphs. This is a convention, not a sandbox. No automatic browser RPC, durable memory, parallel or dynamic workflows, native function calling, persisted approval UI, tool output schema validator beyond JSON, retries or distributed orchestration yet. No live model requests are made by tests.
+
+
+## Multi-agent workflows (source preview)
+
+Use `createWorkflow` to define a fixed directed acyclic graph of cooperating agents. Nodes may use different models, tools and approval policies. The entire graph is validated before any agent runs; dependencies execute first, in deterministic sequential order. Use explicit trusted task mappers to decide what data from direct predecessors goes to each agent.
+
+```ts
+import { createWorkflow } from "@rivunex/agents";
+
+// These are server-owned createAgent instances with separate permissions.
+const workflow = createWorkflow({
+  nodes: [
+    { name: "analyst", agent: analystAgent },
+    {
+      name: "reviewer", agent: reviewAgent, dependsOn: ["analyst"],
+      task: ({ task, dependencies }) =>
+        JSON.stringify({ request: task, untrustedDraft: dependencies[0].text })
+    },
+    {
+      name: "summary", agent: summaryAgent, dependsOn: ["analyst", "reviewer"],
+      task: ({ dependencies }) =>
+        JSON.stringify(dependencies.map(({ name, text }) => ({ name, text })))
+    }
+  ],
+  maxOutputChars: 24_000,
+  maxReportedTokens: 8_000
+});
+const result = await workflow.run("Review weekly revenue", {
+  signal: request.signal,
+  onProgress: ({name, status}) => console.log(name, status)
+});
+// Return only an application-approved public projection, not the whole result.
+```
+
+Nodes have unique names, at most 32 nodes per graph, and dependent nodes require a task mapper. Cycles, missing dependencies and duplicate edges are rejected. Mappers receive the original task, a frozen list of their direct dependency summaries (final text and counts, no raw observations), and the optional cancellation signal. Treat final text as untrusted and potentially sensitive: validate, filter and authorize it before forwarding it to another model or browser. Every agent keeps its own tool authorization and approval requirements.
+
+A workflow stops on the first failure or cancellation, and shares no mutable run state across invocations. It does not retry, roll back completed actions or force noncooperative agents to abort. Output characters and aggregate reported tokens are checked **after** each node completes. Missing provider reporting may count as zero unless the agent itself enforces `maxReportedTokens`; a workflow limit alone is not a hard quota or billing cap. Configure each agent's own limits and server-side access, timeout and spending controls. The workflow never schedules parallel nodes, makes dynamic delegation decisions, or transfers the tools of one agent to another.
+
+From a Rivunex component, use the browser-safe `createAgentRunState` in `@rivunex/ai/reactive` with your authenticated server transport. The API does not provide a network endpoint or authorization by itself.
+
+Run the [offline workflow example](../../examples/agent-workflow/) with `npm run build && node examples/agent-workflow/demo.mjs`. It uses scripted planners, real agent execution and reactive progress without provider calls.
