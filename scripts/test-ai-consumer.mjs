@@ -112,6 +112,14 @@ const agentState=createAgentRunState({
 if(await agentState.run("Review")!=="complete"||agentState.result()!=="Review!"||
   agentState.progress().length!==2)throw Error("Reactive agent run failed");
 agentState.dispose();
+
+import {createAITraceStore} from "@rivunex/ai";
+const trace=createAITraceStore({capacity:4});
+for await(const _ of ai.stream({messages:[{role:"user",content:"Trace test"}],trace})){}
+if(trace.entries().length!==1||trace.entries()[0].status!=="complete"||
+  trace.summary().reportedOutputTokens!==2)throw Error("AI trace store failed");
+trace.clear();
+if(trace.entries().length!==0)throw Error("AI trace store did not clear");
 `);
   run(process.execPath,tsc,"--strict","--target","ES2022","--module","NodeNext","consumer.ts");
   run(process.execPath,"consumer.js");

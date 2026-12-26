@@ -1,3 +1,4 @@
+import {startAITrace,finishAITrace,type AITraceContext,type AITraceSpan,type AITraceOutcome} from "@rivunex/ai";
 import {AgentError,type AgentResult} from "./index.js";
 
 export interface WorkflowNodeResult {
@@ -15,7 +16,7 @@ export interface WorkflowContext {
 }
 export interface WorkflowNode {
   readonly name:string;
-  readonly agent:{run(task:string,signal?:AbortSignal):Promise<AgentResult>};
+  readonly agent:{run(task:string,signal?:AbortSignal,trace?:AITraceContext):Promise<AgentResult>};
   readonly dependsOn?:readonly string[];
   /** Required for dependent nodes: the application chooses what data crosses each edge. */
   readonly task?:(context:WorkflowContext)=>string;
@@ -27,10 +28,12 @@ export interface WorkflowOptions {
   readonly maxOutputChars?:number;
   /** Aggregate reported tokens, checked after each node; not a hard billing limit. */
   readonly maxReportedTokens?:number;
+  readonly trace?:AITraceContext;
 }
 export interface WorkflowRunOptions {
   readonly signal?:AbortSignal;
   readonly onProgress?:(event:WorkflowProgress)=>void;
+  readonly trace?:AITraceContext;
 }
 export interface WorkflowResult {
   readonly nodes:readonly WorkflowNodeResult[];
@@ -87,21 +90,25 @@ export function createWorkflow(options:WorkflowOptions){
   }
   for(const name of nodes.keys())visit(name);
 
-  async function run(task:string,runOptions:WorkflowRunOptions={}):Promise<WorkflowResult>{
+  function outcome(error:unknown,signal?:AbortSignal):AITraceOutcome{
+    return signal?.aborted||error instanceof AgentError&&error.code==="cancelled"?"cancelled":error instanceof AgentError&&error.code==="denied"?"denied":"error";
+  }
+  async function execute(task:string,runOptions:WorkflowRunOptions,span?:AITraceSpan):Promise<WorkflowResult>{
     const {signal,onProgress}=runOptions;
-    const progress=(name:string,status:WorkflowProgress["status"])=>{try{onProgress?.(Object.freeze({name,status}));}catch{/* Diagnostics are not execution policy. */}};
+    const progress=(name:string,status:WorkflowProgress["status"])=>{try{void Promise.resolve(onProgress?.(Object.freeze({name,status}))).catch(()=>{});}catch{/* Diagnostics are not execution policy. */}};
     active(signal);checkedTask(task,maxTask);
     const results=new Map<string,WorkflowNodeResult>();
     let steps=0,toolCalls=0,reportedTokens=0,outputChars=0;
     for(const node of order){
       active(signal);progress(node.name,"running");
+      const nodeSpan=startAITrace(span,"node",node.name);
       try{
         active(signal);
         const context=Object.freeze({task,dependencies:Object.freeze(node.dependsOn.map(name=>results.get(name)!)),signal});
         let input:string;
         try{input=node.task?node.task(context):task;}catch{throw invalid("Workflow task mapping failed");}
         checkedTask(input,maxTask);active(signal);
-        const result=await node.agent.run(input,signal);
+        const result=await node.agent.run(input,signal,nodeSpan);
         active(signal);
         if(!result||typeof result.text!=="string"||count(result.steps)<1||count(result.toolCalls)>result.steps)throw invalid("Invalid agent result");
         outputChars+=result.text.length;
@@ -109,8 +116,10 @@ export function createWorkflow(options:WorkflowOptions){
         steps=add(steps,result.steps);toolCalls=add(toolCalls,result.toolCalls);reportedTokens=add(reportedTokens,result.reportedTokens);
         if(maxTokens!==undefined&&reportedTokens>maxTokens)throw limit("Workflow reported token budget exceeded");
         results.set(node.name,Object.freeze({name:node.name,text:result.text,steps:result.steps,toolCalls:result.toolCalls,reportedTokens:result.reportedTokens}));
+        finishAITrace(nodeSpan,"complete",{steps:result.steps,toolCalls:result.toolCalls,reportedTokens:result.reportedTokens});
         progress(node.name,"complete");
       }catch(cause){
+        finishAITrace(nodeSpan,outcome(cause,signal));
         if(signal?.aborted){progress(node.name,"cancelled");active(signal);}
         progress(node.name,"error");
         if(cause instanceof AgentError)throw cause;
@@ -119,6 +128,14 @@ export function createWorkflow(options:WorkflowOptions){
     }
     active(signal);
     return Object.freeze({nodes:Object.freeze([...results.values()]),steps,toolCalls,reportedTokens});
+  }
+  async function run(task:string,runOptions:WorkflowRunOptions={}):Promise<WorkflowResult>{
+    const span=startAITrace(runOptions.trace??options.trace,"workflow","run");
+    try{
+      const result=await execute(task,runOptions,span);
+      finishAITrace(span,"complete",{steps:result.steps,toolCalls:result.toolCalls,reportedTokens:result.reportedTokens});
+      return result;
+    }catch(error){finishAITrace(span,outcome(error,runOptions.signal));throw error;}
   }
   return Object.freeze({run});
 }

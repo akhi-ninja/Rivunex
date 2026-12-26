@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {readFile} from "node:fs/promises";
+import {JSDOM} from "jsdom";
+const until=async check=>{for(let i=0;i<150;i++){if(check())return;await new Promise(r=>setTimeout(r,20));}throw Error("Timed out");};
+test("built trace inspector shows completed, failed and cancelled spans; filter and clear work",async t=>{
+  const html=await readFile(new URL("./dist/index.html",import.meta.url),"utf8");
+  const dom=new JSDOM(html,{url:"https://demo.invalid/"});
+  const {document,MutationObserver}=dom.window,bindings={document,MutationObserver};
+  const previous=Object.fromEntries(Object.keys(bindings).map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+  for(const [key,value] of Object.entries(bindings))Object.defineProperty(globalThis,key,{configurable:true,value});
+  t.after(()=>{dom.window.close();for(const [key,descriptor] of Object.entries(previous)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}});
+  const src=document.querySelector('script[type="module"]').getAttribute("src");
+  assert.match(src,/^\/assets\/[a-zA-Z0-9_-]+\.js$/);
+  await import(new URL("./dist"+src,import.meta.url).href);
+  const byId=id=>document.getElementById(id),click=id=>byId(id).click();
+  click("run");await until(()=>byId("status").textContent==="Workflow complete");
+  assert.equal(byId("calls").textContent,"2");assert.equal(byId("tokens").textContent,"53");
+  assert.equal(byId("rows").children.length,5);assert.match(byId("rows").textContent,/parent #/);
+  click("fail");await until(()=>byId("status").textContent==="Workflow failed");
+  byId("filter").value="error";byId("filter").dispatchEvent(new dom.window.Event("change"));
+  assert.equal(byId("rows").children.length,3);
+  byId("filter").value="all";byId("filter").dispatchEvent(new dom.window.Event("change"));
+  click("run");click("stop");await until(()=>byId("status").textContent==="Workflow cancelled");
+  assert.match(byId("rows").textContent,/cancelled/);
+  click("clear");assert.equal(byId("rows").children.length,0);assert.equal(byId("calls").textContent,"0");
+});
