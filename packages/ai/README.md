@@ -82,7 +82,43 @@ Import providers from `@rivunex/ai/server`. Select the model separately in `crea
 | `localProvider` | [OpenAI-compatible local server](https://docs.ollama.com/api/openai-compatibility) | Optional loopback endpoint, no key |
 | `chatCompletionsProvider` | Existing buffered Chat Completions adapter | Trusted HTTPS endpoint and key |
 
-The new adapters implement `generate` by collecting the text stream. Choose a model with text streaming support. Anthropic and Gemini accept one optional leading system message. No automatic fallback, retries, tool execution or multimodal handling is enabled. The adapters are tested with protocol fixtures. Check the live model, service policy and billing settings before enabling it.
+The new adapters implement `generate` by collecting the text stream. Choose a model with text streaming support. Anthropic and Gemini accept one optional leading system message. Individual adapters do not automatically fall back or retry; they do not execute tools or handle multimodal inputs. The adapters are tested with protocol fixtures. Check the live model, service policy and billing settings before enabling it.
+
+## Model routing and diagnostics (unreleased)
+
+The server-only `createModelRouter` returns the same `AIClient` as `createAI`, so existing chat handlers, reactive controllers and structured-output parsers can use it without UI changes. These APIs are in the source workspace and are not part of the published 1.1.0 package.
+
+```ts
+import {
+  createModelRouter, openAIProvider, anthropicProvider, createChatHandler
+} from "@rivunex/ai/server";
+import { allowChat } from "./access.server.js";
+
+const ai = createModelRouter({
+  routes: [
+    { name: "fast", model: process.env.FAST_MODEL!,
+      provider: openAIProvider({ apiKey: process.env.OPENAI_API_KEY! }) },
+    { name: "deep", model: process.env.DEEP_MODEL!,
+      provider: anthropicProvider({ apiKey: process.env.ANTHROPIC_API_KEY! }) }
+  ],
+  select: ({ inputChars }) => inputChars > 8_000 ? "deep" : "fast",
+  fallbackOnUnavailable: true,
+  maxInputChars: 32_768,
+  maxOutputChars: 16_384,
+  onAttempt: event => console.info(event)
+});
+
+export const POST = createChatHandler({
+  ai, authorize: allowChat, maxOutputTokens: 512
+});
+```
+
+- Register up to 16 unique named routes in trusted server configuration. By default the first route is selected; an optional synchronous policy receives message count, input character count and requested output token limit (not prompts).
+- Fallback is disabled by default. If enabled, the selected route is attempted first, then each remaining configured route in registration order at most once. It requires an explicit `AIUnavailableError`: built-in HTTP adapters classify HTTP 408, 429, 500, 502, 503 and 504 as availability failures. A custom provider can throw this class when it can reliably classify availability. Unknown errors, authentication and other HTTP errors, policy refusals, invalid responses, output limits and cancelled requests do not trigger fallback.
+- Streaming never switches routes after emitting any delta; incomplete or malformed streams fail without splicing model responses. A finish event is delivered only after the selected stream ends correctly.
+- The observer receives frozen, request-local attempt metadata: request ID (unique within the router instance), ordinal, mode, route name, configured model, outcome, elapsed milliseconds, and optional provider-reported usage or sanitized error code. Prompts, outputs, URLs and credentials are not included. Synchronous observer errors are ignored. Closing a stream before its finish is classified as cancelled. Use a separate store for persistent traces.
+- Enabling fallback permits the same request to be transmitted to multiple providers. Register only providers authorized for the data; handle privacy, billing, quotas and retention at the application boundary. A failed attempt may incur charges, and reported usage is not a hard spending cap. There is no automatic same-route retry, cost estimation, provider health polling or background telemetry. Cancellation depends on cooperative providers.
+- Keep the router and provider configuration on the server; use the existing Vite runtime boundary plugin. The same authorization requirement applies to the chat handler.
 
 ## Validate a structured response
 
