@@ -5,6 +5,14 @@ export const invalid=()=>new AIError("invalid-response","Invalid AI stream");
 export const failed=()=>new AIError("provider-error","AI request failed");
 export const aborted=()=>new AIError("aborted","AI request cancelled");
 
+/** Only explicitly classified availability failures can trigger model failover. */
+export class AIUnavailableError extends AIError {
+  constructor(){super("provider-error","AI provider temporarily unavailable");this.name="AIUnavailableError";}
+}
+export function httpFailure(status:number){
+  return [408,429,500,502,503,504].includes(status)?new AIUnavailableError():failed();
+}
+
 export function positive(value:number){
   if(!Number.isSafeInteger(value)||value<1)throw new AIError("invalid-request","Expected a positive limit");
   return value;
@@ -41,7 +49,7 @@ export async function* decodeBody(body:ReadableStream<Uint8Array>|null,limit:num
 export async function* eventData(response:Response,limit:number,signal?:AbortSignal){
   if(!response.ok||response.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!=="text/event-stream"){
     void response.body?.cancel().catch(()=>{});
-    throw response.ok?invalid():failed();
+    throw response.ok?invalid():httpFailure(response.status);
   }
   let line="",afterCR=false;
   const fields:string[]=[];
