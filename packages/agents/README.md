@@ -72,3 +72,30 @@ console.table(trace.entries());
 ```
 
 For an individual agent use `agent.run(task, signal, trace)`; a trusted default trace can also be configured in agent/workflow options. The built-in runtime connects workflow, node, agent, planner, tool and AI planner model spans by local parent IDs. The planner may report its own usage; summary token counts only include logical model calls through the traced SDK, not custom planner totals. Tool spans show success, denial, error or cancellation; a denied tool never executes. Existing `onTrace` and `onProgress` callbacks still work. A custom runner can accept the optional third trace-context argument to contribute child spans. Use no sensitive names, raw errors, tool arguments, observations or generated text in diagnostics. See [AI trace store](../ai/README.md#ai-devtools-and-execution-tracing-unreleased-source-preview) for capacity, metadata and privacy constraints.
+
+
+## Knowledge and scoped memory in agents (source preview)
+
+Create a trusted server-side context loader from an authorized knowledge retriever and/or a memory controller already bound to the current user:
+
+```ts
+import { createAgent, aiPlanner, createAgentContextLoader } from "@rivunex/agents";
+
+const agent = createAgent({
+  plan: aiPlanner(ai),
+  tools: approvedTools,
+  loadContext: createAgentContextLoader({
+    knowledge: authorizedKnowledge,
+    memory: authorizedMemory,
+    maxSources: 5,
+    maxMemories: 5,
+    maxContextChars: 12000
+  }),
+  maxContextChars: 16000
+});
+const result = await agent.run("Review the sales report", request.signal, trace);
+```
+
+The loader retrieves knowledge and recalls memory once per run (not once per model step). `createAgent` snapshots the returned JSON as immutable, bounded, request-local data. The built-in `aiPlanner` sends it in a separate user-message JSON property, never as system instructions, tool permissions, or approval. Custom planners access it via `context.data`. Custom trusted `loadContext` hooks may supply other JSON data; omitted hooks preserve the existing API. Loader errors and cancellation stop the agent before planning. The helper uses 4,096-character max retrieval queries; choose a custom loader if tasks need different query selection. Align the loader's context limit with the agent's limit; input escaping and observations must also fit the configured AI client's request size.
+
+Memory writes are explicit application operations, not autonomous model behavior; no task, answer, observation or source record is automatically persisted. Each workflow node may receive its own authorized knowledge or memory controller. Use scoped, permitted stores and never share a corpus or memory scope across users unless the application explicitly authorizes it. Prompt instructions are not a security boundary, so existing tool authorization and approval still apply. Tracing records retrieval and memory operation counts only, not the data. See [knowledge and memory APIs](../ai/README.md#knowledge-retrieval-and-rag-unreleased-source-preview-server-only) and the [offline example](../../examples/knowledge-memory/).

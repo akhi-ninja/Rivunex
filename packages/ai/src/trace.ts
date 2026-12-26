@@ -1,6 +1,6 @@
 import {batch,signal} from "@rivunex/core";
 
-export type AITraceKind="model"|"route"|"workflow"|"node"|"agent"|"step"|"tool";
+export type AITraceKind="model"|"route"|"workflow"|"node"|"agent"|"step"|"tool"|"retrieval"|"memory"|"rag";
 export type AITraceOutcome="complete"|"error"|"cancelled"|"unavailable"|"denied";
 export interface AITraceMetrics {
   readonly inputTokens?:number;
@@ -8,6 +8,7 @@ export interface AITraceMetrics {
   readonly reportedTokens?:number;
   readonly steps?:number;
   readonly toolCalls?:number;
+  readonly items?:number;
 }
 export interface AITraceContext {
   /** Names must be static, application-owned identifiers, never request text. */
@@ -44,10 +45,10 @@ export interface AITraceSummary {
   readonly modelCallsWithUsage:number;
   readonly meanModelDurationMs?:number;
 }
-const kinds:readonly AITraceKind[]=["model","route","workflow","node","agent","step","tool"];
+const kinds:readonly AITraceKind[]=["model","route","workflow","node","agent","step","tool","retrieval","memory","rag"];
 const outcomes:readonly AITraceOutcome[]=["complete","error","cancelled","unavailable","denied"];
 const names=/^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
-const metricNames=["inputTokens","outputTokens","reportedTokens","steps","toolCalls"] as const;
+const metricNames=["inputTokens","outputTokens","reportedTokens","steps","toolCalls","items"] as const;
 const noop:AITraceSpan=Object.freeze({start:()=>noop,finish:()=>{}});
 /** Explicit instrumentation must never interfere with application execution. */
 export function startAITrace(context:AITraceContext|undefined,kind:AITraceKind,name:string):AITraceSpan|undefined{

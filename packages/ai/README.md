@@ -250,3 +250,76 @@ The same context flows into `createWorkflow` and `createAgent` on the server, in
 Use isolated stores per authorized scope and share only approved metadata through authenticated, authorized transport. Names and timing can themselves be sensitive. Trace callbacks are diagnostic, not authorization or access policy. No prompts, raw errors, completions, tool inputs/outputs, endpoint URLs, model configuration or credentials are automatically recorded. This is a local, in-memory source preview, not a hosted monitoring service or formal OpenTelemetry exporter.
 
 Try the [offline execution inspector](../../examples/ai-devtools/) with `npm run build && npm run dev:ai-devtools`. Run a successful, failing or cancelled local workflow and filter the bounded timeline. Real server-agent spans are demonstrated by the [agent workflow example](../../examples/agent-workflow/).
+
+
+## Knowledge retrieval and RAG (unreleased source preview, server only)
+
+Keep application knowledge, tenant access checks and provider credentials on the server. Build a small, immutable local index from text that the current user is authorized to see:
+
+```ts
+import { createAITraceStore } from "@rivunex/ai";
+import { createKnowledgeIndex, createRAG } from "@rivunex/ai/server";
+
+const knowledge = createKnowledgeIndex({
+  documents: [
+    { id: "returns", title: "Returns policy", text: approvedReturnsPolicy },
+    { id: "shipping", title: "Shipping policy", text: approvedShippingPolicy }
+  ],
+  chunkChars: 1600,
+  overlapChars: 160
+});
+const trace = createAITraceStore();
+const rag = createRAG({ client: ai, retriever: knowledge, trace });
+const result = await rag.run("What is the returns policy?", {
+  signal: request.signal
+});
+// result.answer, result.citations (source IDs), result.sources (source metadata)
+```
+
+`createKnowledgeIndex` chunks UTF-16 text with configurable overlap and ranks matching chunks using basic Unicode lexical tokenization and BM25-style scoring. It is a lightweight local index, not a semantic embedding model, document parser, or distributed database. Limits: up to 256 documents, 200,000 characters per document, 1,000,000 corpus characters, 2,048 nonempty chunks, 128–8,000 characters per chunk, overlap no more than half the chunk size. IDs are unique, and matching titles contribute to relevance. Search is bounded and deterministic, but does not understand synonyms, complex segmentation or meaning. Ingest validated PageSignal extraction output or other application-owned text only after authorization and data review.
+
+For a vector database, implement the async `KnowledgeRetriever` interface:
+
+```ts
+import type { KnowledgeRetriever } from "@rivunex/ai/server";
+
+const retriever: KnowledgeRetriever = {
+  async retrieve(query, { limit = 5, signal } = {}) {
+    // Application-owned retrieval service, constrained to the authorized tenant.
+    return authorizedSearch(query, { limit, signal });
+  }
+};
+```
+
+Return at most the requested limit (1–20) of unique records with `id`, `documentId`, `title`, `text` and finite `score`. IDs are bounded identifiers, titles max 256 and text max 8,000 UTF-16 characters. The helper `retrieveKnowledge` validates and freezes a public projection, rejects malformed responses and duplicate IDs, and includes only records fitting a serialized JSON context limit (12,000 characters by default, configurable 256–64,000). Query length is max 4,096 characters. Oversized records may be omitted; no usable hits produce a deterministic no-source answer without calling the model. Custom retrievers must do their own relevance ranking, authorization, timeouts, embedding costs, and cancellation.
+
+`createRAG` supplies the records as untrusted JSON in a user message, not system instructions. The existing structured-output client validates an answer plus unique citations that must belong to the actual included source IDs. Source metadata identifies available evidence; citation membership does **not** prove the answer is accurate, supported, or safe, and the model can return no citations when evidence is insufficient. Never grant tool permissions from retrieved text. Use application-level source access checks before returning results; do not expose a shared cross-tenant corpus. Prompt instructions alone do not prevent prompt injection. No provider access is added by default.
+
+## Scoped persistent-memory API (unreleased source preview, server only)
+
+Memory is application-owned, explicit and scoped. It is not an automatic transcript, model training, or model-controlled long-term storage.
+
+```ts
+import { createAgentMemory, createInMemoryMemoryStorage } from "@rivunex/ai/server";
+
+const storage = createInMemoryMemoryStorage(); // process-local development adapter
+const memory = createAgentMemory({
+  storage,
+  scope: authorizedConversationKey, // derive from authenticated server state
+  maxEntries: 32,
+  maxEntryChars: 2000,
+  maxTotalChars: 16000
+});
+await memory.remember("report-format", "Prefer monthly sales reports.");
+const recalled = await memory.recall("sales report");
+await memory.forget("report-format");
+// memory.list(), memory.clear()
+```
+
+To persist memory across process restarts, supply a durable adapter conforming to `MemoryStorage`. The storage contract is `read(scope, signal?)` returning a snapshot `{ version, entries: [{ id, text }] }` (null/undefined for absent scope), and `compareAndSwap(scope, expectedVersion, next, signal?)` returning true only when the expected version atomically matches and the next snapshot is committed. Absent scope has version 0; every mutation increments the version. Implement the compare-and-swap with a database transaction or conditional write; a read followed by an unconditional write is **not** sufficient. The framework validates stored data, retries version conflicts a bounded number of times (4 retries by default, max 8), rejects malformed snapshots and isolates controllers by application-owned scope.
+
+The reference in-memory adapter is bounded (128 scopes by default, max 1,024), but **not durable**. It fails closed when scope capacity is exhausted. Individual memory controllers allow up to 128 records, 16,000 characters per record and 128,000 serialized characters total. Defaults are 32, 2,000 and 16,000. Remembering the same ID replaces the entry and moves it to the newest position; old entries are evicted when capacity is exceeded. Recall uses lexical matching and recency for ties, returns up to 20 bounded entries, and does not return irrelevant entries merely because they are recent. Reads, recall and agent context do not write memory. Cancellation can prevent later work, not undo a committed write. Clear writes an empty versioned snapshot to prevent stale updates; it is not certified physical deletion from database backups or logs.
+
+Derive scopes on the server from authenticated tenant/user/conversation identity; do not accept raw scope keys or memory writes from model output or untrusted clients. Implement authorization, consent, retention, encryption, backup deletion and audit policy in your application/storage service. Records and source text may be sensitive; store only permitted information. Model calls may transmit selected records to the configured provider. The trace store records operation names and bounded item counts without scope IDs, source text or memories.
+
+The [offline knowledge and memory demo](../../examples/knowledge-memory/) reopens a file-backed adapter and runs RAG and a context-aware agent. Run `npm run build && node examples/knowledge-memory/demo.mjs`. The file adapter is a single-process sample with atomic replacement and a process-local lock, not a production multi-worker database implementation. The built-in lexical retrieval, storage contract, RAG and agent context APIs are unreleased workspace previews.
