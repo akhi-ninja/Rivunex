@@ -120,6 +120,16 @@ if(trace.entries().length!==1||trace.entries()[0].status!=="complete"||
   trace.summary().reportedOutputTokens!==2)throw Error("AI trace store failed");
 trace.clear();
 if(trace.entries().length!==0)throw Error("AI trace store did not clear");
+
+import {createKnowledgeIndex,createRAG,createAgentMemory,createInMemoryMemoryStorage} from "@rivunex/ai/server";
+const knowledge=createKnowledgeIndex({documents:[{id:"policy",title:"Policy",text:"Returns accepted with receipt."}]});
+const ragClient=createAI({model:"fixture",provider:{async generate(){return {text:JSON.stringify({answer:"Keep receipt",citations:["policy:1"]})};}}});
+const ragResult=await createRAG({client:ragClient,retriever:knowledge}).run("returns receipt");
+if(ragResult.citations[0]!=="policy:1")throw Error("Knowledge RAG failed");
+const storage=createInMemoryMemoryStorage();
+await createAgentMemory({storage,scope:"fixture"}).remember("receipt","Prefer an emailed receipt");
+const recalled=await createAgentMemory({storage,scope:"fixture"}).recall("receipt");
+if(recalled[0]?.id!=="receipt")throw Error("Scoped memory failed");
 `);
   run(process.execPath,tsc,"--strict","--target","ES2022","--module","NodeNext","consumer.ts");
   run(process.execPath,"consumer.js");

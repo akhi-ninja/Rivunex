@@ -186,3 +186,6 @@ export function createModelRouter(options:ModelRouterOptions):AIClient{
   }
   return createAI({...limits,model:"router",provider:{generate,stream},trace:options.trace});
 }
+
+export {createKnowledgeIndex,retrieveKnowledge,createRAG,type KnowledgeDocument,type KnowledgeHit,type KnowledgeSearchOptions,type KnowledgeRetriever,type KnowledgeIndexOptions,type KnowledgeContextOptions,type RAGOptions,type RAGSource,type RAGResult} from "./knowledge.server.js";
+export {createAgentMemory,createInMemoryMemoryStorage,type AgentMemory,type MemoryStorage,type MemorySnapshot,type MemoryEntry,type AgentMemoryOptions,type MemoryOperationOptions,type MemoryRecallOptions} from "./memory.server.js";

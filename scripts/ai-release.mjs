@@ -15,7 +15,7 @@ export function hasPlatinumBanner(markdown){
   return markdown.split(/\r?\n/).some(line=>line===banner);
 }
 
-const modules=["chat","client","events","handler.server","index","providers.server","reactive","server","trace","ui"];
+const modules=["chat","client","events","handler.server","index","knowledge.server","memory.server","providers.server","reactive","server","trace","ui"];
 const files=["LICENSE","README.md","package.json",...modules.flatMap(name=>["dist/"+name+".js","dist/"+name+".d.ts"])];
 const entries=name=>({types:"./dist/"+name+".d.ts",import:"./dist/"+name+".js"});
 
