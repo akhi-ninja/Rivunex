@@ -1,3 +1,4 @@
+import type {AIPolicy} from "@rivunex/ai/server";
 import {startAITrace,finishAITrace,type AIClient,type Message,type Usage,type AITraceContext,type AITraceSpan,type AITraceOutcome} from "@rivunex/ai";
 export type JSONValue=null|boolean|number|string|readonly JSONValue[]|{readonly [key:string]:JSONValue};
 export interface ToolContext {readonly signal?:AbortSignal;readonly step:number;}
@@ -72,6 +73,8 @@ export interface AgentOptions {
   readonly maxFinalChars?:number;
   readonly maxReportedTokens?:number;
   readonly approve?:Approval;
+  /** Additional central tool metadata policy; cannot replace tool authorization or approval. */
+  readonly policy?:Pick<AIPolicy,"authorizeTool">;
   readonly onTrace?:(event:TraceEvent)=>void;
   readonly trace?:AITraceContext;
 }
@@ -111,7 +114,8 @@ function snapshot(value:unknown,max:number):JSONValue{
   return result;
 }
 export function createAgent(options:AgentOptions){
-  const tools=new Map<string,RegisteredTool>();
+  const tools=new Map<string,RegisteredTool>(),policy=options.policy;
+  if(policy!==undefined&&typeof policy.authorizeTool!=="function")throw new AgentError("invalid","Invalid agent tool policy");
   for(const tool of options.tools??[]){
     if(!validName.test(tool.name)||tools.has(tool.name))throw new AgentError("invalid","Duplicate or invalid tool name");
     tools.set(tool.name,tool);
@@ -167,6 +171,11 @@ export function createAgent(options:AgentOptions){
       calls++;trace({type:"tool",step,name:tool.name});
       const toolSpan=startAITrace(span,"tool",tool.name);
       try{
+        if(policy){
+          try{await policy.authorizeTool({tool:tool.name,step,signal},toolSpan);}
+          catch{active(signal);throw new AgentError("denied","Tool denied by agent policy");}
+          active(signal);
+        }
         const output=await tool.execute(input,Object.freeze({signal,step}),options.approve);active(signal);
         observations.push(Object.freeze({tool:tool.name,output:snapshot(output,maxObservation)}));
         finishAITrace(toolSpan,"complete");

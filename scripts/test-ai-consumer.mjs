@@ -130,6 +130,16 @@ const storage=createInMemoryMemoryStorage();
 await createAgentMemory({storage,scope:"fixture"}).remember("receipt","Prefer an emailed receipt");
 const recalled=await createAgentMemory({storage,scope:"fixture"}).recall("receipt");
 if(recalled[0]?.id!=="receipt")throw Error("Scoped memory failed");
+
+import {createAIAuditLog,createAIPolicy,createGuardedAI,denyInputLiterals,AIPolicyError,runAIEvaluations,exactMatch} from "@rivunex/ai/server";
+const audit=createAIAuditLog({capacity:8});
+const policy=createAIPolicy({name:"fixture",inputRules:[denyInputLiterals("blocked",["blocked literal"])],audit});
+const guarded=createGuardedAI({client:ragClient,policy});
+let denied=false;try{await guarded.generate({messages:[{role:"user",content:"blocked literal"}]});}
+catch(error){denied=error instanceof AIPolicyError&&error.reason==="denied";}
+if(!denied||audit.entries()[0].decision!=="deny")throw Error("AI policy failed");
+const regression=await runAIEvaluations({cases:[{name:"one",input:"in",expected:"out",required:true}],checks:[exactMatch()],run:async()=>"out"});
+if(!regression.gatePassed)throw Error("AI evaluation gate failed");
 `);
   run(process.execPath,tsc,"--strict","--target","ES2022","--module","NodeNext","consumer.ts");
   run(process.execPath,"consumer.js");

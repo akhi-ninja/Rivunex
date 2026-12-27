@@ -189,3 +189,8 @@ export function createModelRouter(options:ModelRouterOptions):AIClient{
 
 export {createKnowledgeIndex,retrieveKnowledge,createRAG,type KnowledgeDocument,type KnowledgeHit,type KnowledgeSearchOptions,type KnowledgeRetriever,type KnowledgeIndexOptions,type KnowledgeContextOptions,type RAGOptions,type RAGSource,type RAGResult} from "./knowledge.server.js";
 export {createAgentMemory,createInMemoryMemoryStorage,type AgentMemory,type MemoryStorage,type MemorySnapshot,type MemoryEntry,type AgentMemoryOptions,type MemoryOperationOptions,type MemoryRecallOptions} from "./memory.server.js";
+
+export {createAIPolicy,createGuardedAI,createAIAuditLog,denyInputLiterals,denyOutputLiterals,allowTools,AIPolicyError,
+  type AIPolicy,type AIPolicyOptions,type AIPolicyRun,type AIPolicyRule,type AIPolicyOperation,type AIPolicyStage,type AIPolicyDecision,
+  type AIInputPolicyContext,type AIOutputPolicyContext,type AIToolPolicyContext,type AIAuditSink,type AIAuditEvent,type AIAuditEntry,type GuardedAIOptions} from "./policy.server.js";
+export {runAIEvaluations,exactMatch,containsExpected,validJSON,type AIEvaluationCase,type AIEvaluationContext,type AIEvaluationCheck,type AIEvaluationOptions,type AIEvaluationStatus,type AIEvaluationCheckResult,type AIEvaluationCaseResult,type AIEvaluationReport} from "./evaluation.server.js";
