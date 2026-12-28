@@ -12,18 +12,30 @@ export const origin=process.env.RIVUNEX_DOCS_ORIGIN??
   (process.env.VERCEL_ENV==="production"?"https://www.rivunex.org":"https://rivunex.invalid");
 export const preview=process.env.VERCEL_ENV==="preview"||new URL(origin).hostname==="rivunex.invalid";
 
+// A versioned public asset keeps sharing caches independent of page updates.
+export const socialImage={
+  path:"/rivunex-social-v1.jpg",
+  url:canonicalURL(origin,"/rivunex-social-v1.jpg"),
+  width:1200,height:630,type:"image/jpeg",
+  alt:"Rivunex’s purple and orange 3D robot mascot beside the tagline One framework. Every platform. Every runtime."
+};
 const homeURL=canonicalURL(origin,"/");
 const aboutURL=canonicalURL(origin,aboutPath);
 const creator={
   "@type":"Person","@id":aboutURL+"#akhil-gopinath",name:author.name,alternateName:"akhi-ninja",
   url:aboutURL,jobTitle:"Enterprise Solution Architect",sameAs:[author.url,linkedin]
 };
-const site={"@type":"WebSite","@id":homeURL+"#website",name:"Rivunex",url:homeURL};
+const image={
+  "@type":"ImageObject","@id":homeURL+"#social-image",contentUrl:socialImage.url,
+  width:socialImage.width,height:socialImage.height,caption:socialImage.alt
+};
+const site={"@type":"WebSite","@id":homeURL+"#website",name:"Rivunex",
+  alternateName:"Rivunex Framework",url:homeURL,inLanguage:"en-US"};
 const project={
   "@type":"SoftwareSourceCode","@id":homeURL+"#framework",name:"Rivunex",url:homeURL,
   description:"An open-source TypeScript framework for reactive web applications and integrated AI.",
   programmingLanguage:"TypeScript",codeRepository:github,license:sourceURL("LICENSE"),
-  creator:{"@id":creator["@id"]}
+  creator:{"@id":creator["@id"]},image:{"@id":image["@id"]}
 };
 
 // Vercel serves directory URLs with a trailing slash. Use the same addresses
@@ -31,9 +43,10 @@ const project={
 export function page(path,title,description,render){
   const url=canonicalURL(origin,path);
   const profile=path===aboutPath;
-  const graph=[site,{
+  const graph=[site,image,{
     "@type":profile?"ProfilePage":"WebPage","@id":url+"#page",url,name:title,description,
-    isPartOf:{"@id":site["@id"]},
+    isPartOf:{"@id":site["@id"]},inLanguage:"en-US",
+    ...(path==="/"?{primaryImageOfPage:{"@id":image["@id"]}}:{}),
     ...(profile?{mainEntity:creator}:path==="/"?{mainEntity:{"@id":project["@id"]}}:{})
   }];
   if(path==="/")graph.push(project,creator);
@@ -43,7 +56,8 @@ export function page(path,title,description,render){
       {"@type":"ListItem",position:2,name:title.split(" | ")[0],item:url}
     ]});
   }
-  return {path,meta:{title,description,canonical:url},noIndex:preview,render,
+  return {path,meta:{title,description,canonical:url,image:socialImage.url,locale:"en_US",
+    robots:"index, follow, max-image-preview:large"},noIndex:preview,render,
     structuredData:{"@context":"https://schema.org","@graph":graph}};
 }
 
