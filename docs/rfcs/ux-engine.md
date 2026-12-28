@@ -1,6 +1,6 @@
 # RFC: Rivunex UX Engine
 
-Status: implemented; independent UX 0.1.0 release candidate.
+Status: implemented; independent experimental UX 0.1.0 published on npm.
 
 ## Goal
 

@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-[Rivunex](https://www.rivunex.org/) is an open-source TypeScript framework for reactive web apps created by [**Akhil Gopinath**](https://www.rivunex.org/about/) ([@akhi-ninja](https://github.com/akhi-ninja)). Read signals in TSX, update the DOM directly and render HTML on the server. **Web 1.0.0 is available on npm** for [ten packages](docs/releases/web-1.0.md). **[Rivunex AI 1.2.0](https://www.npmjs.com/package/@rivunex/ai/v/1.2.0) is also available on npm** as an optional, separate package.
+[Rivunex](https://www.rivunex.org/) is an open-source TypeScript framework for reactive web apps created by [**Akhil Gopinath**](https://www.rivunex.org/about/) ([@akhi-ninja](https://github.com/akhi-ninja)). Read signals in TSX, update the DOM directly and render HTML on the server. **Web 1.0.0 is available on npm** for [ten packages](docs/releases/web-1.0.md). **[Rivunex AI 1.2.0](https://www.npmjs.com/package/@rivunex/ai/v/1.2.0)** and the experimental **[Rivunex UX 0.1.0](https://www.npmjs.com/package/@rivunex/ux/v/0.1.0)** are available separately on npm.
 
 [Getting started](https://www.rivunex.org/docs/getting-started/) · [Package reference](https://www.rivunex.org/docs/packages/) · [Release notes](docs/releases/web-1.0.md) · [Sponsor Rivunex](https://github.com/sponsors/akhi-ninja)
 
@@ -61,9 +61,9 @@ The [AI 1.2.0 release notes](docs/releases/ai-1.2.md) cover model routing, valid
 
 After building the workspace, run `npm run dev:ai` and open http://127.0.0.1:4317/. Start with sample replies or configure a server-side OpenAI, Anthropic, Gemini or local model. See the [chat example](examples/ai-chat/README.md) and [AI SDK reference](packages/ai/README.md). The web 1.0 starter remains independent of AI.
 
-## Rivunex UX (0.1.0 release candidate)
+## Rivunex UX 0.1.0
 
-Try the [UX Studio](https://www.rivunex.org/docs/ux/) with free scripted layouts or live OpenAI, Claude and Gemini using your own temporary provider key. Preview desktop/mobile, revise designs and export editable TSX/CSS/JSON. Run the [local studio](examples/ux-studio/README.md) for server-configured providers, including local and compatible models. The independent [UX 0.1.0 candidate](docs/releases/ux-0.1.md) targets published AI 1.2.0 and is not yet on npm.
+Try the [UX Studio](https://www.rivunex.org/docs/ux/) with free scripted layouts or live OpenAI, Claude and Gemini using your own temporary provider key. Preview desktop/mobile, revise designs and export editable TSX/CSS/JSON. Run the [local studio](examples/ux-studio/README.md) for server-configured providers, including local and compatible models. The independent experimental [UX 0.1.0 SDK](https://www.npmjs.com/package/@rivunex/ux/v/0.1.0) targets published AI 1.2.0. Install it with `npm install @rivunex/ux@0.1.0`. See the [verified release notes](docs/releases/ux-0.1.md).
 
 ## Working on the framework
 

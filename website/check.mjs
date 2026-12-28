@@ -139,7 +139,9 @@ for(const path of pages){
  assert.equal(Boolean(doc.querySelector('link[href="/ux.css"]')),isUX);
  assert.equal(Boolean(doc.querySelector('#rivunex-ux[data-mode="embedded"]')),isUX);
  if(isUX){
-   assert.match(doc.querySelector("main").textContent,/release candidate, not yet on npm/);
+   assert.match(doc.querySelector("main").textContent,/experimental SDK available on npm/);
+   assert.doesNotMatch(doc.querySelector("main").textContent,/not yet on npm|After npm publication/);
+   assert.ok(doc.querySelector('a[href="https://www.npmjs.com/package/@rivunex/ux/v/0.1.0"]'));
    assert.match(doc.querySelector("main").textContent,/does not store the key/);
    assert.match(doc.querySelector("main").textContent,/npm install @rivunex\/ux@0.1.0/);
  }
@@ -168,6 +170,7 @@ for(const path of pages){
    assert.equal(ai.querySelector("pre code").textContent,"npm install @rivunex/ai@1.2.0");
    assert.equal(ai.querySelectorAll(".ai-feature").length,6);
    assert.ok(ai.querySelector('a[href="https://www.npmjs.com/package/@rivunex/ai/v/1.2.0"]'));
+   assert.ok(doc.querySelector('a[href="https://www.npmjs.com/package/@rivunex/ux/v/0.1.0"]'));
  }
  if(path===join(root,"docs/getting-started/index.html")){
    assert.equal(doc.querySelector("a[download]")?.getAttribute("href"),"/"+starterPath);
@@ -185,7 +188,9 @@ for(const path of pages){
  }
  if(path===join(root,"docs/packages/index.html")){
    const links=[...doc.querySelectorAll('a[href^="https://www.npmjs.com/package/"]')].map(a=>a.href);
-   assert.deepEqual(links.sort(),[...webNames.map(name=>"https://www.npmjs.com/package/"+name+"/v/1.0.0"),"https://www.npmjs.com/package/@rivunex/ai/v/1.2.0"].sort());
+   assert.deepEqual(links.sort(),[...webNames.map(name=>"https://www.npmjs.com/package/"+name+"/v/1.0.0"),"https://www.npmjs.com/package/@rivunex/ai/v/1.2.0","https://www.npmjs.com/package/@rivunex/ux/v/0.1.0"].sort());
+   assert.equal([...doc.querySelectorAll("h3")].filter(h=>h.textContent==="@rivunex/ux").length,1);
+   assert.ok([...doc.querySelectorAll("pre code")].some(c=>c.textContent==="npm install @rivunex/ux@0.1.0"));
  }
  const report=auditDOM(doc);assert.equal(report.errors,0,JSON.stringify(report.findings));
  for(const anchor of doc.querySelectorAll("a[href]")){

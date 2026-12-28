@@ -95,7 +95,8 @@ if(pack){
      await writeFile(join(stage,"package.json"),JSON.stringify(m,null,2)+"\n");
      await cp(join(dir,"dist"),join(stage,"dist"),{recursive:true});
      const sourceReadme=await readFile(join(dir,"README.md"),"utf8");
-     const readme=ux?sourceReadme.replace("**Release candidate: @rivunex/ux 0.1.0. Not yet published.**", "**@rivunex/ux 0.1.0** · Initial experimental release.\n\n```sh\nnpm install @rivunex/ux@0.1.0\n```"):sourceReadme;
+     // Preserve the historical 0.1.0 archive README exactly; the source guide is updated after publication.
+     const readme=ux&&version==="0.1.0"?sourceReadme.replace("**@rivunex/ux 0.1.0** \u00b7 Initial experimental release. Available [on npm](https://www.npmjs.com/package/@rivunex/ux/v/0.1.0).\n\n```sh\nnpm install @rivunex/ux@0.1.0\n```\n\nWorkspace manifests use the existing private development version. This SDK uses published @rivunex/ai 1.2.0 and web core 1.0.0.", "**@rivunex/ux 0.1.0** \u00b7 Initial experimental release.\n\n```sh\nnpm install @rivunex/ux@0.1.0\n``` Workspace manifests use the existing private development version. The candidate uses published @rivunex/ai 1.2.0 and web core 1.0.0."):sourceReadme;
      const byline=readme.trimEnd().replace(/^# .+/,heading=>heading+"\n\n"+creatorCredit);
      const packageReadme=byline+`\n\n[Documentation](${homepage}) · [Sponsor Rivunex](${funding.url})\n\n${sponsor}\n`;
      checkPackageMetadata(m,packageReadme);
