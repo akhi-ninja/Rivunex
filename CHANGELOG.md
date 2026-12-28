@@ -2,11 +2,11 @@
 
 The [web release notes](docs/releases/web-1.0.md) describe the public API and upgrade policy.
 
-## @rivunex/ux 0.1.0 — release candidate
+## @rivunex/ux 0.1.0 — December 28, 2026
 
 - Add validated prompt-to-UX generation and revision, responsive sandboxed preview and editable TSX/CSS/JSON export.
 - Offer free offline examples and opt-in public bring-your-own-key generation with fixed cloud provider endpoints.
-- Prepare independent package staging and consumer verification against published AI 1.2.0. See [candidate notes](docs/releases/ux-0.1.md).
+- Release the independent SDK to npm and verify public integrity, provenance and fresh consumer installation against published AI 1.2.0. See [release notes](docs/releases/ux-0.1.md).
 
 ## @rivunex/ai 1.2.0 — December 28, 2026
 
@@ -28,7 +28,7 @@ The [web release notes](docs/releases/web-1.0.md) describe the public API and up
 
 - Released the stable web core to npm. Signals, components and stores are available in `@rivunex/reactivity`, `@rivunex/core` and `@rivunex/store`.
 - Released `@rivunex/renderer`, `@rivunex/runtime-dom`, `@rivunex/runtime-server`, `@rivunex/hydration` and `@rivunex/router` for interactive browser and server-rendered applications.
-- Released `@rivunex/compiler` and `@rivunex/vite` for TSX projects. [Start a web app](https://rivunex.vercel.app/docs/getting-started/).
+- Released `@rivunex/compiler` and `@rivunex/vite` for TSX projects. [Start a web app](https://www.rivunex.org/docs/getting-started/).
 - [Verified the npm release](https://github.com/akhi-ninja/Rivunex/actions/runs/49906904531) against the approved archives. The remaining workspaces stay experimental.
 
 ## Development history

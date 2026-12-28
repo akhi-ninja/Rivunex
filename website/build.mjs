@@ -16,6 +16,9 @@ const release="1.0.0";
 const aiRelease="1.2.0";
 const aiInstall="npm install @rivunex/ai@"+aiRelease;
 const aiNpm="https://www.npmjs.com/package/@rivunex/ai/v/"+aiRelease;
+const uxRelease="0.1.0";
+const uxInstall="npm install @rivunex/ux@"+uxRelease;
+const uxNpm="https://www.npmjs.com/package/@rivunex/ux/v/"+uxRelease;
 const webNames=Object.keys(api).filter(name=>name.split("/").length===2);
 const descriptions={
   core:"Create signals and components, share context and manage cleanup.",
@@ -80,14 +83,14 @@ for(const name of (await readdir(new URL("../packages/",import.meta.url),{withFi
   packages.push({name,manifest,stable:webNames.includes(manifest.name)});
 }
 function packageList(stable){
-  const entries=packages.filter(pkg=>pkg.stable===stable&&pkg.name!=="ai");
+  const entries=packages.filter(pkg=>pkg.stable===stable&&pkg.name!=="ai"&&pkg.name!=="ux");
   if(stable){
     const order=Object.keys(descriptions);
     entries.sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name));
   }
   return [e("h2",{},[t(stable?"Stable web "+release:"Experimental workspaces")]),
     p(stable?"These "+entries.length+" packages are available on npm. Choose a package to see its README and public imports.":
-      "These "+entries.length+" workspaces are outside the published web and AI releases. Follow the contributor guide to build them from source."),
+      "These "+entries.length+" workspaces are outside the published web, AI and UX releases. Follow the contributor guide to build them from source."),
     ...entries.map(({name,manifest})=>{
       const dev=name==="compiler"||name==="vite";
       const spec=manifest.name+"@"+release;
@@ -109,6 +112,16 @@ function publishedAI(){
       link(aiNpm,"npm · "+aiRelease),snippet(aiInstall,"Terminal"),
       p("Import paths · @rivunex/ai, @rivunex/ai/reactive, @rivunex/ai/server"),
       e("p",{},[link("/docs/ai/","AI guide →")])
+    ])];
+}
+function publishedUX(){
+  return [e("h2",{},[t("Rivunex UX "+uxRelease)]),p("Independent experimental SDK for validated generative UX and editable source export."),
+    tag("section","package",[
+      e("h3",{},[t("@rivunex/ux")]),
+      p("Generate and revise designs with compatible AI providers; preview and export TSX, CSS and JSON."),
+      link(uxNpm,"npm · "+uxRelease),snippet(uxInstall,"Terminal"),
+      p("Import paths · @rivunex/ux, @rivunex/ux/server"),
+      e("p",{},[link("/docs/ux/","UX guide and live Studio →")])
     ])];
 }
 const features=[
@@ -161,7 +174,7 @@ const home=()=>e("div",{},[link("#content","Skip to content",{class:"skip"}),hea
     tag("div","ai-grid",aiFeatures.map(([title,desc])=>tag("article","ai-feature",[e("h3",{},[t(title)]),p(desc)])))
   ]),
   tag("section","features",[e("h2",{},[t("Explore Rivunex")]),
-    e("p",{},[link("/docs/ux/","Try Rivunex UX Studio →"),t(" · Generate interfaces with OpenAI, Claude or Gemini using your own key. Try free samples.")]),tag("div","grid",features.map(([title,desc,slug])=>tag("article","feature",[
+    e("p",{},[link("/docs/ux/","Try Rivunex UX Studio →"),t(" · Generate interfaces with OpenAI, Claude or Gemini using your own key. Try free samples or install "),link(uxNpm,"Rivunex UX "+uxRelease),t(" from npm.")]),tag("div","grid",features.map(([title,desc,slug])=>tag("article","feature",[
     e("h3",{},[t(title)]),p(desc),link("/docs/"+slug+"/","Read guide →",{"aria-label":"Read guide — "+title})
   ])))]),
   e("a",{attrs:{href:"https://myc.dev/",class:"platinum"}},[e("img",{attrs:{src:"/myc-platinum.svg",alt:"MYC.dev — Official Platinum Sponsor of Rivunex",width:1000,height:188}})]),
@@ -202,7 +215,7 @@ for(const [i,section] of sections.entries()){
   pages.push(page("/docs/"+section.slug+"/",section.title+" | Rivunex",section.description,()=>shell(section.slug,[
     tag("p","eyebrow",[t(section.group)]),e("h1",{},[t(section.title)]),tag("p","lead",[t(section.description)]),
     ...section.blocks.map(renderBlock),
-    ...(section.slug==="packages"?[...packageList(true),...publishedAI(),...packageList(false)]:[]),
+    ...(section.slug==="packages"?[...packageList(true),...publishedAI(),...publishedUX(),...packageList(false)]:[]),
     ...(next?[tag("div","next",[link("/docs/"+next.slug+"/","Next → "+next.title)])]:[])
   ])));
 }

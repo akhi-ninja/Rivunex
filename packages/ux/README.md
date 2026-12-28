@@ -1,6 +1,12 @@
 # Rivunex UX
 
-**Release candidate: @rivunex/ux 0.1.0. Not yet published.** Workspace manifests use the existing private development version. The candidate uses published @rivunex/ai 1.2.0 and web core 1.0.0.
+**@rivunex/ux 0.1.0** · Initial experimental release. Available [on npm](https://www.npmjs.com/package/@rivunex/ux/v/0.1.0).
+
+```sh
+npm install @rivunex/ux@0.1.0
+```
+
+Workspace manifests use the existing private development version. This SDK uses published @rivunex/ai 1.2.0 and web core 1.0.0.
 
 Generate a responsive visual prototype using a validated UX document, the Rivunex renderer/compiler and any compatible Rivunex AI client. Change providers without changing your document or export format.
 
