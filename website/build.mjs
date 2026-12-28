@@ -6,6 +6,7 @@ import {element as e,text as t,escapeHTML} from "@rivunex/runtime-server";
 import api from "../compatibility/web-1.0.json" with {type:"json"};
 import {sections} from "./content.mjs";
 import {buildChat} from "../examples/ai-chat/build.mjs";
+import {buildStudio} from "../examples/ux-studio/build.mjs";
 import {install,starterArchive,starterPath} from "./quickstart.mjs";
 import {author} from "../scripts/package-metadata.mjs";
 import {aboutPath,github,linkedin,origin,page,preview,sitemap,sourceURL} from "./metadata.mjs";
@@ -39,7 +40,7 @@ const nav=current=>e("nav",{attrs:{"aria-label":"Documentation",class:"sidebar"}
 const header=()=>tag("header","topbar",[
   e("a",{attrs:{href:"/",class:"brand"}},[e("img",{attrs:{src:"/logo.svg",alt:"",width:36,height:36}}),t("rivunex")]),
   tag("div","release-links",[link("/docs/releases/","Web "+release,{class:"preview"}),link("/docs/ai/","AI "+aiRelease,{class:"preview ai-version"})]),
-  tag("div","toplinks",[link("/docs/getting-started/","Docs"),link("/docs/packages/","Packages"),link("/docs/releases/","Releases"),link(aboutPath,"About"),link(github,"GitHub")])
+  tag("div","toplinks",[link("/docs/getting-started/","Docs"),link("/docs/packages/","Packages"),link("/docs/ux/","UX Studio"),link("/docs/releases/","Releases"),link(aboutPath,"About"),link(github,"GitHub")])
 ]);
 const footer=()=>tag("footer","footer",[
   e("p",{},[t("Rivunex · Created by "),link(aboutPath,author.name),t(" · MIT license")]),
@@ -60,6 +61,7 @@ function snippet(value,label="Example"){
   ]);
 }
 function renderBlock([kind,value,extra]){
+  if(kind==="ux")return e("div",{attrs:{id:"rivunex-ux","data-mode":"embedded"}},[p("Enable JavaScript to try the offline UX Studio, or run the local example below.")]);
   if(kind==="chat")return e("div",{attrs:{id:"rivunex-chat","data-mode":"embedded"}},[
     p("Enable JavaScript to try the sample chat, or run the local example below.")
   ]);
@@ -158,7 +160,8 @@ const home=()=>e("div",{},[link("#content","Skip to content",{class:"skip"}),hea
     ]),
     tag("div","ai-grid",aiFeatures.map(([title,desc])=>tag("article","ai-feature",[e("h3",{},[t(title)]),p(desc)])))
   ]),
-  tag("section","features",[e("h2",{},[t("Explore Rivunex")]),tag("div","grid",features.map(([title,desc,slug])=>tag("article","feature",[
+  tag("section","features",[e("h2",{},[t("Explore Rivunex")]),
+    e("p",{},[link("/docs/ux/","Try Rivunex UX Studio →"),t(" · Experimental source preview for generating and exporting interfaces.")]),tag("div","grid",features.map(([title,desc,slug])=>tag("article","feature",[
     e("h3",{},[t(title)]),p(desc),link("/docs/"+slug+"/","Read guide →",{"aria-label":"Read guide — "+title})
   ])))]),
   e("a",{attrs:{href:"https://myc.dev/",class:"platinum"}},[e("img",{attrs:{src:"/myc-platinum.svg",alt:"MYC.dev — Official Platinum Sponsor of Rivunex",width:1000,height:188}})]),
@@ -210,17 +213,20 @@ if(token&&!/^[A-Za-z0-9_-]+$/.test(token))throw Error("GOOGLE_SITE_VERIFICATION 
 const verification=token?'<meta name="google-site-verification" content="'+escapeHTML(token)+'">':"";
 const assets='<link rel="icon" type="image/svg+xml" href="/logo.svg"><link rel="stylesheet" href="/style.css"><script src="/docs.js" defer></script>';
 const chat=await buildChat();
+const ux=await buildStudio();
+const uxAssets='<link rel="stylesheet" href="/ux.css"><script type="module" src="/ux.js"></script>';
 const chatAssets='<link rel="stylesheet" href="/chat.css"><script type="module" src="/chat.js"></script>';
 const files=site.files.map(file=>{
   if(file.path==="sitemap.xml")return {...file,content:sitemap(pages)};
   if(!file.contentType.startsWith("text/html"))return file;
   const attribution=file.path==="index.html"||file.path==="about/index.html"
     ?'<meta name="author" content="'+escapeHTML(author.name)+'"><link rel="author" href="'+aboutPath+'">':"";
-  const head=attribution+(file.path==="index.html"?verification:"")+assets+(file.path==="docs/ai/index.html"?chatAssets:"");
+  const head=attribution+(file.path==="index.html"?verification:"")+assets+(file.path==="docs/ai/index.html"?chatAssets:"")+(file.path==="docs/ux/index.html"?uxAssets:"");
   return {...file,content:file.content.replace("</head>",head+"\n</head>")};
 });
 files.push({path:"chat.js",contentType:"text/javascript",content:chat.script},
-  {path:"chat.css",contentType:"text/css",content:chat.style});
+  {path:"chat.css",contentType:"text/css",content:chat.style},
+  {path:"ux.js",contentType:"text/javascript",content:ux.script},{path:"ux.css",contentType:"text/css",content:ux.style});
 for(const [path,contentType] of [["myc-platinum.svg","image/svg+xml"],["logo.svg","image/svg+xml"],["style.css","text/css"],["docs.js","text/javascript"]]){
   files.push({path,contentType,content:await readFile(new URL(path,import.meta.url),"utf8")});
 }

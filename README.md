@@ -61,6 +61,10 @@ The [AI 1.2.0 release notes](docs/releases/ai-1.2.md) cover model routing, valid
 
 After building the workspace, run `npm run dev:ai` and open http://127.0.0.1:4317/. Start with sample replies or configure a server-side OpenAI, Anthropic, Gemini or local model. See the [chat example](examples/ai-chat/README.md) and [AI SDK reference](packages/ai/README.md). The web 1.0 starter remains independent of AI.
 
+## Rivunex UX (source preview)
+
+Try the [UX Studio](https://www.rivunex.org/docs/ux/) with scripted sample layouts, responsive previews and editable TSX/CSS export. Run the [local studio](examples/ux-studio/README.md) to use an explicitly configured OpenAI, Claude, Gemini, local or compatible model. The independent [UX workspace](packages/ux/README.md) is experimental and is not published to npm.
+
 ## Working on the framework
 
 Clone this repository for framework development. From the root, run `npm ci --ignore-scripts`, `npm run build`, then `npm run dev:example`. Source workspaces use private development versions. The [website](website/README.md) uses Rivunex server rendering and static generation. Maintainers can find the release checks in the [web release guide](docs/web-stability.md).

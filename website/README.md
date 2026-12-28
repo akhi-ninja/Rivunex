@@ -2,7 +2,7 @@
 
 [Getting started](https://rivunex.vercel.app/docs/getting-started/) is the public npm tutorial. This guide is for contributors working on the site itself.
 
-The portal uses Rivunex server rendering and the experimental SSG and SEO workspaces. Its homepage, [creator profile](https://rivunex.vercel.app/about/) and 15 guide pages are static HTML. A local script adds copy buttons and collapses the guide navigation on small screens. Commands, code and the starter download remain available with JavaScript disabled.
+The portal uses Rivunex server rendering and the experimental SSG and SEO workspaces. Its homepage, [creator profile](https://rivunex.vercel.app/about/) and 16 guide pages are static HTML. A local script adds copy buttons and collapses the guide navigation on small screens. Commands, code and the starter download remain available with JavaScript disabled.
 
 ## Build and check
 
@@ -20,6 +20,10 @@ The default output directory is `website/dist`. The SSG writer requires a new di
 ## AI guide
 
 The AI guide loads the [chat example](../examples/ai-chat/README.md) as a separate client bundle. Its scripted provider runs in the browser without credentials or model requests. The site checks verify that only this guide references the bundle. The browser checks cover streaming, follow-up questions, cancellation, text rendering and clearing history.
+
+## UX Studio guide
+
+The UX guide embeds the client-safe offline sample bundle. It renders an inert, sandboxed preview from validated design documents and exports TSX/CSS/JSON without provider credentials. Real model generation is available only in the loopback-only [local studio](../examples/ux-studio/README.md). No public model requests or API route are added to the static site.
 
 ## Updating the starter
 

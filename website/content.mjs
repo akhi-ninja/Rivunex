@@ -173,6 +173,18 @@ export const sections=[
 ["h","Analyze a component"],
 ["p","The stable compiler exposes syntactic analysis through @rivunex/compiler@1.0.0. Review the metadata before sharing it with any external service."],
 ["code","import { analyzeModule } from \"@rivunex/compiler/analysis\";\nconst manifest = analyzeModule(\"const App=()=> <main>Hello</main>\");"]]},
+{slug:"ux",title:"UX Studio",group:"Beyond the browser",description:"Create responsive visual prototypes with Rivunex UX and your choice of AI model.",blocks:[
+["p","Rivunex UX is an experimental source preview, separate from the published web and AI packages. Designs are validated data, not model-generated executable code."],
+["ux"],
+["h","Generate with your own model"],
+["p","Run the local studio with your own server-configured OpenAI, Anthropic Claude, Google Gemini, loopback model or trusted compatible endpoint. The public demo above uses scripted sample layouts and never sends a model request."],
+["code","npm ci --ignore-scripts\nnpm run build\nnpm run dev:ux","From a source checkout"],
+["p","Open http://127.0.0.1:4321. Configure the model IDs and credentials on the server as described in the local studio guide, then choose a model. Live inference is not enabled on this documentation site."],
+["link","Local UX Studio setup","examples/ux-studio/README.md"],
+["h","Generate and export a design"],
+["code","import { createUXEngine } from \"@rivunex/ux/server\";\nimport { exportUXSource } from \"@rivunex/ux\";\n\nconst ux = createUXEngine({ client: configuredAI });\nconst { document } = await ux.generate({\n  prompt: \"Design an insurance dashboard\"\n});\nconst { tsx, css } = exportUXSource(document);","Source workspace; server"],
+["p","Use a trusted configured AI client or a Rivunex model router. Validate and review the prototype. Exported TSX and CSS can be edited in a Rivunex project; buttons and fields are visual placeholders, not connected workflows."],
+["link","UX SDK reference","packages/ux/README.md"],["link","Architecture proposal","docs/rfcs/ux-engine.md"]]},
 {slug:"offline",title:"Offline synchronization",group:"Beyond the browser",description:"Persist queued mutations and recover from retries and conflicts.",blocks:[
 ["p","This guide describes the experimental @rivunex/offline workspace. It is outside the web 1.0 release."],
 ["p","The offline package offers a single-owner durable FIFO queue, memory and IndexedDB storage adapters, reactive status and explicit conflict resolution. Server-side durable idempotency is required because delivery can repeat."],
