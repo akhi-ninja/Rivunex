@@ -2,7 +2,7 @@
 
 The [web release notes](docs/releases/web-1.0.md) describe the public API and upgrade policy.
 
-## @rivunex/ai 1.2.0 — release candidate (not published)
+## @rivunex/ai 1.2.0 — December 28, 2026
 
 - Add server-side model selection with opt-in availability failover and metadata-only diagnostics.
 - Add schema-validated generative UI and reactive agent run state.

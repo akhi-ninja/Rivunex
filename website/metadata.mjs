@@ -1,5 +1,5 @@
 import {canonicalURL,renderSitemap} from "@rivunex/seo";
-import {author,homepage} from "../scripts/package-metadata.mjs";
+import {author} from "../scripts/package-metadata.mjs";
 
 export const github=author.url+"/Rivunex";
 // A preview or early production deployment may be ahead of main.
@@ -9,7 +9,7 @@ export const sourceURL=path=>github+"/blob/"+sourceRef+"/"+path;
 export const linkedin="https://www.linkedin.com/in/akhil-gopinath-b915bb17/";
 export const aboutPath="/about/";
 export const origin=process.env.RIVUNEX_DOCS_ORIGIN??
-  (process.env.VERCEL_ENV==="production"?homepage:"https://rivunex.invalid");
+  (process.env.VERCEL_ENV==="production"?"https://www.rivunex.org":"https://rivunex.invalid");
 export const preview=process.env.VERCEL_ENV==="preview"||new URL(origin).hostname==="rivunex.invalid";
 
 const homeURL=canonicalURL(origin,"/");
@@ -21,7 +21,7 @@ const creator={
 const site={"@type":"WebSite","@id":homeURL+"#website",name:"Rivunex",url:homeURL};
 const project={
   "@type":"SoftwareSourceCode","@id":homeURL+"#framework",name:"Rivunex",url:homeURL,
-  description:"An open-source TypeScript framework for reactive web applications.",
+  description:"An open-source TypeScript framework for reactive web applications and integrated AI.",
   programmingLanguage:"TypeScript",codeRepository:github,license:sourceURL("LICENSE"),
   creator:{"@id":creator["@id"]}
 };
