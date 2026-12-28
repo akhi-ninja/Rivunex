@@ -2,7 +2,7 @@ import {resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {verifyWeb,webNames,webVersion} from "./web-core.mjs";
 
-import {aiName,aiVersion} from "./ai-release.mjs";
+import {aiName,aiVersion,aiPredecessor,aiPredecessorIntegrity} from "./ai-release.mjs";
 
 const record=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
 
@@ -13,20 +13,28 @@ export async function inspectWebPackage(item,request=fetch){
 
 export async function inspectAIPackage(item,request=fetch){
   if(item.name!==aiName||!item.integrity)throw Error("Expected verified AI package");
-  return inspect(item,request,aiVersion);
+  return inspect(item,request,aiVersion,aiPredecessor);
 }
 
-async function inspect(item,request,version){
+async function inspect(item,request,version,predecessor){
   const url="https://registry.npmjs.org/"+item.name.replace("/","%2f");
   try{
     const response=await request(url,{redirect:"error",signal:AbortSignal.timeout(10000)});
-    if(response.status===404)return "not-visible";
+    if(response.status===404)return predecessor?"review-latest":"not-visible";
     if(response.status!==200)return "unknown";
     const data=await response.json();
     const versions=data.versions,tags=data["dist-tags"];
     if(data.name!==item.name||!record(versions)||!record(tags))return "unknown";
     if(!Object.hasOwn(versions,version)){
       if(tags.latest===version)return "unknown";
+      if(predecessor){
+        // An AI upgrade may advance only the reviewed predecessor, never an unknown tag or first-stage marker.
+        const previous=versions[predecessor];
+        if(tags.latest!==predecessor)return "review-latest";
+        if(previous?.name!==item.name||previous.version!==predecessor||
+          previous.dist?.integrity!==aiPredecessorIntegrity)return "unknown";
+        return "version-absent";
+      }
       if(Object.keys(versions).length===1&&versions["0.0.0-stage"])return "check-staging";
       if(typeof tags.latest!=="string"||!Object.hasOwn(versions,tags.latest)||!record(versions[tags.latest]))return "unknown";
       // Only advance an existing 0.x tag automatically. Review other versions first.

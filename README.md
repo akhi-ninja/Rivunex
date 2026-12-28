@@ -57,6 +57,8 @@ The CLI still targets preview packages. Native hosts, AI integrations, framework
 
 The optional [@rivunex/ai package](https://www.npmjs.com/package/@rivunex/ai/v/1.1.0) works with Rivunex web 1.0.0. Add it to your app with `npm install @rivunex/ai@1.1.0`. See the [interactive guide](https://rivunex.vercel.app/docs/ai/).
 
+The [AI 1.2.0 release candidate](docs/releases/ai-1.2.md) adds model routing, generative UI, agent workflows, tracing, RAG, scoped memory and governance. Until publication is verified, use 1.1.0 from npm.
+
 After building the workspace, run `npm run dev:ai` and open http://127.0.0.1:4317/. Start with sample replies or configure a server-side OpenAI, Anthropic, Gemini or local model. See the [chat example](examples/ai-chat/README.md) and [AI SDK reference](packages/ai/README.md). The web 1.0 starter remains independent of AI.
 
 ## Working on the framework

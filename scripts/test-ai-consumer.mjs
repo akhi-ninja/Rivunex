@@ -81,9 +81,8 @@ await state.run({messages:[{role:"user",content:"Test"}]});
 if(state.text()!=="Hello world"||state.status()!=="complete")throw Error("Reactive request failed");
 state.dispose();
 `);
-  // Exercise the new source-preview APIs from the installed candidate without
-  // requiring older already-published releases to export them.
-  if(!fromRegistry)await appendFile(join(cwd,"consumer.ts"),`
+  // Exercise the same full API against the candidate and the exact verified public archive.
+  await appendFile(join(cwd,"consumer.ts"),`
 import {createAIUIRegistry,defineAIComponent,generateAIUI,createAIUIState} from "@rivunex/ai";
 const registry=createAIUIRegistry({components:[defineAIComponent({
   name:"metric",description:"Numeric metric",example:{value:1},
@@ -140,10 +139,50 @@ catch(error){denied=error instanceof AIPolicyError&&error.reason==="denied";}
 if(!denied||audit.entries()[0].decision!=="deny")throw Error("AI policy failed");
 const regression=await runAIEvaluations({cases:[{name:"one",input:"in",expected:"out",required:true}],checks:[exactMatch()],run:async()=>"out"});
 if(!regression.gatePassed)throw Error("AI evaluation gate failed");
+
+import {createModelRouter,AIUnavailableError,createAgent,defineTool,createWorkflow,createAgentContextLoader,AgentError,aiPlanner,allowTools} from "@rivunex/ai/server";
+const router=createModelRouter({fallbackOnUnavailable:true,routes:[
+  {name:"primary",model:"fixture",provider:{async generate(){throw new AIUnavailableError();}}},
+  {name:"backup",model:"fixture",provider:{async generate(){return {text:"fallback"};}}}
+]});
+if((await router.generate({messages:[{role:"user",content:"Route"}]})).text!=="fallback")throw Error("Model routing failed");
+let calls=0;
+const tool=defineTool({name:"lookup",description:"Fixture lookup",
+  parse(input){if(input!=="receipt")throw Error("Invalid input");return input;},
+  authorize:()=>true,run:()=>{calls++;return {privateObservation:"receipt"};}
+});
+const agentPolicy=createAIPolicy({name:"agent",toolRules:[allowTools("allowed",["lookup"])]});
+const agent=createAgent({tools:[tool],policy:agentPolicy,approve:()=>true,
+  loadContext:createAgentContextLoader({knowledge}),
+  async plan(context){
+    if(!JSON.stringify(context.data).includes("Returns accepted"))throw Error("Missing authorized knowledge");
+    return context.observations.length?
+      {decision:{type:"final",text:"Review complete"}}:
+      {decision:{type:"tool",name:"lookup",input:"receipt"}};
+  }
+});
+const reviewer=createAgent({plan:aiPlanner(createAI({model:"fixture",provider:{
+  async generate(){return {text:JSON.stringify({type:"final",text:"Approved"})};}
+}}))});
+const workflow=createWorkflow({nodes:[
+  {name:"review",agent},
+  {name:"approval",agent:reviewer,dependsOn:["review"],task:({dependencies})=>{
+    if(JSON.stringify(dependencies).includes("privateObservation"))throw Error("Leaked tool observation");
+    return dependencies[0].text;
+  }}
+]});
+const runTrace=createAITraceStore({capacity:64});
+const workflowResult=await workflow.run("returns receipt",{trace:runTrace});
+if(calls!==1||workflowResult.nodes[1]?.text!=="Approved"||!runTrace.entries().some(x=>x.kind==="tool"))throw Error("Agent workflow failed");
+let approvalDenied=false;
+try{await createAgent({tools:[tool],async plan(){return {decision:{type:"tool",name:"lookup",input:"receipt"}};}}).run("Test");}
+catch(error){approvalDenied=error instanceof AgentError&&error.code==="denied";}
+if(!approvalDenied||calls!==1)throw Error("Missing tool approval gate");
+
 `);
   run(process.execPath,tsc,"--strict","--target","ES2022","--module","NodeNext","consumer.ts");
   run(process.execPath,"consumer.js");
-  console.log("Verified "+aiName+"@"+aiVersion+", public web "+coreVersion+" dependencies, TypeScript and streaming chat");
+  console.log("Verified "+aiName+"@"+aiVersion+", public web "+coreVersion+" dependencies, TypeScript, streaming chat and advanced AI APIs");
 }finally{
   await rm(cwd,{recursive:true,force:true});
 }

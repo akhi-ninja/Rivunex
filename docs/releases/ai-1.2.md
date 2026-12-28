@@ -1,0 +1,55 @@
+# Rivunex AI 1.2.0 — release candidate
+
+**Status:** candidate pending review, CI, protected npm staging and public verification. The public latest remains 1.1.0 until the release is approved. Created by Akhil Gopinath; MYC.dev is Rivunex's Platinum sponsor.
+
+## Scope and installation
+
+Only `@rivunex/ai@1.2.0` is proposed. Its sole direct runtime dependency remains `@rivunex/core@1.0.0`. The published web core, native and other private workspaces are not part of this release. Existing 1.1 imports remain supported. Once publication has been verified:
+
+```sh
+npm install @rivunex/ai@1.2.0
+```
+
+Until then, install `@rivunex/ai@1.1.0` or test the reviewed candidate archive. Do not install a separate agent package.
+
+## What's included
+
+| Area | API |
+| --- | --- |
+| Model routing | `createModelRouter`, opt-in pre-output availability fallback |
+| Generative UI | `defineAIComponent`, `createAIUIRegistry`, `generateAIUI`, `createAIUIState` |
+| Agents and workflows | `createAgent`, `defineTool`, `aiPlanner`, `createWorkflow`, `createAgentRunState` |
+| Tracing | `createAITraceStore`, metadata-only spans and offline DevTools example |
+| RAG and scoped memory | `createKnowledgeIndex`, `createRAG`, `createAgentMemory`, `createAgentContextLoader` |
+| Governance and evaluations | `createAIPolicy`, `createGuardedAI`, `createAIAuditLog`, `runAIEvaluations` |
+
+Client-safe APIs use `@rivunex/ai` and `@rivunex/ai/reactive`. Provider credentials, agents, workflow orchestration, knowledge retrieval, memory and governance stay on the server via `@rivunex/ai/server`. The private agent workspace re-exports those same implementations for source compatibility. MCP and native packages are not included.
+
+See the [AI reference](../../packages/ai/README.md), [agent reference](../../packages/agents/README.md), and [official website](https://www.rivunex.org/).
+
+## Operational boundaries
+
+Provider adapters remain experimental. Failover is opt-in and occurs only before any streaming output. Generative UI renders only validated application-owned components. Workflows use a fixed sequential dependency graph, explicit task mapping and authorized tools. Retrieval is lexical by default; validated citation membership is not proof of correctness. Production memory requires a scope-aware atomic storage adapter. Audit requires a durable authorized sink for production, and token counts are not a billing cap. Evaluation fixtures are deterministic, not live-model quality measurements.
+
+## Maintainer release procedure
+
+1. Merge the reviewed release PR. Wait for CI, Security, Browser integration, Comparative benchmarks and Native checks on the exact main SHA.
+2. Review the main CI summary and download the standalone AI candidate artifact. Record the main CI run ID, candidate SHA, plan SHA-256 and archive SHASUM. The candidate contains exactly one public package. CI tests it in an isolated TypeScript consumer using registry-hosted web core 1.0.0.
+3. Dispatch the protected **Stage or verify @rivunex/ai 1.2.0** workflow on main with the reviewed run ID, commit and plan digest, selecting `stage ai 1.2.0`. The preflight accepts only the pinned published 1.1.0 predecessor or blocks on unexpected registry state. Review the staged entry and integrity on npm before approving with the maintainer's 2FA. If interrupted use `resume staging ai 1.2.0` after reviewing the existing staging entry.
+4. Run the same workflow with `verify ai 1.2.0` and the same candidate identifiers. It checks the public latest tag, integrity, npm provenance and complete isolated consumer smoke test without staging credentials.
+5. Only after successful verification, update public install instructions and release notes to mark 1.2.0 published. Do not publish web core or unrelated packages.
+
+Local checks (no registry writes):
+
+```sh
+npm ci --ignore-scripts
+npm run typecheck
+npm test
+npm run api:check
+npm run test:ai
+node --test scripts/ai-release.test.mjs scripts/web-registry.test.mjs scripts/web-provenance.test.mjs
+npm run release:pack -- --ai-candidate /tmp/rivunex-ai-1.2
+node scripts/test-ai-consumer.mjs /tmp/rivunex-ai-1.2/rivunex-ai-1.2.0.tgz
+npm run docs:build
+npm run docs:check
+```

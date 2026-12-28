@@ -35,17 +35,17 @@ jobs:
       - run: npm test
       - run: npm run api:check
       - run: npm run build
-      - name: Verify standalone AI 1.1.0 against the published web core
+      - name: Verify standalone AI 1.2.0 against the published web core
         run: |
           node --test scripts/ai-release.test.mjs
           npm run release:pack -- --ai-candidate "$RUNNER_TEMP/rivunex-ai"
           export PLAN_SHA256="$(sha256sum "$RUNNER_TEMP/rivunex-ai/release-plan.json" | cut -d' ' -f1)"
           node scripts/publish-web.mjs "$RUNNER_TEMP/rivunex-ai" --verify --ai
-          archive="$RUNNER_TEMP/rivunex-ai/rivunex-ai-1.1.0.tgz"
+          archive="$RUNNER_TEMP/rivunex-ai/rivunex-ai-1.2.0.tgz"
           node scripts/test-ai-consumer.mjs "$archive"
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
             {
-              echo '### @rivunex/ai 1.1.0 candidate for review'
+              echo '### @rivunex/ai 1.2.0 candidate for review'
               echo 'Stage only after all five main workflows pass.'
               printf -- '- Main CI run ID `%s`\n' "$GITHUB_RUN_ID"
               printf -- '- Reviewed commit `%s`\n' "$GITHUB_SHA"

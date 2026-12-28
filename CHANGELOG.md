@@ -2,7 +2,17 @@
 
 The [web release notes](docs/releases/web-1.0.md) describe the public API and upgrade policy.
 
-## Unreleased
+## @rivunex/ai 1.2.0 — release candidate (not published)
+
+- Add server-side model selection with opt-in availability failover and metadata-only diagnostics.
+- Add schema-validated generative UI and reactive agent run state.
+- Expose authorized tools, agents, fixed DAG workflows and contextual agents through `@rivunex/ai/server`; preserve the private agent workspace facade.
+- Add bounded reactive tracing and offline AI DevTools.
+- Add lexical knowledge retrieval, citation-validated RAG and scoped memory storage contracts.
+- Add guarded clients, tool policy, audit logs and deterministic regression gates.
+- Test the exact AI archive against published web core 1.0.0, with no additional runtime dependencies. See the [release notes](docs/releases/ai-1.2.md).
+
+## AI development history
 
 - Added experimental streaming chat, cancellation, bounded conversation history and a Fetch server handler to the optional AI workspace.
 - Added text streaming adapters for OpenAI, Anthropic, Gemini and local Chat Completions servers. The [sample chat](examples/ai-chat/README.md) runs without a key.

@@ -3,6 +3,7 @@ import {execFileSync} from "node:child_process";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {checkAIProvenance,checkProvenance} from "./web-provenance.mjs";
+import {aiVersion} from "./ai-release.mjs";
 import {webVersion} from "./web-core.mjs";
 
 const sha="f".repeat(40);
@@ -23,7 +24,7 @@ function fixtureCertificate({workflow="publish-web.yml",issuer="https://token.ac
 const certificate=fixtureCertificate();
 const web={name:item.name,version:webVersion,subject:"pkg:npm/%40rivunex/core@1.0.0",workflow:"publish-web.yml"};
 const aiItem={...item,name:"@rivunex/ai"};
-const ai={name:aiItem.name,version:"1.1.0",subject:"pkg:npm/%40rivunex/ai@1.1.0",workflow:"publish-ai.yml"};
+const ai={name:aiItem.name,version:aiVersion,subject:"pkg:npm/%40rivunex/ai@"+aiVersion,workflow:"publish-ai.yml"};
 const aiCertificate=fixtureCertificate({workflow:ai.workflow});
 function audit(change=()=>{},verificationMaterial={certificate},release=web){
   const statement={predicateType,

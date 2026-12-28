@@ -1,4 +1,4 @@
-name: Stage or verify @rivunex/ai 1.1.0
+name: Stage or verify @rivunex/ai 1.2.0
 on:
   workflow_dispatch:
     inputs:
@@ -6,11 +6,11 @@ on:
         description: Stage AI for npm review, resume after reconciliation, or verify after npm 2FA approval
         type: choice
         required: true
-        default: verify ai 1.1.0
+        default: verify ai 1.2.0
         options:
-          - verify ai 1.1.0
-          - stage ai 1.1.0
-          - resume staging ai 1.1.0
+          - verify ai 1.2.0
+          - stage ai 1.2.0
+          - resume staging ai 1.2.0
       candidate_run:
         description: Successful main CI push run ID
         required: true
@@ -39,7 +39,7 @@ jobs:
     if: >-
       github.repository == 'akhi-ninja/Rivunex' && github.actor == 'akhi-ninja' &&
       github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
-      (inputs.approval == 'stage ai 1.1.0' || inputs.approval == 'resume staging ai 1.1.0')
+      (inputs.approval == 'stage ai 1.2.0' || inputs.approval == 'resume staging ai 1.2.0')
     environment: npm-release
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -67,7 +67,7 @@ jobs:
   verify-public:
     if: >-
       github.repository == 'akhi-ninja/Rivunex' && github.ref == 'refs/heads/main' &&
-      inputs.approval == 'verify ai 1.1.0'
+      inputs.approval == 'verify ai 1.2.0'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -87,4 +87,4 @@ jobs:
         run: |
           node scripts/verify-lockfile.mjs
           npm ci --ignore-scripts
-          node scripts/test-ai-consumer.mjs "$RUNNER_TEMP/ai/rivunex-ai-1.1.0.tgz" --from-registry
+          node scripts/test-ai-consumer.mjs "$RUNNER_TEMP/ai/rivunex-ai-1.2.0.tgz" --from-registry

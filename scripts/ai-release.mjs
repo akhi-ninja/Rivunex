@@ -6,7 +6,9 @@ import {execFileSync} from "node:child_process";
 import {checkPackageMetadata} from "./package-metadata.mjs";
 
 export const aiName="@rivunex/ai";
-export const aiVersion="1.1.0";
+export const aiVersion="1.2.0";
+export const aiPredecessor="1.1.0";
+export const aiPredecessorIntegrity="sha512-+RZqfElLL8S/LQ0ITexpje/a2Vm810YqjZWVKiYUrDSFpAxp9wyNOQFiEr/lEJVStQ/mYlru6Dc6q0tMfQ8MWw==";
 export const coreVersion="1.0.0";
 export const aiFile="rivunex-ai-"+aiVersion+".tgz";
 
@@ -15,7 +17,7 @@ export function hasPlatinumBanner(markdown){
   return markdown.split(/\r?\n/).some(line=>line===banner);
 }
 
-const modules=["chat","client","events","evaluation.server","handler.server","index","knowledge.server","memory.server","policy.server","providers.server","reactive","server","trace","ui"];
+const modules=["agent-context.server","agents.server","workflow.server","chat","client","events","evaluation.server","handler.server","index","knowledge.server","memory.server","policy.server","providers.server","reactive","server","trace","ui"];
 const files=["LICENSE","README.md","package.json",...modules.flatMap(name=>["dist/"+name+".js","dist/"+name+".d.ts"])];
 const entries=name=>({types:"./dist/"+name+".d.ts",import:"./dist/"+name+".js"});
 
@@ -32,7 +34,7 @@ export function checkAIManifest(pkg,readme){
   assert.deepEqual(pkg.publishConfig,{access:"public",tag:"latest",registry:"https://registry.npmjs.org/"});
   assert.deepEqual(pkg.repository,{type:"git",url:"git+https://github.com/akhi-ninja/Rivunex.git",directory:"packages/ai"});
   assert.equal(pkg.funding.url,"https://github.com/sponsors/akhi-ninja");
-  checkPackageMetadata(pkg,readme,{allowLegacy:true});
+  checkPackageMetadata(pkg,readme);
 }
 
 // Runs with Node built-ins only, including on the credential-isolated staging runner.

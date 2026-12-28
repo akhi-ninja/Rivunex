@@ -1,11 +1,11 @@
 # @rivunex/agents
 
-> **Experimental workspace.** This package is outside the [web 1.0 release](https://rivunex.vercel.app/docs/releases/). See the [guide](https://rivunex.vercel.app/docs/ai/) for context.
+> **Private compatibility workspace.** The implementation is included in the @rivunex/ai 1.2.0 candidate via `@rivunex/ai/server`. The separate @rivunex/agents workspace is not part of this npm release. Existing workspace imports continue to work.
 
 Optional experimental server-side, sequential agent orchestration built on @rivunex/ai. Register explicit tools with a typed parser, authorization callback and execution function. Approval defaults to required; explicitly set approvalRequired:false only for operations that do not need per-call consent. A trusted approval callback must verify the actual validated input and current user; never delegate approval to the model. Tool authorization always runs before approval. Each invocation has request-local observations and counters.
 
 ```ts
-import {createAgent,defineTool,aiPlanner} from "@rivunex/agents";
+import {createAgent,defineTool,aiPlanner} from "@rivunex/ai/server";
 const double=defineTool({
   name:"double",description:"Double a number",
   parse(input){if(typeof input!=="number"||!Number.isFinite(input))throw Error("Expected number");return input;},
@@ -20,12 +20,12 @@ The aiPlanner adapter requests and validates JSON decisions through the existing
 Enable Vite runtimeBoundaries to reject agent execution imports in browser graphs. This is a convention, not a sandbox. No automatic browser RPC, durable memory, parallel or dynamic workflows, native function calling, persisted approval UI, tool output schema validator beyond JSON, retries or distributed orchestration yet. No live model requests are made by tests.
 
 
-## Multi-agent workflows (source preview)
+## Multi-agent workflows (1.2.0 candidate)
 
 Use `createWorkflow` to define a fixed directed acyclic graph of cooperating agents. Nodes may use different models, tools and approval policies. The entire graph is validated before any agent runs; dependencies execute first, in deterministic sequential order. Use explicit trusted task mappers to decide what data from direct predecessors goes to each agent.
 
 ```ts
-import { createWorkflow } from "@rivunex/agents";
+import { createWorkflow } from "@rivunex/ai/server";
 
 // These are server-owned createAgent instances with separate permissions.
 const workflow = createWorkflow({
@@ -61,7 +61,7 @@ From a Rivunex component, use the browser-safe `createAgentRunState` in `@rivune
 Run the [offline workflow example](../../examples/agent-workflow/) with `npm run build && node examples/agent-workflow/demo.mjs`. It uses scripted planners, real agent execution and reactive progress without provider calls.
 
 
-## Execution tracing (source preview)
+## Execution tracing (1.2.0 candidate)
 
 Pass a request-scoped `createAITraceStore` from `@rivunex/ai` to a workflow:
 
@@ -74,12 +74,12 @@ console.table(trace.entries());
 For an individual agent use `agent.run(task, signal, trace)`; a trusted default trace can also be configured in agent/workflow options. The built-in runtime connects workflow, node, agent, planner, tool and AI planner model spans by local parent IDs. The planner may report its own usage; summary token counts only include logical model calls through the traced SDK, not custom planner totals. Tool spans show success, denial, error or cancellation; a denied tool never executes. Existing `onTrace` and `onProgress` callbacks still work. A custom runner can accept the optional third trace-context argument to contribute child spans. Use no sensitive names, raw errors, tool arguments, observations or generated text in diagnostics. See [AI trace store](../ai/README.md#ai-devtools-and-execution-tracing-unreleased-source-preview) for capacity, metadata and privacy constraints.
 
 
-## Knowledge and scoped memory in agents (source preview)
+## Knowledge and scoped memory in agents (1.2.0 candidate)
 
 Create a trusted server-side context loader from an authorized knowledge retriever and/or a memory controller already bound to the current user:
 
 ```ts
-import { createAgent, aiPlanner, createAgentContextLoader } from "@rivunex/agents";
+import { createAgent, aiPlanner, createAgentContextLoader } from "@rivunex/ai/server";
 
 const agent = createAgent({
   plan: aiPlanner(ai),
@@ -101,13 +101,13 @@ The loader retrieves knowledge and recalls memory once per run (not once per mod
 Memory writes are explicit application operations, not autonomous model behavior; no task, answer, observation or source record is automatically persisted. Each workflow node may receive its own authorized knowledge or memory controller. Use scoped, permitted stores and never share a corpus or memory scope across users unless the application explicitly authorizes it. Prompt instructions are not a security boundary, so existing tool authorization and approval still apply. Tracing records retrieval and memory operation counts only, not the data. See [knowledge and memory APIs](../ai/README.md#knowledge-retrieval-and-rag-unreleased-source-preview-server-only) and the [offline example](../../examples/knowledge-memory/).
 
 
-## Central tool governance (source preview)
+## Central tool governance (1.2.0 candidate)
 
 An agent can receive the same server-owned `AIPolicy` used to wrap its planner client:
 
 ```ts
 import { createAIPolicy, createAIAuditLog, allowTools, createGuardedAI } from "@rivunex/ai/server";
-import { createAgent, aiPlanner } from "@rivunex/agents";
+import { createAgent, aiPlanner } from "@rivunex/ai/server";
 
 const audit = createAIAuditLog();
 const policy = createAIPolicy({
