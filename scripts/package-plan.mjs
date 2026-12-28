@@ -8,15 +8,17 @@ const root=fileURLToPath(new URL("../",import.meta.url));
 const read=async p=>JSON.parse(await readFile(p,"utf8"));
 import {webNames,webVersion} from "./web-core.mjs";
 import {aiName,aiVersion,coreVersion,hasPlatinumBanner} from "./ai-release.mjs";
+import {uxName,uxVersion} from "./ux-release.mjs";
 import {candidateVersion} from "./release-version.mjs";
 import {author,checkPackageMetadata,creatorCredit,homepage} from "./package-metadata.mjs";
 const args=process.argv.slice(2);
 const web=args[0]==="--web-candidate";
 const ai=args[0]==="--ai-candidate";
-const version=ai?aiVersion:web?webVersion:candidateVersion;
-const publicCandidate=web||ai||args[0]==="--public-candidate";
+const ux=args[0]==="--ux-candidate";
+const version=ux?uxVersion:ai?aiVersion:web?webVersion:candidateVersion;
+const publicCandidate=web||ai||ux||args[0]==="--public-candidate";
 const pack=publicCandidate||args[0]==="--pack";
-if(args.length&&(!pack||args.length!==2))throw Error("Usage: package-plan.mjs [--ai-candidate | --web-candidate | --pack | --public-candidate] NEW_OUTPUT_DIR");
+if(args.length&&(!pack||args.length!==2))throw Error("Usage: package-plan.mjs [--ux-candidate | --ai-candidate | --web-candidate | --pack | --public-candidate] NEW_OUTPUT_DIR");
 const packages=new Map();
 for(const entry of (await readdir(join(root,"packages"),{withFileTypes:true})).filter(e=>e.isDirectory()).sort((a,b)=>a.name.localeCompare(b.name))){
  const dir=join(root,"packages",entry.name),manifest=await read(join(dir,"package.json"));
@@ -42,18 +44,18 @@ function visit(name){
  visiting.delete(name);done.add(name);order.push(name);
 }
 // UX is a private, independent preview; never add it to the established alpha candidate set.
-// A future UX-only release requires its own reviewed plan and gates.
+// Its own reviewed release selects only the UX archive, with published AI dependencies.
 const legacyNames=[...packages.keys()].filter(name=>name!=="@rivunex/ux");
-for(const name of ai?[aiName]:web?webNames:legacyNames)visit(name);
-if(done.has("@rivunex/ux"))throw Error("UX must not enter an existing release train");
+for(const name of ux?[uxName]:ai?[aiName]:web?webNames:legacyNames)visit(name);
+if(!ux&&done.has(uxName))throw Error("UX must not enter an existing release train");
 function targets(value){
  if(typeof value==="string")return [value];
  if(value&&typeof value==="object")return Object.values(value).flatMap(targets);
  throw Error("Unsupported package export target");
 }
-const report={version:1,proposedVersion:version,mode:ai?"ai-candidate":web?"web-core-candidate":publicCandidate?"public-candidate-validation":pack?"private-pack-validation":"plan",publicationAuthorized:false,packages:[]};
+const report={version:1,proposedVersion:version,mode:ux?"ux-candidate":ai?"ai-candidate":web?"web-core-candidate":publicCandidate?"public-candidate-validation":pack?"private-pack-validation":"plan",publicationAuthorized:false,packages:[]};
 // Validate the workspace graph above, then use the published core for the standalone AI release.
-for(const name of ai?[aiName]:order){
+for(const name of ux?[uxName]:ai?[aiName]:order){
  const {manifest:m,dir}=packages.get(name);
  const paths=[...targets(m.exports),...Object.values(m.bin??{})];
  for(const path of paths){
@@ -79,16 +81,21 @@ if(pack){
      const m=structuredClone(manifest);m.version=version;m.homepage=homepage;m.author=author;m.funding=funding;
      // Public candidate artifacts are explicitly selected; source workspaces remain private.
      // This command only packs; it never publishes.
-     if(publicCandidate){delete m.private;m.publishConfig={access:"public",tag:web||ai?"latest":"alpha",registry:"https://registry.npmjs.org/"};}
+     if(publicCandidate){delete m.private;m.publishConfig={access:"public",tag:web||ai||ux?"latest":"alpha",registry:"https://registry.npmjs.org/"};}
+     if(ux){
+       if(item.internalDependencies.join()!==aiName)throw Error("Review changed UX dependencies");
+       m.description="Model-independent, validated generative UX and editable Rivunex TSX export";
+     }
      if(ai){
        if(item.internalDependencies.join()!=="@rivunex/core")throw Error("Review changed AI dependencies");
        m.description="Provider-neutral AI, reactive agents, RAG and governance for Rivunex web apps";
      }
-     for(const section of ["dependencies","optionalDependencies","peerDependencies"])for(const dep of Object.keys(m[section]??{}))if(packages.has(dep))m[section][dep]=ai?coreVersion:version;
+     for(const section of ["dependencies","optionalDependencies","peerDependencies"])for(const dep of Object.keys(m[section]??{}))if(packages.has(dep))m[section][dep]=ux?aiVersion:ai?coreVersion:version;
      m.repository={type:"git",url:"git+https://github.com/akhi-ninja/Rivunex.git",directory:"packages/"+item.name.split("/")[1]};
      await writeFile(join(stage,"package.json"),JSON.stringify(m,null,2)+"\n");
      await cp(join(dir,"dist"),join(stage,"dist"),{recursive:true});
-     const readme=await readFile(join(dir,"README.md"),"utf8");
+     const sourceReadme=await readFile(join(dir,"README.md"),"utf8");
+     const readme=ux?sourceReadme.replace("**Release candidate: @rivunex/ux 0.1.0. Not yet published.**", "**@rivunex/ux 0.1.0** · Initial experimental release.\n\n```sh\nnpm install @rivunex/ux@0.1.0\n```"):sourceReadme;
      const byline=readme.trimEnd().replace(/^# .+/,heading=>heading+"\n\n"+creatorCredit);
      const packageReadme=byline+`\n\n[Documentation](${homepage}) · [Sponsor Rivunex](${funding.url})\n\n${sponsor}\n`;
      checkPackageMetadata(m,packageReadme);

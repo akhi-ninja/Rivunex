@@ -8,6 +8,7 @@ import {pathToFileURL} from "node:url";
 import {verifyWeb,webVersion,webNames} from "./web-core.mjs";
 import {stageReader,pendingStage,validId,checkReceipt} from "./staged-archives.mjs";
 import {aiName,aiVersion,verifyAI} from "./ai-release.mjs";
+import {uxName,uxVersion,verifyUX,inspectUXPackage} from "./ux-release.mjs";
 import {inspectAIPackage,inspectWebPackage} from "./web-registry.mjs";
 
 const web=Object.freeze({label:"web "+webVersion,version:webVersion,names:webNames,
@@ -15,10 +16,14 @@ const web=Object.freeze({label:"web "+webVersion,version:webVersion,names:webNam
 const ai=Object.freeze({label:"ai "+aiVersion,version:aiVersion,names:Object.freeze([aiName]),
   artifact:"rivunex-ai-candidate",verify:verifyAI,inspect:inspectAIPackage});
 
+const ux=Object.freeze({label:"ux "+uxVersion,version:uxVersion,names:Object.freeze([uxName]),
+  artifact:"rivunex-ux-candidate",verify:verifyUX,inspect:inspectUXPackage});
+
 // A CLI flag selects a fixed release. No package names or tags come from workflow inputs.
 export function releaseFor(flag){
   if(flag===undefined)return web;
   if(flag==="--ai")return ai;
+  if(flag==="--ux")return ux;
   throw Error("Unknown release target");
 }
 
@@ -27,6 +32,7 @@ export function stagingMode(env,release=web){
      env.GITHUB_REPOSITORY!=="akhi-ninja/Rivunex"||env.GITHUB_ACTOR!=="akhi-ninja"||
      env.GITHUB_RUN_ATTEMPT!=="1"||!/^[a-f0-9]{40}$/.test(env.GITHUB_SHA)||
      env.GITHUB_SHA!==env.CANDIDATE_SHA)throw Error("Expected a fresh owner dispatch on the exact main commit");
+  if(release===ux)assert.equal(env.GITHUB_WORKFLOW_REF,"akhi-ninja/Rivunex/.github/workflows/publish-ux.yml@refs/heads/main");
   if(release===ai)assert.equal(env.GITHUB_WORKFLOW_REF,"akhi-ninja/Rivunex/.github/workflows/publish-ai.yml@refs/heads/main");
   if(env.APPROVAL==="stage "+release.label)return "stage";
   if(env.APPROVAL==="resume staging "+release.label)return "resume";
@@ -58,7 +64,7 @@ export function npmStaging(dir,npm,release=web){
 
 export async function submit(packages,{mode,inspect,list,download,stage,record},release=web){
   assert.ok(mode==="stage"||mode==="resume","Expected staging mode");
-  assert.deepEqual(packages.map(p=>p.name),release.names,release===web?"Expected the ten web packages in dependency order":"Expected only "+aiName);
+  assert.deepEqual(packages.map(p=>p.name),release.names,release===web?"Expected the ten web packages in dependency order":"Expected only "+release.names.join(", "));
   // Existing packages can have pending submissions without a public placeholder.
   // Inspect both sources for every package before writing anything.
   const entries=await list();

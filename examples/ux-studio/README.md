@@ -1,6 +1,6 @@
 # Rivunex UX Studio
 
-The official docs include an **offline scripted** studio preview. This local example also supports real model calls using **server-configured** models. The demo does not silently invoke live models. No credentials are ever accepted in the browser or returned by the API.
+The official docs offer free scripted samples or live OpenAI, Claude and Gemini using a temporary BYOK credential. This **local example** supports real model calls using **server-configured** models. It does not accept credentials in the browser or return them from the API.
 
 ## Run locally
 
@@ -24,6 +24,6 @@ Open http://127.0.0.1:4321. Choose the sample dashboard, product landing page or
 
 Model IDs are chosen by developers according to their own provider access. Do not commit keys, pass them in prompts, or enter them into browser storage. Select a configured provider, enter a design brief (no credentials or private client data), and click Generate UX. Live calls may cost money; revision sends the current document and new brief to the selected provider. The example uses the existing Rivunex AI adapters; fixture tests do not establish live model quality or account access.
 
-Only local same-origin requests are accepted; the server binds to 127.0.0.1, checks Host and Origin, caps input, supports cancellation/timeout, disables caching and permits one concurrent generation. Do **not** publish or proxy this local server for other users. A hosted studio requires authentication, authorization, quotas/cost controls, secure per-user provider configuration, rate limiting, monitoring and retention decisions. The official static preview has no generation endpoint.
+Only local same-origin requests are accepted; the server binds to 127.0.0.1, checks Host and Origin, caps input, supports cancellation/timeout, disables caching and permits one concurrent generation. Do **not** publish or proxy this local server for other users. A hosted studio requires authentication, authorization, quotas/cost controls, secure per-user provider configuration, rate limiting, monitoring and retention decisions. The official hosted demo uses a separate bounded BYOK handler; it never proxies this local server.
 
 Exported files are source prototypes, not complete working applications. Use the web starter with the downloaded TSX and CSS, review the results, wire up your own actions. Preview is sandboxed with no script/remote assets, navigation or form submission.

@@ -2,6 +2,12 @@
 
 The [web release notes](docs/releases/web-1.0.md) describe the public API and upgrade policy.
 
+## @rivunex/ux 0.1.0 — release candidate
+
+- Add validated prompt-to-UX generation and revision, responsive sandboxed preview and editable TSX/CSS/JSON export.
+- Offer free offline examples and opt-in public bring-your-own-key generation with fixed cloud provider endpoints.
+- Prepare independent package staging and consumer verification against published AI 1.2.0. See [candidate notes](docs/releases/ux-0.1.md).
+
 ## @rivunex/ai 1.2.0 — December 28, 2026
 
 - Add server-side model selection with opt-in availability failover and metadata-only diagnostics.

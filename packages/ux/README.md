@@ -1,6 +1,6 @@
 # Rivunex UX
 
-**Private source preview. Not published to npm.** The planned independent UX release is 0.1.0; workspace manifests use the existing private development version.
+**Release candidate: @rivunex/ux 0.1.0. Not yet published.** Workspace manifests use the existing private development version. The candidate uses published @rivunex/ai 1.2.0 and web core 1.0.0.
 
 Generate a responsive visual prototype using a validated UX document, the Rivunex renderer/compiler and any compatible Rivunex AI client. Change providers without changing your document or export format.
 
@@ -55,6 +55,10 @@ The exported component can be compiled with the stable Rivunex TSX tooling. Impo
 The engine supports six section types: hero, metrics, cards, table, form and text. Design tokens use bounded hex colors, spacing density and corner radii. Theme validation checks text/secondary text on both surfaces and accent foreground/background for 4.5:1 contrast. This is not a complete accessibility audit or certification.
 
 No model-generated HTML, JavaScript, CSS, navigation, arbitrary components, external assets, backend, form submission or code execution. Export and preview use the same fixed view tree. Sample figures are illustrative. Model output must be reviewed by the developer; invalid or truncated JSON fails closed. The first release does not yet support image-to-UI or full application generation.
+
+## Hosted trial
+
+Visit [UX Studio](https://www.rivunex.org/docs/ux/) to try free scripted samples or choose OpenAI, Claude or Gemini with a model ID and your own short-lived, restricted API key. The key is submitted once over HTTPS, cleared from the field, never stored by the studio, and used only for the selected provider request. Your provider bills you; use a dedicated test key and revoke it afterward. The brief and any revised design are sent to the provider. Do not submit confidential data. Prefer the local studio if you do not want to transmit credentials to the hosted service.
 
 ## Package boundaries
 
