@@ -14,6 +14,11 @@ test("built trace inspector shows completed, failed and cancelled spans; filter 
   assert.match(src,/^\/assets\/[a-zA-Z0-9_-]+\.js$/);
   await import(new URL("./dist"+src,import.meta.url).href);
   const byId=id=>document.getElementById(id),click=id=>byId(id).click();
+  // Keep the label independent of option text so the status filter has an exact accessible name.
+  const filter=byId("filter");
+  assert.equal(filter.labels.length,1);
+  assert.equal(filter.labels[0].htmlFor,"filter");
+  assert.equal(filter.labels[0].textContent.trim(),"Status");
   click("run");await until(()=>byId("status").textContent==="Workflow complete");
   assert.equal(byId("calls").textContent,"2");assert.equal(byId("tokens").textContent,"53");
   assert.equal(byId("rows").children.length,5);assert.match(byId("rows").textContent,/parent #/);
