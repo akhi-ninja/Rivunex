@@ -58,7 +58,7 @@ if(root){
           if(live)headers.authorization="Bearer "+key;
           const request=fetch(live?"/api/ux-generate/":"/api/generate",{method:"POST",headers,
             body:JSON.stringify({provider:chosen,prompt,...(live?{model:selectedModel}:{}),...(previous?{previous}:{})}),
-            signal:abort.signal,cache:"no-store",credentials:"omit",redirect:"error"});
+            signal:abort.signal,cache:"no-store",credentials:"same-origin",redirect:"error"});
           key="";delete headers.authorization;
           const response=await request;
           if(!response.ok)throw Error(response.status===409||response.status===429?"Studio busy. Try again shortly.":response.status===504?"Generation timed out. Previous design retained.":live?"Generation failed. Check your key, model access and brief.":"Generation failed. Check the configured model or refine the brief.");
