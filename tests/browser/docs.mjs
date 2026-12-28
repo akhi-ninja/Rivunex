@@ -16,9 +16,10 @@ for(const file of await readdir(root,{recursive:true})){
   files.set(route,{contentType:"text/html; charset=utf-8",body:await readFile(join(root,file))});
 }
 assert.ok(pages.includes("/")&&pages.includes("/docs/releases/"));
-for(const file of ["style.css","chat.css","logo.svg","myc-platinum.svg"]){
-  files.set("/"+file,{contentType:file.endsWith(".css")?"text/css":"image/svg+xml",body:await readFile(join(root,file))});
+for(const file of ["style.css","chat.css","ux.css","logo.svg","myc-platinum.svg","rivunex-mascot.webp"]){
+  files.set("/"+file,{contentType:file.endsWith(".css")?"text/css":file.endsWith(".webp")?"image/webp":"image/svg+xml",body:await readFile(join(root,file))});
 }
+files.set("/ux.js",{contentType:"text/javascript",body:await readFile(join(root,"ux.js"))});
 files.set("/chat.js",{contentType:"text/javascript",body:await readFile(join(root,"chat.js"))});
 files.set("/docs.js",{contentType:"text/javascript",body:await readFile(join(root,"docs.js"))});
 const browser=await chromium.launch({headless:true});
@@ -69,6 +70,40 @@ try{
   assert.equal(await chat.getByRole("listitem").count(),0);
   await clear.click();
   await chat.getByText("Ready",{exact:true}).waitFor();
+  await page.goto("/docs/ux/");
+  const studio=page.locator("#rivunex-ux");
+  const frame=studio.frameLocator('iframe[title="Sandboxed generated UX preview"]');
+  await frame.getByRole("heading",{name:"Commercial insurance",exact:true}).waitFor();
+  assert.equal(await studio.locator("iframe").getAttribute("sandbox"),"");
+  assert.equal(await studio.locator("select").inputValue(),"demo");
+  await studio.getByRole("button",{name:"Customer intake"}).click();
+  await studio.getByRole("button",{name:"Generate UX"}).click();
+  await frame.getByRole("heading",{name:"Customer intake",exact:true}).waitFor();
+  assert.ok(await frame.getByRole("button",{name:"Submit request"}).isDisabled());
+  await studio.getByRole("button",{name:"Mobile",exact:true}).click();
+  assert.equal(await studio.getByRole("button",{name:"Mobile",exact:true}).getAttribute("aria-pressed"),"true");
+  await studio.getByRole("checkbox").check();
+  await studio.getByLabel("Design brief").fill("dark compact");
+  await studio.getByRole("button",{name:"Generate UX"}).click();
+  await frame.getByRole("heading",{name:"Customer intake",exact:true}).waitFor();
+  // Playwright text matching deliberately excludes style/head elements. Wait inside
+  // the sandboxed frame for the actual revised visual properties, across navigation.
+  const previewHandle=await studio.locator('iframe[title="Sandboxed generated UX preview"]').elementHandle();
+  const previewFrame=await previewHandle.contentFrame();
+  assert.ok(previewFrame,"UX preview frame must exist");
+  await previewFrame.waitForFunction(()=>{
+    const main=document.querySelector("main.rvux");
+    if(!main)return false;
+    const style=getComputedStyle(main);
+    return style.backgroundColor==="rgb(16, 21, 36)"&&style.gap==="14px";
+  });
+  assert.deepEqual(await frame.locator("main.rvux").evaluate(node=>{
+    const style=getComputedStyle(node);
+    return {background:style.backgroundColor,gap:style.gap};
+  }),{background:"rgb(16, 21, 36)",gap:"14px"});
+  const downloadPromise=page.waitForEvent("download");
+  await studio.getByRole("button",{name:"Download TSX"}).click();
+  assert.equal((await downloadPromise).suggestedFilename(),"Experience.tsx");
   await page.goto("/docs/getting-started/");
   await page.context().grantPermissions(["clipboard-read","clipboard-write"],{origin:"https://docs.test"});
   await page.getByRole("button",{name:"Copy main.tsx"}).click();

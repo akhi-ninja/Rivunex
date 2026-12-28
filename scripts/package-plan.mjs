@@ -41,7 +41,11 @@ function visit(name){
  }
  visiting.delete(name);done.add(name);order.push(name);
 }
-for(const name of ai?[aiName]:web?webNames:packages.keys())visit(name);
+// UX is a private, independent preview; never add it to the established alpha candidate set.
+// A future UX-only release requires its own reviewed plan and gates.
+const legacyNames=[...packages.keys()].filter(name=>name!=="@rivunex/ux");
+for(const name of ai?[aiName]:web?webNames:legacyNames)visit(name);
+if(done.has("@rivunex/ux"))throw Error("UX must not enter an existing release train");
 function targets(value){
  if(typeof value==="string")return [value];
  if(value&&typeof value==="object")return Object.values(value).flatMap(targets);

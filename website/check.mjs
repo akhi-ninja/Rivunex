@@ -26,7 +26,7 @@ const sourcePrefix="https://github.com/akhi-ninja/Rivunex/blob/";
 const revision=process.env.VERCEL_GIT_COMMIT_SHA;
 const sources=new Set();
 const pages=await walk(root);
-assert.equal(pages.length,17);
+assert.equal(pages.length,18);
 const canonicalPages=new Set();
 const titles=new Set();
 const descriptions=new Set();
@@ -87,6 +87,15 @@ for(const path of pages){
  assert.ok(doc.querySelector('a[href="https://myc.dev/"]'));
  assert.doesNotMatch(doc.body.textContent,/publication (?:is )?pending|alpha publication is in progress/i);
  assert.ok(doc.querySelector('script[src="/docs.js"][defer]'));
+ const isUX=path===join(root,"docs/ux/index.html");
+ assert.equal(Boolean(doc.querySelector('script[src="/ux.js"][type="module"]')),isUX);
+ assert.equal(Boolean(doc.querySelector('link[href="/ux.css"]')),isUX);
+ assert.equal(Boolean(doc.querySelector('#rivunex-ux[data-mode="embedded"]')),isUX);
+ if(isUX){
+   assert.match(doc.querySelector("main").textContent,/experimental source preview/);
+   assert.match(doc.querySelector("main").textContent,/never sends a model request/);
+   assert.doesNotMatch(doc.querySelector("main").textContent,/npm install @rivunex\/ux/);
+ }
  const isAI=path===join(root,"docs/ai/index.html");
  assert.equal(Boolean(doc.querySelector('script[src="/chat.js"][type="module"]')),isAI);
  assert.equal(Boolean(doc.querySelector('link[href="/chat.css"]')),isAI);
@@ -154,6 +163,11 @@ const browserScript=await readFile(join(root,"chat.js"),"utf8");
 // Inspect the whole bundle for a leaked server adapter, regardless of where its URL occurs.
 for(const marker of ["api.openai.com","api.anthropic.com","generativelanguage.googleapis.com"]){
  assert.ok(!browserScript.includes(marker),"Server provider in the chat bundle");
+}
+await readFile(join(root,"ux.css"));
+const studioScript=await readFile(join(root,"ux.js"),"utf8");
+for(const marker of ["api.openai.com","api.anthropic.com","generativelanguage.googleapis.com","OPENAI_API_KEY","ANTHROPIC_API_KEY","engine.server"]){
+ assert.ok(!studioScript.includes(marker),"Server adapter or credential reference in the UX browser bundle");
 }
 await readFile(join(root,"docs.js"));await readFile(join(root,"style.css"));assert.match(await readFile(join(root,"logo.svg"),"utf8"),/<svg\b/);
 const xml=new JSDOM(await readFile(join(root,"sitemap.xml"),"utf8"),{contentType:"application/xml"});

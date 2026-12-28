@@ -1,0 +1,28 @@
+#rivunex-ux{min-width:0;max-width:100%;margin:1.4rem 0 2rem}
+.ux-studio{display:grid;gap:1rem;min-width:0;color:#e9eefb;font:15px/1.55 system-ui,sans-serif}
+.ux-studio *{box-sizing:border-box;min-width:0}
+.ux-studio h2,.ux-studio h3,.ux-studio p{margin:0}
+.ux-studio h2{font-size:1.6rem;line-height:1.2;letter-spacing:-.035em}
+.ux-studio h3{font-size:1.1rem}
+.ux-header,.ux-controls,.ux-preview-panel,.ux-export{border:1px solid #43516c;border-radius:16px;padding:clamp(1rem,3vw,1.5rem);background:#121e31;display:grid;gap:1rem}
+.ux-header{background:radial-gradient(ellipse at 95% 0%,#513a7355,transparent 70%),#121e31}
+.ux-header p,.ux-note,.ux-status{color:#c2cde1;font-size:.92rem}
+.ux-label{display:grid;gap:.45rem;font-weight:650}
+.ux-label textarea,.ux-label select{width:100%;min-width:0;color:#e9eefb;background:#0a1120;border:1px solid #65738d;border-radius:8px;padding:.7rem .85rem;font:inherit;font-weight:400}
+.ux-label textarea{resize:vertical;max-width:100%;height:auto}
+.ux-studio button{border:1px solid #65738d;border-radius:8px;background:#192741;color:#e9eefb;cursor:pointer;font:inherit;font-weight:650;padding:.55rem .85rem;overflow-wrap:anywhere;text-align:center}
+.ux-studio button:hover:not(:disabled){border-color:#c4bbff;background:#293954}
+.ux-studio button:disabled{cursor:default;opacity:.6}
+.ux-studio button:focus-visible,.ux-studio textarea:focus-visible,.ux-studio select:focus-visible,.ux-studio input:focus-visible,.ux-studio summary:focus-visible{outline:3px solid #f4d77c;outline-offset:3px}
+.ux-studio .ux-primary{background:#c8b3ff;color:#201436;border-color:#c8b3ff}
+.ux-studio .ux-primary:hover:not(:disabled){background:#e4d8ff;color:#201436}
+.ux-studio button[aria-pressed=true]{background:#c8b3ff;color:#201436;border-color:#c8b3ff}
+.ux-samples,.ux-actions,.ux-toolbar,.ux-check{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
+.ux-toolbar{justify-content:space-between}
+.ux-check{align-items:baseline;color:#d5dff0;flex-wrap:nowrap}
+.ux-frame{overflow:hidden;border:1px solid #52617d;border-radius:10px;background:#080d19;width:100%;max-width:100%;margin:auto}
+.ux-frame.ux-mobile{width:375px}
+.ux-frame iframe{display:block;width:100%;height:560px;border:0;background:#edf2f8}
+.ux-export details{border-top:1px solid #43516c;padding-top:.8rem}.ux-export summary{cursor:pointer;color:#c8b3ff;font-weight:650}
+.ux-export pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:320px;max-width:100%;font-size:.8rem;padding:1rem;margin:.6rem 0 0;border:1px solid #43516c;border-radius:8px;background:#080d19}
+@media(max-width:500px){.ux-studio button{font-size:.85rem}.ux-frame iframe{height:460px}}
