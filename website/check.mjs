@@ -14,6 +14,25 @@ assert.equal(mascot.subarray(0,4).toString(),"RIFF");
 assert.equal(mascot.subarray(8,12).toString(),"WEBP");
 assert.ok(mascot.length<250_000,"Keep the initial homepage image lightweight");
 assert.deepEqual(mascot,await readFile(new URL("rivunex-mascot.webp",import.meta.url)));
+// Verify the actual JPEG header and frame dimensions, not just its filename.
+const card=await readFile(join(root,"rivunex-social-v1.jpg"));
+assert.deepEqual(card.subarray(0,3),Buffer.from([0xff,0xd8,0xff]));
+assert.ok(card.length<300_000,"Keep crawler downloads lightweight");
+assert.deepEqual(card,await readFile(new URL("rivunex-social-v1.jpg",import.meta.url)));
+function jpegDimensions(bytes){
+ for(let i=2;i+4<bytes.length;){
+  assert.equal(bytes[i++],0xff,"Expected a JPEG marker");
+  while(bytes[i]===0xff)i++;
+  const marker=bytes[i++];
+  if(marker===0xd9||marker===0xda)break;
+  const length=bytes.readUInt16BE(i);
+  assert.ok(length>=2&&i+length<=bytes.length,"Invalid JPEG segment");
+  if(marker===0xc0||marker===0xc2)return [bytes.readUInt16BE(i+5),bytes.readUInt16BE(i+3)];
+  i+=length;
+ }
+ throw Error("JPEG has no supported frame");
+}
+assert.deepEqual(jpegDimensions(card),[1200,630]);
 const archive=unzipSync(await readFile(join(root,starterPath)));
 assert.deepEqual(Object.keys(archive).sort(),Object.keys(files).map(name=>"rivunex-starter/"+name).sort());
 for(const [name,source] of Object.entries(files)){
@@ -37,10 +56,30 @@ function checkSearch(doc,path){
  const route="/"+relative(root,path).split(sep).join("/").slice(0,-"index.html".length);
  const canonical=siteOrigin+route;
  const meta=name=>doc.querySelector('meta[name="'+name+'"]')?.content;
+ const og=property=>doc.querySelector('meta[property="'+property+'"]')?.content;
+ const shareURL=siteOrigin+"/rivunex-social-v1.jpg";
+ const shareAlt=og("og:image:alt");
+ assert.equal(doc.querySelectorAll('meta[property="og:image"]').length,1,path);
+ assert.equal(doc.querySelectorAll('meta[name="twitter:image"]').length,1,path);
+ assert.equal(og("og:image"),shareURL,path);
+ assert.equal(og("og:image:secure_url"),shareURL.startsWith("https:")?shareURL:undefined,path);
+ assert.equal(og("og:image:type"),"image/jpeg",path);
+ assert.equal(og("og:image:width"),"1200",path);
+ assert.equal(og("og:image:height"),"630",path);
+ assert.match(shareAlt,/Rivunex.*mascot/,path);
+ assert.equal(og("og:locale"),"en_US",path);
+ assert.equal(og("og:site_name"),"Rivunex",path);
+ assert.equal(og("og:title"),doc.title,path);
+ assert.equal(og("og:description"),meta("description"),path);
+ assert.equal(meta("twitter:title"),doc.title,path);
+ assert.equal(meta("twitter:description"),meta("description"),path);
+ assert.equal(meta("twitter:card"),"summary_large_image",path);
+ assert.equal(meta("twitter:image"),shareURL,path);
+ assert.equal(meta("twitter:image:alt"),shareAlt,path);
  assert.equal(doc.querySelectorAll('link[rel="canonical"]').length,1,path);
  assert.equal(doc.querySelector('link[rel="canonical"]').href,canonical,path);
  assert.equal(doc.querySelector('meta[property="og:url"]')?.content,canonical,path);
- assert.equal(meta("robots"),hidden?"noindex, nofollow":undefined,path);
+ assert.equal(meta("robots"),hidden?"noindex, nofollow":"index, follow, max-image-preview:large",path);
  const verify=route==="/"&&!hidden&&process.env.VERCEL_ENV==="production";
  assert.equal(meta("google-site-verification"),verify?process.env.GOOGLE_SITE_VERIFICATION||undefined:undefined,path);
  assert.ok(doc.title&&!titles.has(doc.title),path);
@@ -52,6 +91,10 @@ function checkSearch(doc,path){
  assert.equal(data["@context"],"https://schema.org");
  const find=type=>data["@graph"].find(entry=>entry["@type"]===type);
  assert.equal(find("WebSite").url,siteOrigin+"/");
+ const image=find("ImageObject");
+ assert.equal(image.contentUrl,shareURL);
+ assert.deepEqual([image.width,image.height],[1200,630]);
+ assert.equal(image.caption,shareAlt);
  assert.equal(find(route==="/about/"?"ProfilePage":"WebPage").url,canonical);
  assert.equal(doc.querySelector('footer a[href="/about/"]')?.textContent,"Akhil Gopinath",path);
  if(route==="/"||route==="/about/"){
@@ -69,6 +112,10 @@ function checkSearch(doc,path){
    if(route==="/"){
      const project=find("SoftwareSourceCode");
      assert.equal(project.creator["@id"],person["@id"]);
+     assert.equal(project.image["@id"],image["@id"]);
+     assert.equal(find("WebPage").primaryImageOfPage["@id"],image["@id"]);
+     assert.match(doc.title,/AI-ready TypeScript/);
+     assert.ok(meta("description").length<=160);
      assert.equal(project.codeRepository,"https://github.com/akhi-ninja/Rivunex");
      assert.equal(doc.querySelector('main a[href="/about/"]').textContent,person.name);
    }else{
@@ -178,4 +225,4 @@ const robots=await readFile(join(root,"robots.txt"),"utf8");
 assert.ok(robots.includes("Sitemap: "+siteOrigin+"/sitemap.xml"));
 assert.ok(robots.split("\n").includes(hidden?"Disallow: /":"Allow: /"));
 if(!hidden)assert.doesNotMatch(robots,/^Disallow: \/$/m);
-console.log("Verified",pages.length,"pages, starter ZIP, npm links, internal navigation, creator attribution, search metadata, sitemap and preliminary accessibility checks");
+console.log("Verified",pages.length,"pages, starter ZIP, npm links, internal navigation, creator attribution, social card JPEG and search metadata, sitemap and preliminary accessibility checks");

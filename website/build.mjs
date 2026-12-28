@@ -9,7 +9,7 @@ import {buildChat} from "../examples/ai-chat/build.mjs";
 import {buildStudio} from "../examples/ux-studio/build.mjs";
 import {install,starterArchive,starterPath} from "./quickstart.mjs";
 import {author} from "../scripts/package-metadata.mjs";
-import {aboutPath,github,linkedin,origin,page,preview,sitemap,sourceURL} from "./metadata.mjs";
+import {aboutPath,github,linkedin,origin,page,preview,sitemap,socialImage,sourceURL} from "./metadata.mjs";
 
 // Published version is independent of private workspace versions and future candidates.
 const release="1.0.0";
@@ -192,8 +192,8 @@ const about=()=>e("div",{},[link("#content","Skip to content",{class:"skip"}),he
     ])
   ]),footer()]);
 const pages=[
-  page("/","Rivunex | Open-source TypeScript framework",
-    "Rivunex is an open-source TypeScript framework created by Akhil Gopinath. Build reactive web apps with signals, direct DOM updates, server rendering and Rivunex AI 1.2.",home),
+  page("/","Rivunex | Open-source AI-ready TypeScript framework",
+    "Rivunex is Akhil Gopinath’s open-source TypeScript framework for reactive web apps, server rendering, AI agents and multi-model generative UX.",home),
   page(aboutPath,"Akhil Gopinath | Creator of Rivunex",
     "Meet Akhil Gopinath, creator and maintainer of Rivunex. Explore his open-source TypeScript framework, the source code and how to contribute.",about)
 ];
@@ -216,13 +216,21 @@ const chat=await buildChat();
 const ux=await buildStudio();
 const uxAssets='<link rel="stylesheet" href="/ux.css"><script type="module" src="/ux.js"></script>';
 const chatAssets='<link rel="stylesheet" href="/chat.css"><script type="module" src="/chat.js"></script>';
+const imageTags=[
+  ...(socialImage.url.startsWith("https:")?[["og:image:secure_url",socialImage.url]]:[]),
+  ["og:image:type",socialImage.type],["og:image:width",String(socialImage.width)],
+  ["og:image:height",String(socialImage.height)],["og:image:alt",socialImage.alt]
+].map(([property,content])=>'<meta property="'+property+'" content="'+escapeHTML(content)+'">').join("\n");
+const imageAlt='<meta name="twitter:image:alt" content="'+escapeHTML(socialImage.alt)+'">';
 const files=site.files.map(file=>{
   if(file.path==="sitemap.xml")return {...file,content:sitemap(pages)};
   if(!file.contentType.startsWith("text/html"))return file;
   const attribution=file.path==="index.html"||file.path==="about/index.html"
     ?'<meta name="author" content="'+escapeHTML(author.name)+'"><link rel="author" href="'+aboutPath+'">':"";
   const head=attribution+(file.path==="index.html"?verification:"")+assets+(file.path==="docs/ai/index.html"?chatAssets:"")+(file.path==="docs/ux/index.html"?uxAssets:"");
-  return {...file,content:file.content.replace("</head>",head+"\n</head>")};
+  return {...file,content:file.content
+    .replace(/<meta property="og:image"[^>]*>/,tag=>tag+"\n"+imageTags)
+    .replace("</head>",imageAlt+head+"\n</head>")};
 });
 files.push({path:"chat.js",contentType:"text/javascript",content:chat.script},
   {path:"chat.css",contentType:"text/css",content:chat.style},
@@ -231,6 +239,7 @@ for(const [path,contentType] of [["myc-platinum.svg","image/svg+xml"],["logo.svg
   files.push({path,contentType,content:await readFile(new URL(path,import.meta.url),"utf8")});
 }
 files.push({path:"rivunex-mascot.webp",contentType:"image/webp",content:await readFile(new URL("rivunex-mascot.webp",import.meta.url))});
+files.push({path:socialImage.path.slice(1),contentType:socialImage.type,content:await readFile(new URL(socialImage.path.slice(1),import.meta.url))});
 files.push({path:starterPath,contentType:"application/zip",content:starterArchive()});
 await writeStaticSite({pageCount:site.pageCount,files},resolve(process.argv[2]??"website/dist"));
 console.log("Generated",site.pageCount,"documentation pages and the web starter");

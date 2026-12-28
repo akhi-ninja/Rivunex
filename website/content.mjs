@@ -173,7 +173,7 @@ export const sections=[
 ["h","Analyze a component"],
 ["p","The stable compiler exposes syntactic analysis through @rivunex/compiler@1.0.0. Review the metadata before sharing it with any external service."],
 ["code","import { analyzeModule } from \"@rivunex/compiler/analysis\";\nconst manifest = analyzeModule(\"const App=()=> <main>Hello</main>\");"]]},
-{slug:"ux",title:"UX Studio",group:"Beyond the browser",description:"Create responsive visual prototypes with Rivunex UX and your choice of AI model.",blocks:[
+{slug:"ux",title:"UX Studio",group:"Beyond the browser",description:"Generate responsive visual prototypes with Rivunex UX Studio using OpenAI, Claude or Gemini. Export editable Rivunex TSX, CSS and JSON.",blocks:[
 ["p","Rivunex UX 0.1.0 is an independent release candidate, not yet on npm. Create validated visual prototypes and export editable Rivunex TSX, CSS and JSON. Designs are data, not model-generated executable code."],
 ["ux"],
 ["h","Generate with a live model"],

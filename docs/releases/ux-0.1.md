@@ -32,8 +32,8 @@ Use trusted server model configuration for Claude, Gemini, local and compatible 
 
 ## Maintainer release procedure
 
-1. Merge the reviewed release PR and wait for all five successful workflows on the exact main push.
+1. Merge the reviewed release PR and wait for all five successful workflows on the exact main push. For this standalone UX 0.1.0 package only, the owner may explicitly opt in to deferring a never-started, unassigned macOS iOS runner (queued or cancelled before assignment) if Android and every other main check passed. Assigned, started or failed iOS tests are not eligible. No native package is published, and this does not claim iOS passed.
 2. Review the isolated `rivunex-ux-candidate` artifact and main CI summary: run ID, commit SHA and SHA-256 of release-plan.json. This candidate contains only UX 0.1.0 with the exact AI 1.2.0 dependency.
-3. Dispatch **Stage or verify @rivunex/ux 0.1.0** on main with the reviewed inputs and explicit **stage ux 0.1.0**. It uses the existing protected npm-release environment. A new package name may create a 0.0.0-stage placeholder on npm. No direct publishing.
+3. Dispatch **Stage or verify @rivunex/ux 0.1.0** on main with the reviewed inputs and explicit **stage ux 0.1.0**. Select allow_unassigned_ios only if that narrow owner-approved exception is needed. It defaults to false. The workflow uses the existing protected npm-release environment. A new package name may create a 0.0.0-stage placeholder on npm. No direct publishing.
 4. Compare the staged archive and approve on npm using owner 2FA. Resume only after reconciling an interrupted staging attempt.
 5. Dispatch **verify ux 0.1.0** with the same reviewed inputs; verify public integrity, latest tag, provenance, and a fresh registry installation. Update site and README from release candidate to published only after verification.

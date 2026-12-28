@@ -11,6 +11,11 @@ on:
           - verify ux 0.1.0
           - stage ux 0.1.0
           - resume staging ux 0.1.0
+      allow_unassigned_ios:
+        description: Defer only a never-started unassigned iOS runner when Android passed (UX-only; no native publication)
+        type: boolean
+        required: true
+        default: false
       candidate_run:
         description: Successful main CI push run ID
         required: true
@@ -34,6 +39,7 @@ env:
   CANDIDATE_SHA: ${{ inputs.candidate_sha }}
   PLAN_SHA256: ${{ inputs.plan_sha256 }}
   APPROVAL: ${{ inputs.approval }}
+  ALLOW_UNASSIGNED_IOS: ${{ inputs.allow_unassigned_ios }}
 jobs:
   stage:
     if: >-
