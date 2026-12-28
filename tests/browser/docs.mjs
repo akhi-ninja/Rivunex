@@ -86,8 +86,21 @@ try{
   await studio.getByLabel("Design brief").fill("dark compact");
   await studio.getByRole("button",{name:"Generate UX"}).click();
   await frame.getByRole("heading",{name:"Customer intake",exact:true}).waitFor();
-  await frame.locator("style").filter({hasText:"--rvux-bg:#101524"}).waitFor({state:"attached"});
-  assert.equal(await frame.locator("main").evaluate(node=>getComputedStyle(node).backgroundColor),"rgb(16, 21, 36)");
+  // Playwright text matching deliberately excludes style/head elements. Wait inside
+  // the sandboxed frame for the actual revised visual properties, across navigation.
+  const previewHandle=await studio.locator('iframe[title="Sandboxed generated UX preview"]').elementHandle();
+  const previewFrame=await previewHandle.contentFrame();
+  assert.ok(previewFrame,"UX preview frame must exist");
+  await previewFrame.waitForFunction(()=>{
+    const main=document.querySelector("main.rvux");
+    if(!main)return false;
+    const style=getComputedStyle(main);
+    return style.backgroundColor==="rgb(16, 21, 36)"&&style.gap==="14px";
+  });
+  assert.deepEqual(await frame.locator("main.rvux").evaluate(node=>{
+    const style=getComputedStyle(node);
+    return {background:style.backgroundColor,gap:style.gap};
+  }),{background:"rgb(16, 21, 36)",gap:"14px"});
   const downloadPromise=page.waitForEvent("download");
   await studio.getByRole("button",{name:"Download TSX"}).click();
   assert.equal((await downloadPromise).suggestedFilename(),"Experience.tsx");
