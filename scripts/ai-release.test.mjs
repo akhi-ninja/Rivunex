@@ -5,7 +5,7 @@ import {createHash} from "node:crypto";
 import {mkdtemp,readFile,writeFile,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {aiName,aiVersion,aiFile,checkAIManifest,verifyAI,hasPlatinumBanner} from "./ai-release.mjs";
+import {aiName,aiVersion,aiPredecessorIntegrity,aiFile,checkAIManifest,verifyAI,hasPlatinumBanner} from "./ai-release.mjs";
 import {checkCandidate} from "./prepare-web.mjs";
 import {npmStaging,releaseFor,reviewedCandidate,stagingMode,submit} from "./publish-web.mjs";
 import {inspectAIPackage} from "./web-registry.mjs";
@@ -15,7 +15,7 @@ const sha="a".repeat(40);
 const env={GITHUB_REPOSITORY:"akhi-ninja/Rivunex",GITHUB_ACTOR:"akhi-ninja",GITHUB_RUN_ATTEMPT:"1",
   GITHUB_REF:"refs/heads/main",GITHUB_EVENT_NAME:"workflow_dispatch",GITHUB_SHA:sha,
   GITHUB_WORKFLOW_REF:"akhi-ninja/Rivunex/.github/workflows/publish-ai.yml@refs/heads/main",
-  CANDIDATE_SHA:sha,CANDIDATE_RUN:"123",APPROVAL:"stage ai 1.1.0",PLAN_SHA256:"f".repeat(64)};
+  CANDIDATE_SHA:sha,CANDIDATE_RUN:"123",APPROVAL:"stage ai 1.2.0",PLAN_SHA256:"f".repeat(64)};
 const run={id:123,head_sha:sha,head_branch:"main",path:".github/workflows/ci.yml",event:"push",conclusion:"success"};
 const item={name:aiName,filename:aiFile,integrity:"sha512-example"};
 const id="12345678-abcd-1234-abcd-123456789012",shasum="1".repeat(40);
@@ -35,11 +35,11 @@ test("stage only the AI artifact after the five exact main checks and owner disp
     return {workflow_runs:[run]};
   }
   checkCandidate(env,read,ai);
-  assert.equal(stagingMode({...env,APPROVAL:"resume staging ai 1.1.0"},ai),"resume");
+  assert.equal(stagingMode({...env,APPROVAL:"resume staging ai 1.2.0"},ai),"resume");
   assert.throws(()=>releaseFor("--alpha"));
   assert.throws(()=>checkCandidate(env,read));
   for(const key of Object.keys(env))assert.throws(()=>checkCandidate({...env,[key]:""},read,ai));
-  for(const APPROVAL of ["stage web 1.0.0","publish ai 1.1.0","verify ai 1.1.0"]){
+  for(const APPROVAL of ["stage ai 1.1.0","stage web 1.0.0","publish ai 1.2.0","verify ai 1.2.0"]){
     assert.throws(()=>stagingMode({...env,APPROVAL},ai));
   }
   assert.throws(()=>checkCandidate(env,p=>p.includes("artifacts")?
@@ -47,7 +47,7 @@ test("stage only the AI artifact after the five exact main checks and owner disp
   for(const wf of ["ci","security","browser","comparative","native"]){
     assert.throws(()=>checkCandidate(env,p=>p.includes("/"+wf+".yml")?{workflow_runs:[]}:read(p),ai));
   }
-  checkCandidate({...env,APPROVAL:"verify ai 1.1.0",GITHUB_SHA:"b".repeat(40)},p=>{
+  checkCandidate({...env,APPROVAL:"verify ai 1.2.0",GITHUB_SHA:"b".repeat(40)},p=>{
     assert.ok(p.startsWith("actions/runs/123"));return read(p);
   },ai);
 });
@@ -82,7 +82,7 @@ test("AI candidate contains exactly the checked package and detects archive or p
   await assert.rejects(verifyAI(dir));
 });
 
-test("AI registry status checks name, version, latest tag and integrity, including first-release markers",async()=>{
+test("AI registry status checks name, version, latest tag and integrity, and allows only the verified predecessor",async()=>{
   const inspect=(versions,latest)=>inspectAIPackage(item,async(url,options)=>{
     assert.equal(url,"https://registry.npmjs.org/@rivunex%2fai");
     assert.equal(options.redirect,"error");
@@ -92,7 +92,12 @@ test("AI registry status checks name, version, latest tag and integrity, includi
   assert.equal(await inspect({[aiVersion]:pkg},aiVersion),"matching");
   assert.equal(await inspect({[aiVersion]:pkg},"other"),"check-latest");
   assert.equal(await inspect({[aiVersion]:{...pkg,dist:{integrity:"wrong"}}},aiVersion),"conflict");
-  assert.equal(await inspect({"0.0.0-stage":{}}),"check-staging");
+  const previous={name:aiName,version:"1.1.0",dist:{integrity:aiPredecessorIntegrity}};
+  assert.equal(await inspect({"1.1.0":previous},"1.1.0"),"version-absent");
+  assert.equal(await inspect({"1.1.0":{...previous,dist:{}}},"1.1.0"),"unknown");
+  assert.equal(await inspect({"0.0.0-stage":{}}),"review-latest");
+  assert.equal(await inspect({"0.1.0":{}},"0.1.0"),"review-latest");
+  assert.equal(await inspectAIPackage(item,async()=>new Response(null,{status:404})),"review-latest");
   assert.equal(await inspect({"2.0.0":{}},"2.0.0"),"review-latest");
   await assert.rejects(inspectAIPackage({...item,name:"@rivunex/core"}));
 });
@@ -106,12 +111,12 @@ test("a single npm stage submission uses provenance and resume verifies the exis
     if(args[1]==="publish")staged.push({packageName:aiName,id,version:aiVersion,tag:"latest",shasum});
     return JSON.stringify({[aiName]:receipt});
   },ai);
-  const ops={...client,mode:"stage",inspect:()=>"not-visible",record:()=>{}};
+  const ops={...client,mode:"stage",inspect:()=>"version-absent",record:()=>{}};
   for(const packages of [[],[item,item],[{...item,name:"@rivunex/core"}]])await assert.rejects(submit(packages,ops,ai));
   assert.deepEqual(calls,[]);
   await submit([item],ops,ai);
   await assert.rejects(submit([item],ops,ai));
-  await submit([item],{...ops,mode:"resume",inspect:()=>"check-staging"},ai);
+  await submit([item],{...ops,mode:"resume",inspect:()=>"version-absent"},ai);
   assert.deepEqual(calls.filter(args=>args[1]!=="list"),[
     ["stage","publish","/candidate/"+aiFile,"--access=public","--tag=latest","--ignore-scripts","--provenance","--fetch-retries=0","--json"],
     ["stage","download",id,"--json"]
@@ -123,7 +128,7 @@ test("a single npm stage submission uses provenance and resume verifies the exis
 test("AI workflow is manual and its registry check cannot stage or access secrets",async()=>{
   const yaml=await readFile(new URL("../.github/workflows/publish-ai.yml",import.meta.url),"utf8");
   const [stage,verify]=yaml.split("  verify-public:");
-  assert.match(stage,/default: verify ai 1\.1\.0/);
+  assert.match(stage,/default: verify ai 1\.2\.0/);
   assert.match(stage,/environment: npm-release/);
   assert.match(stage,/group: rivunex-npm-alpha/);
   assert.match(stage,/secrets\.NPM_STAGE_TOKEN/);

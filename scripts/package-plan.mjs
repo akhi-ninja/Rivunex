@@ -78,7 +78,7 @@ if(pack){
      if(publicCandidate){delete m.private;m.publishConfig={access:"public",tag:web||ai?"latest":"alpha",registry:"https://registry.npmjs.org/"};}
      if(ai){
        if(item.internalDependencies.join()!=="@rivunex/core")throw Error("Review changed AI dependencies");
-       m.description="Streaming AI chat and server providers for Rivunex web apps";
+       m.description="Provider-neutral AI, reactive agents, RAG and governance for Rivunex web apps";
      }
      for(const section of ["dependencies","optionalDependencies","peerDependencies"])for(const dep of Object.keys(m[section]??{}))if(packages.has(dep))m[section][dep]=ai?coreVersion:version;
      m.repository={type:"git",url:"git+https://github.com/akhi-ninja/Rivunex.git",directory:"packages/"+item.name.split("/")[1]};

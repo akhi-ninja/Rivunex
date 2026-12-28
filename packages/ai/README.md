@@ -1,11 +1,13 @@
 # @rivunex/ai
 
-Optional streaming chat for [Rivunex web 1.0](https://rivunex.vercel.app/docs/releases/). Each chat tracks its messages, status and token usage with signals. Your server chooses a provider and keeps the credentials.
+Optional AI SDK for [Rivunex web 1.0](https://rivunex.vercel.app/docs/releases/). Each chat tracks its messages, status and token usage with signals. Your server chooses a provider and keeps the credentials.
 
 ## Install in a Rivunex app
 
+This README describes the **1.2.0 release candidate**. Until npm verification succeeds, the published version is 1.1.0. After verified publication, install:
+
 ```sh
-npm install @rivunex/ai@1.1.0
+npm install @rivunex/ai@1.2.0
 ```
 
 The package pulls in `@rivunex/core@1.0.0`. Import the chat controller from `@rivunex/ai` and keep `@rivunex/ai/server` on the server. The provider adapters are experimental. See the [interactive guide](https://rivunex.vercel.app/docs/ai/) and [complete chatbot example](https://github.com/akhi-ninja/Rivunex/tree/main/examples/ai-chat).
@@ -84,9 +86,9 @@ Import providers from `@rivunex/ai/server`. Select the model separately in `crea
 
 The new adapters implement `generate` by collecting the text stream. Choose a model with text streaming support. Anthropic and Gemini accept one optional leading system message. Individual adapters do not automatically fall back or retry; they do not execute tools or handle multimodal inputs. The adapters are tested with protocol fixtures. Check the live model, service policy and billing settings before enabling it.
 
-## Model routing and diagnostics (unreleased)
+## Model routing and diagnostics (1.2.0 candidate)
 
-The server-only `createModelRouter` returns the same `AIClient` as `createAI`, so existing chat handlers, reactive controllers and structured-output parsers can use it without UI changes. These APIs are in the source workspace and are not part of the published 1.1.0 package.
+The server-only `createModelRouter` returns the same `AIClient` as `createAI`, so existing chat handlers, reactive controllers and structured-output parsers can use it without UI changes. These APIs are included in the 1.2.0 candidate, not in 1.1.0.
 
 ```ts
 import {
@@ -138,9 +140,9 @@ const { data } = await ai.structured({
 
 This parses generated text locally. It does not request a provider-native schema. Treat the result as untrusted even after validation. Render model output as text and never execute it.
 
-## Generative UI (unreleased)
+## Generative UI (1.2.0 candidate)
 
-AI can choose approved application components and populate their typed properties, without emitting executable UI code. The new source-workspace API is additive; it is not available in the already published 1.1.0 package. It adds no UI renderer, model provider or third-party dependency to the AI package.
+AI can choose approved application components and populate their typed properties, without emitting executable UI code. The additive API is included in the 1.2.0 candidate, not in 1.1.0. It adds no UI renderer, model provider or third-party dependency to the AI package.
 
 ```ts
 import { createAIUIRegistry, defineAIComponent } from "@rivunex/ai";
@@ -202,7 +204,29 @@ Try the [offline dashboard example](../../examples/ai-ui/) locally with `npm run
 `createAIState` from `@rivunex/ai/reactive` exposes text, status, error and usage signals for the current request. Use `runWithResult(input)` to await a specific outcome. The existing `run(input)` still resolves to void. It supports cancellation, reset and disposal. Supply a cooperative provider and use safe public messages for custom AIError instances. Enable the [Vite boundary plugin](https://github.com/akhi-ninja/Rivunex/blob/main/packages/vite/README.md#explicit-runtime-boundary-plugin) to detect server-only imports in browser code.
 
 
-## Reactive agent runs (unreleased source preview)
+## Server agents and workflows (1.2.0 candidate)
+
+The candidate includes `createAgent`, `defineTool`, `aiPlanner`, `createWorkflow` and `createAgentContextLoader` from `@rivunex/ai/server`. No separate npm agent package is required. The repository's private `@rivunex/agents` entry remains a compatibility facade for existing workspace users.
+
+```ts
+import { createAgent, createWorkflow, aiPlanner } from "@rivunex/ai/server";
+
+// ai is a configured server-side AIClient.
+const research = createAgent({ plan: aiPlanner(ai), maxSteps: 4 });
+const review = createAgent({ plan: aiPlanner(ai), maxSteps: 4 });
+const workflow = createWorkflow({
+  nodes: [
+    { name: "research", agent: research },
+    { name: "review", agent: review, dependsOn: ["research"],
+      task: ({ dependencies }) => "Review: " + dependencies[0].text }
+  ]
+});
+const result = await workflow.run("Summarize the approved policy");
+```
+
+Workflows are sequential fixed DAGs. Trusted task mappers see only explicitly declared predecessor summaries. Applications are responsible for scoped inputs, tool authorization and approvals, and safe public response projection. Aggregate reported tokens are not a hard billing cap. See the [agent API reference](https://github.com/akhi-ninja/Rivunex/tree/main/packages/agents).
+
+## Reactive agent runs (1.2.0 candidate)
 
 `createAgentRunState` from `@rivunex/ai/reactive` connects a component to an application-owned agent transport. It supports both a single agent and a multi-agent workflow; the browser never imports the server-only agent package.
 
@@ -220,10 +244,10 @@ await agent.run("Review weekly revenue");
 // agent.status(), agent.progress(), agent.result(), agent.error()
 ```
 
-Your transport must call an authenticated, authorized server route, propagate cancellation where possible, and report public node status metadata as it arrives. The required synchronous parser validates and projects the public response before it commits to the reactive result. Only a validated complete response commits; errors use a generic message. Progress retains up to 128 events with a bounded identifier and a running/complete/error/cancelled status, discarding extra fields. As with other Rivunex reactive controllers, a newer run invalidates earlier completions, cancellation and reset ignore late progress, and disposal ends the controller lifetime. Never use model-produced content as executable instructions. The application is responsible for data minimization, server-side permissions, response limits and safe rendering; cancellation cannot undo server-side actions. No automatic transport or credentials are bundled. See the [agent workflow guide](../agents/README.md) and [offline example](../../examples/agent-workflow/). These APIs are not included in published 1.1.0.
+Your transport must call an authenticated, authorized server route, propagate cancellation where possible, and report public node status metadata as it arrives. The required synchronous parser validates and projects the public response before it commits to the reactive result. Only a validated complete response commits; errors use a generic message. Progress retains up to 128 events with a bounded identifier and a running/complete/error/cancelled status, discarding extra fields. As with other Rivunex reactive controllers, a newer run invalidates earlier completions, cancellation and reset ignore late progress, and disposal ends the controller lifetime. Never use model-produced content as executable instructions. The application is responsible for data minimization, server-side permissions, response limits and safe rendering; cancellation cannot undo server-side actions. No automatic transport or credentials are bundled. See the [agent workflow guide](../agents/README.md) and [offline example](../../examples/agent-workflow/). These APIs are included in the 1.2.0 candidate, not in 1.1.0.
 
 
-## AI DevTools and execution tracing (unreleased source preview)
+## AI DevTools and execution tracing (1.2.0 candidate)
 
 Opt in to `createAITraceStore` for local reactive diagnostics. Pass it as a `trace` option on a request, or configure a trusted default on `createAI`, `createModelRouter` or `createChat`. Native tracing covers generate, structured parsing and streaming, and connects each router attempt to its logical model call.
 
@@ -252,7 +276,7 @@ Use isolated stores per authorized scope and share only approved metadata throug
 Try the [offline execution inspector](../../examples/ai-devtools/) with `npm run build && npm run dev:ai-devtools`. Run a successful, failing or cancelled local workflow and filter the bounded timeline. Real server-agent spans are demonstrated by the [agent workflow example](../../examples/agent-workflow/).
 
 
-## Knowledge retrieval and RAG (unreleased source preview, server only)
+## Knowledge retrieval and RAG (1.2.0 candidate, server only)
 
 Keep application knowledge, tenant access checks and provider credentials on the server. Build a small, immutable local index from text that the current user is authorized to see:
 
@@ -295,7 +319,7 @@ Return at most the requested limit (1–20) of unique records with `id`, `docume
 
 `createRAG` supplies the records as untrusted JSON in a user message, not system instructions. The existing structured-output client validates an answer plus unique citations that must belong to the actual included source IDs. Source metadata identifies available evidence; citation membership does **not** prove the answer is accurate, supported, or safe, and the model can return no citations when evidence is insufficient. Never grant tool permissions from retrieved text. Use application-level source access checks before returning results; do not expose a shared cross-tenant corpus. Prompt instructions alone do not prevent prompt injection. No provider access is added by default.
 
-## Scoped persistent-memory API (unreleased source preview, server only)
+## Scoped persistent-memory API (1.2.0 candidate, server only)
 
 Memory is application-owned, explicit and scoped. It is not an automatic transcript, model training, or model-controlled long-term storage.
 
@@ -322,10 +346,10 @@ The reference in-memory adapter is bounded (128 scopes by default, max 1,024), b
 
 Derive scopes on the server from authenticated tenant/user/conversation identity; do not accept raw scope keys or memory writes from model output or untrusted clients. Implement authorization, consent, retention, encryption, backup deletion and audit policy in your application/storage service. Records and source text may be sensitive; store only permitted information. Model calls may transmit selected records to the configured provider. The trace store records operation names and bounded item counts without scope IDs, source text or memories.
 
-The [offline knowledge and memory demo](../../examples/knowledge-memory/) reopens a file-backed adapter and runs RAG and a context-aware agent. Run `npm run build && node examples/knowledge-memory/demo.mjs`. The file adapter is a single-process sample with atomic replacement and a process-local lock, not a production multi-worker database implementation. The built-in lexical retrieval, storage contract, RAG and agent context APIs are unreleased workspace previews.
+The [offline knowledge and memory demo](../../examples/knowledge-memory/) reopens a file-backed adapter and runs RAG and a context-aware agent. Run `npm run build && node examples/knowledge-memory/demo.mjs`. The file adapter is a single-process sample with atomic replacement and a process-local lock, not a production multi-worker database implementation. The built-in lexical retrieval, storage contract, RAG and agent context APIs are included in the 1.2.0 candidate.
 
 
-## AI guardrails and governance (unreleased source preview, server only)
+## AI guardrails and governance (1.2.0 candidate, server only)
 
 Wrap a configured AI client or model router with application-owned rules. There are no automatic safety model calls or network-bound moderation services.
 
@@ -368,7 +392,7 @@ Audit entries contain static policy/rule identifiers, a policy-instance-local op
 
 The reference `createAIAuditLog` is bounded process-local metadata (256 records default, max 4,096), exposes immutable snapshots and eviction count, and supports explicit clear. It is not a durable, centralized, signed or tamper-evident log. For production, implement an authenticated durable sink with application-owned correlation IDs, access controls, retention/deletion and, if required, append-only/tamper-evident storage. IDs local to one policy or log are not global request IDs. Do not use user data or secrets as names. An application must decide whether an audit outage should stop a request and handle operational recovery; no compliance certification is claimed.
 
-## AI evaluation and regression gates (unreleased source preview, server only)
+## AI evaluation and regression gates (1.2.0 candidate, server only)
 
 ```ts
 import { runAIEvaluations, exactMatch } from "@rivunex/ai/server";
