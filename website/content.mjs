@@ -187,7 +187,7 @@ export const sections=[
 ["p","Open http://127.0.0.1:4321. Configure model IDs and credentials on your own server for OpenAI, Claude, Gemini, a loopback model or trusted compatible endpoint. The public demo supports only the three official cloud provider endpoints."],
 ["link","Local UX Studio setup","examples/ux-studio/README.md"],
 ["h","Generate and export a design"],
-["code","import { createUXEngine } from \"@rivunex/ux/server\";\nimport { exportUXSource } from \"@rivunex/ux\";\n\nconst ux = createUXEngine({ client: configuredAI });\nconst { document } = await ux.generate({\n  prompt: \"Design an insurance dashboard\"\n});\nconst { tsx, css } = exportUXSource(document);","TypeScript; server"],
+["code","import { createUXEngine } from \"@rivunex/ux/server\";\nimport { exportUXSource } from \"@rivunex/ux\";\n\nconst ux = createUXEngine({ client: configuredAI });\nconst { document } = await ux.generate({\n  prompt: \"Design a project management dashboard\"\n});\nconst { tsx, css } = exportUXSource(document);","TypeScript; server"],
 ["p","Use a trusted configured AI client or a Rivunex model router. Validate and review the prototype. Exported TSX and CSS can be edited in a Rivunex project; buttons and fields are visual placeholders, not connected workflows."],
 ["link","UX 0.1.0 release notes","docs/releases/ux-0.1.md"],["link","UX SDK reference","packages/ux/README.md"],["link","Architecture proposal","docs/rfcs/ux-engine.md"]]},
 {slug:"offline",title:"Offline synchronization",group:"Beyond the browser",description:"Persist queued mutations and recover from retries and conflicts.",blocks:[
