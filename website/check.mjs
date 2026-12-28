@@ -9,6 +9,11 @@ import {auditDOM} from "@rivunex/a11y";
 const root=resolve(process.argv[2]??"website/dist");
 async function walk(dir){const all=[];for(const entry of await readdir(dir,{withFileTypes:true})){const path=join(dir,entry.name);if(entry.isDirectory())all.push(...await walk(path));else if(entry.name.endsWith(".html"))all.push(path);}return all;}
 assert.match(await readFile(join(root,"myc-platinum.svg"),"utf8"),/MYC\.dev/);
+const mascot=await readFile(join(root,"rivunex-mascot.webp"));
+assert.equal(mascot.subarray(0,4).toString(),"RIFF");
+assert.equal(mascot.subarray(8,12).toString(),"WEBP");
+assert.ok(mascot.length<250_000,"Keep the initial homepage image lightweight");
+assert.deepEqual(mascot,await readFile(new URL("rivunex-mascot.webp",import.meta.url)));
 const archive=unzipSync(await readFile(join(root,starterPath)));
 assert.deepEqual(Object.keys(archive).sort(),Object.keys(files).map(name=>"rivunex-starter/"+name).sort());
 for(const [name,source] of Object.entries(files)){
@@ -26,7 +31,7 @@ const canonicalPages=new Set();
 const titles=new Set();
 const descriptions=new Set();
 const siteOrigin=new URL(process.env.RIVUNEX_DOCS_ORIGIN??
-  (process.env.VERCEL_ENV==="production"?"https://rivunex.vercel.app":"https://rivunex.invalid")).origin;
+  (process.env.VERCEL_ENV==="production"?"https://www.rivunex.org":"https://rivunex.invalid")).origin;
 const hidden=process.env.VERCEL_ENV==="preview"||siteOrigin==="https://rivunex.invalid";
 function checkSearch(doc,path){
  const route="/"+relative(root,path).split(sep).join("/").slice(0,-"index.html".length);
@@ -88,8 +93,25 @@ for(const path of pages){
  assert.equal(Boolean(doc.querySelector('#rivunex-chat[data-mode="embedded"]')),isAI);
  if(isAI){
    const snippets=[...doc.querySelectorAll("pre code")].map(node=>node.textContent);
-   assert.ok(snippets.includes("npm install @rivunex/ai@1.1.0"));
+   assert.ok(!snippets.includes("npm install @rivunex/ai@1.1.0"));
    assert.ok(snippets.includes("npm install @rivunex/ai@1.2.0"));
+   assert.doesNotMatch(doc.querySelector("main").textContent,/1\.2\.0 candidate|After verified publication/);
+   assert.ok(doc.querySelector('a[href="https://www.npmjs.com/package/@rivunex/ai/v/1.2.0"]'));
+ }
+ const isHome=path===join(root,"index.html");
+ const mascots=doc.querySelectorAll('img[src="/rivunex-mascot.webp"]');
+ assert.equal(mascots.length,isHome?1:0);
+ if(isHome){
+   assert.equal(mascots[0].getAttribute("width"),"900");
+   assert.equal(mascots[0].getAttribute("height"),"900");
+   assert.match(mascots[0].alt,/Rivunex.*mascot/);
+   assert.equal(mascots[0].getAttribute("fetchpriority"),"high");
+   assert.doesNotMatch(doc.querySelector("main").textContent,/PageSignal/);
+   const ai=doc.querySelector(".ai-release");
+   assert.match(ai.querySelector("h2").textContent,/Rivunex AI 1\.2\.0/);
+   assert.equal(ai.querySelector("pre code").textContent,"npm install @rivunex/ai@1.2.0");
+   assert.equal(ai.querySelectorAll(".ai-feature").length,6);
+   assert.ok(ai.querySelector('a[href="https://www.npmjs.com/package/@rivunex/ai/v/1.2.0"]'));
  }
  if(path===join(root,"docs/getting-started/index.html")){
    assert.equal(doc.querySelector("a[download]")?.getAttribute("href"),"/"+starterPath);
@@ -107,7 +129,7 @@ for(const path of pages){
  }
  if(path===join(root,"docs/packages/index.html")){
    const links=[...doc.querySelectorAll('a[href^="https://www.npmjs.com/package/"]')].map(a=>a.href);
-   assert.deepEqual(links.sort(),webNames.map(name=>"https://www.npmjs.com/package/"+name+"/v/1.0.0").sort());
+   assert.deepEqual(links.sort(),[...webNames.map(name=>"https://www.npmjs.com/package/"+name+"/v/1.0.0"),"https://www.npmjs.com/package/@rivunex/ai/v/1.2.0"].sort());
  }
  const report=auditDOM(doc);assert.equal(report.errors,0,JSON.stringify(report.findings));
  for(const anchor of doc.querySelectorAll("a[href]")){

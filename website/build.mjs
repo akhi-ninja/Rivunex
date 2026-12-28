@@ -12,6 +12,9 @@ import {aboutPath,github,linkedin,origin,page,preview,sitemap,sourceURL} from ".
 
 // Published version is independent of private workspace versions and future candidates.
 const release="1.0.0";
+const aiRelease="1.2.0";
+const aiInstall="npm install @rivunex/ai@"+aiRelease;
+const aiNpm="https://www.npmjs.com/package/@rivunex/ai/v/"+aiRelease;
 const webNames=Object.keys(api).filter(name=>name.split("/").length===2);
 const descriptions={
   core:"Create signals and components, share context and manage cleanup.",
@@ -35,7 +38,7 @@ const nav=current=>e("nav",{attrs:{"aria-label":"Documentation",class:"sidebar"}
 ])));
 const header=()=>tag("header","topbar",[
   e("a",{attrs:{href:"/",class:"brand"}},[e("img",{attrs:{src:"/logo.svg",alt:"",width:36,height:36}}),t("rivunex")]),
-  link("/docs/releases/","Web "+release,{class:"preview"}),
+  tag("div","release-links",[link("/docs/releases/","Web "+release,{class:"preview"}),link("/docs/ai/","AI "+aiRelease,{class:"preview ai-version"})]),
   tag("div","toplinks",[link("/docs/getting-started/","Docs"),link("/docs/packages/","Packages"),link("/docs/releases/","Releases"),link(aboutPath,"About"),link(github,"GitHub")])
 ]);
 const footer=()=>tag("footer","footer",[
@@ -75,14 +78,14 @@ for(const name of (await readdir(new URL("../packages/",import.meta.url),{withFi
   packages.push({name,manifest,stable:webNames.includes(manifest.name)});
 }
 function packageList(stable){
-  const entries=packages.filter(pkg=>pkg.stable===stable);
+  const entries=packages.filter(pkg=>pkg.stable===stable&&pkg.name!=="ai");
   if(stable){
     const order=Object.keys(descriptions);
     entries.sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name));
   }
   return [e("h2",{},[t(stable?"Stable web "+release:"Experimental workspaces")]),
     p(stable?"These "+entries.length+" packages are available on npm. Choose a package to see its README and public imports.":
-      "These "+entries.length+" workspaces are outside the web release. Follow the contributor guide to build them from source."),
+      "These "+entries.length+" workspaces are outside the published web and AI releases. Follow the contributor guide to build them from source."),
     ...entries.map(({name,manifest})=>{
       const dev=name==="compiler"||name==="vite";
       const spec=manifest.name+"@"+release;
@@ -96,30 +99,67 @@ function packageList(stable){
       ]);
     })];
 }
+function publishedAI(){
+  return [e("h2",{},[t("Rivunex AI "+aiRelease)]),p("Optional AI SDK for the stable web runtime. Published separately from the ten web packages."),
+    tag("section","package",[
+      e("h3",{},[t("@rivunex/ai")]),
+      p("Streaming chat, model routing, generative UI, agents, workflows, knowledge retrieval and governance."),
+      link(aiNpm,"npm · "+aiRelease),snippet(aiInstall,"Terminal"),
+      p("Import paths · @rivunex/ai, @rivunex/ai/reactive, @rivunex/ai/server"),
+      e("p",{},[link("/docs/ai/","AI guide →")])
+    ])];
+}
 const features=[
-  ["01","Direct rendering","Read signals in TSX and update the DOM when their values change.","components"],
-  ["02","State management","Share application state and subscribe to selected values.","state"],
-  ["03","Routing","Connect named routes, protect unsaved edits and retain shared layouts.","routing"],
-  ["04","Server rendering","Stream HTML and hydrate interactive elements in the browser.","rendering"],
-  ["05","Performance","Run benchmarks and interpret browser measurements.","performance"],
-  ["06","Experimental native apps","Explore iOS and Android hosts in the source workspace.","native"]
+  ["Direct rendering","Read signals in TSX and update the DOM when their values change.","components"],
+  ["State management","Share application state and subscribe to selected values.","state"],
+  ["Routing","Connect named routes, protect unsaved edits and retain shared layouts.","routing"],
+  ["Server rendering","Stream HTML and hydrate interactive elements in the browser.","rendering"],
+  ["Performance","Run benchmarks and interpret browser measurements.","performance"],
+  ["Experimental native apps","Explore iOS and Android hosts in the source workspace.","native"]
+];
+const aiFeatures=[
+  ["Generative UI","Render validated, application-owned components from model output."],
+  ["Model routing","Choose providers on the server with opt-in availability fallback."],
+  ["Reactive agents & workflows","Coordinate authorized tools and sequential agent workflows with signal-based progress."],
+  ["RAG & scoped memory","Retrieve authorized knowledge with source references and explicit memory scopes."],
+  ["Tracing & DevTools","Inspect bounded metadata-only execution traces for models, agents and tools."],
+  ["Governance & evaluations","Apply input, output and tool policies, audit decisions and run regression gates."]
 ];
 const home=()=>e("div",{},[link("#content","Skip to content",{class:"skip"}),header(),e("main",{attrs:{id:"content",class:"landing",tabindex:-1}},[
   tag("section","hero",[
-    tag("p","eyebrow",[t("OPEN SOURCE · TYPESCRIPT FIRST")]),
-    e("h1",{},[t("One framework."),e("br"),t("Every platform."),e("br"),tag("span","accent",[t("Every runtime.")])]),
-    tag("p","lead",[t("Rivunex is an open-source TypeScript framework created by "),link(aboutPath,author.name),
-      t(". Build reactive web apps with signals, direct DOM updates and server rendering.")]),
-    tag("div","actions",[link("/docs/getting-started/","Get started",{class:"primary"}),link("/docs/packages/","Explore packages",{class:"secondary"})]),
-    snippet(install,"Web runtime"),
+    tag("div","hero-main",[
+      tag("div","hero-copy",[
+        tag("p","eyebrow",[t("OPEN SOURCE · TYPESCRIPT FIRST")]),
+        e("h1",{},[t("One framework."),e("br"),t("Every platform."),e("br"),tag("span","accent",[t("Every runtime.")])]),
+        tag("p","lead",[t("Rivunex is an open-source TypeScript framework created by "),link(aboutPath,author.name),
+          t(". Build reactive web apps with signals, direct DOM updates, server rendering and integrated AI.")]),
+        tag("div","actions",[link("/docs/getting-started/","Get started",{class:"primary"}),link("/docs/ai/","Explore AI "+aiRelease,{class:"secondary"})]),
+        snippet(install,"Web runtime")
+      ]),
+      tag("div","hero-art",[
+        e("img",{attrs:{src:"/rivunex-mascot.webp",alt:"Rivunex’s purple and orange 3D robot mascot",width:900,height:900,fetchpriority:"high",decoding:"async"}})
+      ])
+    ]),
     tag("div","metrics",[
       tag("div","metric",[e("strong",{},[t(String(webNames.length))]),p("Stable web packages")]),
       tag("div","metric",[e("strong",{},[t("3")]),p("Browser engines tested")]),
       tag("div","metric",[e("strong",{},[t("2")]),p("Experimental native hosts")])
     ])
   ]),
-  tag("section","features",[e("h2",{},[t("Explore Rivunex")]),tag("div","grid",features.map(([n,title,desc,slug])=>tag("article","feature",[
-    tag("span","number",[t(n)]),e("h3",{},[t(title)]),p(desc),link("/docs/"+slug+"/","Read guide →",{"aria-label":"Read guide — "+title})
+  tag("section","ai-release",[
+    tag("div","ai-release-top",[
+      tag("div","ai-release-copy",[
+        tag("p","eyebrow",[t("NOW AVAILABLE ON NPM")]),
+        e("h2",{},[t("Rivunex AI "+aiRelease)]),
+        p("Build agentic applications with one optional SDK, powered by the Rivunex web runtime."),
+        tag("div","actions",[link("/docs/ai/","AI guide",{class:"primary"}),link(aiNpm,"View on npm",{class:"secondary"})])
+      ]),
+      snippet(aiInstall,"Install the AI SDK")
+    ]),
+    tag("div","ai-grid",aiFeatures.map(([title,desc])=>tag("article","ai-feature",[e("h3",{},[t(title)]),p(desc)])))
+  ]),
+  tag("section","features",[e("h2",{},[t("Explore Rivunex")]),tag("div","grid",features.map(([title,desc,slug])=>tag("article","feature",[
+    e("h3",{},[t(title)]),p(desc),link("/docs/"+slug+"/","Read guide →",{"aria-label":"Read guide — "+title})
   ])))]),
   e("a",{attrs:{href:"https://myc.dev/",class:"platinum"}},[e("img",{attrs:{src:"/myc-platinum.svg",alt:"MYC.dev — Official Platinum Sponsor of Rivunex",width:1000,height:188}})]),
   tag("section","example",[e("h2",{},[t("React to a signal")]),snippet('import { signal, effect } from "@rivunex/core";\n\nconst count = signal(0);\nconst stop = effect(() => console.log(count()));\ncount.set(1);\nstop();',"TypeScript"),link("/docs/reactivity/","Learn about signals →")])
@@ -150,7 +190,7 @@ const about=()=>e("div",{},[link("#content","Skip to content",{class:"skip"}),he
   ]),footer()]);
 const pages=[
   page("/","Rivunex | Open-source TypeScript framework",
-    "Rivunex is an open-source TypeScript framework created by Akhil Gopinath. Build reactive web apps with signals, direct DOM updates and server rendering.",home),
+    "Rivunex is an open-source TypeScript framework created by Akhil Gopinath. Build reactive web apps with signals, direct DOM updates, server rendering and Rivunex AI 1.2.",home),
   page(aboutPath,"Akhil Gopinath | Creator of Rivunex",
     "Meet Akhil Gopinath, creator and maintainer of Rivunex. Explore his open-source TypeScript framework, the source code and how to contribute.",about)
 ];
@@ -159,7 +199,7 @@ for(const [i,section] of sections.entries()){
   pages.push(page("/docs/"+section.slug+"/",section.title+" | Rivunex",section.description,()=>shell(section.slug,[
     tag("p","eyebrow",[t(section.group)]),e("h1",{},[t(section.title)]),tag("p","lead",[t(section.description)]),
     ...section.blocks.map(renderBlock),
-    ...(section.slug==="packages"?[...packageList(true),...packageList(false)]:[]),
+    ...(section.slug==="packages"?[...packageList(true),...publishedAI(),...packageList(false)]:[]),
     ...(next?[tag("div","next",[link("/docs/"+next.slug+"/","Next → "+next.title)])]:[])
   ])));
 }
@@ -184,6 +224,7 @@ files.push({path:"chat.js",contentType:"text/javascript",content:chat.script},
 for(const [path,contentType] of [["myc-platinum.svg","image/svg+xml"],["logo.svg","image/svg+xml"],["style.css","text/css"],["docs.js","text/javascript"]]){
   files.push({path,contentType,content:await readFile(new URL(path,import.meta.url),"utf8")});
 }
+files.push({path:"rivunex-mascot.webp",contentType:"image/webp",content:await readFile(new URL("rivunex-mascot.webp",import.meta.url))});
 files.push({path:starterPath,contentType:"application/zip",content:starterArchive()});
 await writeStaticSite({pageCount:site.pageCount,files},resolve(process.argv[2]??"website/dist"));
 console.log("Generated",site.pageCount,"documentation pages and the web starter");

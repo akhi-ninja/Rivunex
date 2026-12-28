@@ -6,13 +6,13 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-[Rivunex](https://rivunex.vercel.app/) is an open-source TypeScript framework for reactive web apps created by [**Akhil Gopinath**](https://rivunex.vercel.app/about/) ([@akhi-ninja](https://github.com/akhi-ninja)). Read signals in TSX, update the DOM directly and render HTML on the server. **Web 1.0.0 is available on npm** for [ten packages](docs/releases/web-1.0.md).
+[Rivunex](https://www.rivunex.org/) is an open-source TypeScript framework for reactive web apps created by [**Akhil Gopinath**](https://www.rivunex.org/about/) ([@akhi-ninja](https://github.com/akhi-ninja)). Read signals in TSX, update the DOM directly and render HTML on the server. **Web 1.0.0 is available on npm** for [ten packages](docs/releases/web-1.0.md). **[Rivunex AI 1.2.0](https://www.npmjs.com/package/@rivunex/ai/v/1.2.0) is also available on npm** as an optional, separate package.
 
-[Getting started](https://rivunex.vercel.app/docs/getting-started/) · [Package reference](https://rivunex.vercel.app/docs/packages/) · [Release notes](docs/releases/web-1.0.md) · [Sponsor Rivunex](https://github.com/sponsors/akhi-ninja)
+[Getting started](https://www.rivunex.org/docs/getting-started/) · [Package reference](https://www.rivunex.org/docs/packages/) · [Release notes](docs/releases/web-1.0.md) · [Sponsor Rivunex](https://github.com/sponsors/akhi-ninja)
 
 ## Quick start
 
-Use Node.js 24 with npm or Node.js 22.x from 22.13 onward. [Download the starter ZIP](https://rivunex.vercel.app/rivunex-starter.zip), extract it, then open a terminal in the folder containing `package.json`.
+Use Node.js 24 with npm or Node.js 22.x from 22.13 onward. [Download the starter ZIP](https://www.rivunex.org/rivunex-starter.zip), extract it, then open a terminal in the folder containing `package.json`.
 
 ```sh
 npm install
@@ -26,7 +26,7 @@ npm run build
 npm run preview
 ```
 
-The build typechecks the app and writes the production files to `dist/`. Deploy the contents of that directory to a static host. The [starter source](examples/web-quickstart/) and the [step-by-step guide](https://rivunex.vercel.app/docs/getting-started/) also show how to start with an empty directory.
+The build typechecks the app and writes the production files to `dist/`. Deploy the contents of that directory to a static host. The [starter source](examples/web-quickstart/) and the [step-by-step guide](https://www.rivunex.org/docs/getting-started/) also show how to start with an empty directory.
 
 ## Install in a Vite project
 
@@ -51,13 +51,13 @@ Thank you to [**MYC.dev**](https://myc.dev/signup?ref=v1.RevC9YAkRKaMRbydArEU0Jh
 
 The stable packages cover reactivity, component ownership, state, rendering, hydration, routing, TSX compilation and Vite. See the [migration guide](docs/releases/web-1.0.md#upgrade-an-application) and [public npm verification](https://github.com/akhi-ninja/Rivunex/actions/runs/49906904531).
 
-The CLI still targets preview packages. Native hosts, AI integrations, framework adapters, the application server, static generation, SEO helpers, UI, accessibility tooling and offline sync remain experimental. See the [roadmap](ROADMAP.md).
+The CLI still targets preview packages. Native hosts, AI provider adapters, framework adapters, the application server, static generation, SEO helpers, UI, accessibility tooling and offline sync remain experimental. See the [roadmap](ROADMAP.md).
 
-## Try the experimental AI chat
+## Rivunex AI 1.2.0
 
-The optional [@rivunex/ai package](https://www.npmjs.com/package/@rivunex/ai/v/1.1.0) works with Rivunex web 1.0.0. Add it to your app with `npm install @rivunex/ai@1.1.0`. See the [interactive guide](https://rivunex.vercel.app/docs/ai/).
+The optional [@rivunex/ai package](https://www.npmjs.com/package/@rivunex/ai/v/1.2.0) works with Rivunex web 1.0.0. Add it to your app with `npm install @rivunex/ai@1.2.0`. See the [interactive guide](https://www.rivunex.org/docs/ai/).
 
-The [AI 1.2.0 release candidate](docs/releases/ai-1.2.md) adds model routing, generative UI, agent workflows, tracing, RAG, scoped memory and governance. Until publication is verified, use 1.1.0 from npm.
+The [AI 1.2.0 release notes](docs/releases/ai-1.2.md) cover model routing, validated generative UI, agent workflows, tracing, RAG, scoped memory and governance. Provider adapters remain experimental.
 
 After building the workspace, run `npm run dev:ai` and open http://127.0.0.1:4317/. Start with sample replies or configure a server-side OpenAI, Anthropic, Gemini or local model. See the [chat example](examples/ai-chat/README.md) and [AI SDK reference](packages/ai/README.md). The web 1.0 starter remains independent of AI.
 

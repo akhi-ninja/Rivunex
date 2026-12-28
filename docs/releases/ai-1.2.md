@@ -1,16 +1,16 @@
-# Rivunex AI 1.2.0 — release candidate
+# Rivunex AI 1.2.0
 
-**Status:** candidate pending review, CI, protected npm staging and public verification. The public latest remains 1.1.0 until the release is approved. Created by Akhil Gopinath; MYC.dev is Rivunex's Platinum sponsor.
+**Status:** published to npm on December 28, 2026. The public latest tag, reviewed archive integrity, signed workflow provenance and isolated TypeScript consumer smoke tests were verified locally using the repository release scripts against the original main CI candidate. Created by Akhil Gopinath; MYC.dev is Rivunex's Platinum sponsor.
 
 ## Scope and installation
 
-Only `@rivunex/ai@1.2.0` is proposed. Its sole direct runtime dependency remains `@rivunex/core@1.0.0`. The published web core, native and other private workspaces are not part of this release. Existing 1.1 imports remain supported. Once publication has been verified:
+Only `@rivunex/ai@1.2.0` was released. Its sole direct runtime dependency remains `@rivunex/core@1.0.0`. The published web core, native and other private workspaces are not part of this release. Existing 1.1 imports remain supported. Install the published version:
 
 ```sh
 npm install @rivunex/ai@1.2.0
 ```
 
-Until then, install `@rivunex/ai@1.1.0` or test the reviewed candidate archive. Do not install a separate agent package.
+[View @rivunex/ai 1.2.0 on npm](https://www.npmjs.com/package/@rivunex/ai/v/1.2.0). Do not install a separate agent package.
 
 ## What's included
 
@@ -31,7 +31,14 @@ See the [AI reference](../../packages/ai/README.md), [agent reference](../../pac
 
 Provider adapters remain experimental. Failover is opt-in and occurs only before any streaming output. Generative UI renders only validated application-owned components. Workflows use a fixed sequential dependency graph, explicit task mapping and authorized tools. Retrieval is lexical by default; validated citation membership is not proof of correctness. Production memory requires a scope-aware atomic storage adapter. Audit requires a durable authorized sink for production, and token counts are not a billing cap. Evaluation fixtures are deterministic, not live-model quality measurements.
 
-## Maintainer release procedure
+## Release verification
+
+- [Reviewed main CI candidate](https://github.com/akhi-ninja/Rivunex/actions/runs/52342791465), commit `1c8da1ce95cf84dadf40bcd39e1d78a52bcf6064`.
+- [Protected npm staging](https://github.com/akhi-ninja/Rivunex/actions/runs/52345369675), followed by maintainer approval on npm.
+- The reviewed plan SHA-256 is `86fffc837fc916f0ba67663d859b42d206f247c347d219c64f9102bcf11ce3c1`. The original archive matches the published package; the npm signature/provenance and full isolated consumer checks passed locally. The separate GitHub Actions verification run may also be dispatched for a permanent CI record.
+- The staging gate deferred only the unassigned iOS runner. No native packages were published and this is not a claim that iOS passed.
+
+## Maintainer release procedure (for reference)
 
 1. Merge the reviewed release PR. Wait for CI, Security, Browser integration, Comparative benchmarks and Native checks on the exact main SHA. If GitHub has not assigned an iOS runner and Android passed, the owner may explicitly opt into `allow_unassigned_ios` when staging this standalone AI candidate. This defaults to false. It requires exact main-run job evidence that iOS is queued or cancelled before runner assignment, with zero steps executed; an assigned runner, genuine failure, missing evidence or any failed Android/other check blocks staging. This does not mark iOS validated or change web/native release requirements. Keep the native test running or retry it independently.
 2. Review the main CI summary and download the standalone AI candidate artifact. Record the main CI run ID, candidate SHA, plan SHA-256 and archive SHASUM. The candidate contains exactly one public package. CI tests it in an isolated TypeScript consumer using registry-hosted web core 1.0.0.
