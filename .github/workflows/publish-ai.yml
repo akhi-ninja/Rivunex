@@ -11,6 +11,11 @@ on:
           - verify ai 1.2.0
           - stage ai 1.2.0
           - resume staging ai 1.2.0
+      allow_unassigned_ios:
+        description: Defer iOS only if no runner was assigned and Android passed (AI-only; no native publication)
+        type: boolean
+        required: true
+        default: false
       candidate_run:
         description: Successful main CI push run ID
         required: true
@@ -34,6 +39,7 @@ env:
   CANDIDATE_SHA: ${{ inputs.candidate_sha }}
   PLAN_SHA256: ${{ inputs.plan_sha256 }}
   APPROVAL: ${{ inputs.approval }}
+  ALLOW_UNASSIGNED_IOS: ${{ inputs.allow_unassigned_ios }}
 jobs:
   stage:
     if: >-
@@ -55,7 +61,7 @@ jobs:
         with:
           node-version: '24.24.0' # npm 11.21.3 supports staging and provenance
           registry-url: https://registry.npmjs.org
-      - name: Verify all five main checks and the reviewed AI archive
+      - name: Verify exact main checks and the reviewed AI archive
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/prepare-web.mjs "$RUNNER_TEMP/ai" --ai

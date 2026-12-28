@@ -46,7 +46,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
             {
               echo '### @rivunex/ai 1.2.0 candidate for review'
-              echo 'Stage only after all five main workflows pass.'
+              echo 'Stage after all five main workflows pass, or explicitly defer only the unassigned iOS runner under the AI-only policy (Android and other checks must pass).'
               printf -- '- Main CI run ID `%s`\n' "$GITHUB_RUN_ID"
               printf -- '- Reviewed commit `%s`\n' "$GITHUB_SHA"
               printf -- '- AI plan SHA-256 `%s`\n' "$PLAN_SHA256"
