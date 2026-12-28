@@ -52,6 +52,54 @@ test("stage only the AI artifact after the five exact main checks and owner disp
   },ai);
 });
 
+test("AI owner may defer only a never-started unassigned iOS job on the exact native push",()=>{
+  const native={...run,id:456,path:".github/workflows/native.yml",status:"queued",conclusion:null};
+  const android={name:"Android emulator",head_sha:sha,run_id:456,status:"completed",conclusion:"success"};
+  const ios={name:"iOS simulator",head_sha:sha,run_id:456,status:"queued",conclusion:null,
+    runner_id:null,runner_name:null,labels:["macos-15"],steps:[]};
+  const optIn={...env,ALLOW_UNASSIGNED_IOS:"true"};
+  const read=(latest=native,jobs=[android,ios],total_count=jobs.length)=>(path)=>{
+    if(path==="actions/runs/123")return run;
+    if(path==="commits/main")return {sha};
+    if(path.includes("artifacts"))return {artifacts:[{name:"rivunex-ai-candidate",expired:false}]};
+    if(path.includes("/native.yml/"))return {workflow_runs:[latest]};
+    if(path==="actions/runs/456/jobs?filter=latest&per_page=100")return {total_count,jobs};
+    return {workflow_runs:[run]};
+  };
+  for(const approval of [env,{...env,ALLOW_UNASSIGNED_IOS:"false"},{...env,ALLOW_UNASSIGNED_IOS:"TRUE"}]){
+    assert.throws(()=>checkCandidate(approval,read(),ai),/native.yml must pass/);
+  }
+  assert.deepEqual(checkCandidate(optIn,read(),ai),{iosDeferred:true});
+  assert.deepEqual(checkCandidate(optIn,read({...native,status:"completed",conclusion:"failure"},
+    [android,{...ios,status:"completed",conclusion:"cancelled"}]),ai),{iosDeferred:true});
+  assert.deepEqual(checkCandidate(env,read({...native,status:"completed",conclusion:"success"}),ai),{iosDeferred:false});
+  for(const [latest,jobs] of [
+    [{...native,head_sha:"b".repeat(40)},[android,ios]],
+    [{...native,event:"pull_request"},[android,ios]],
+    [{...native,head_branch:"other"},[android,ios]],
+    [{...native,path:".github/workflows/other.yml"},[android,ios]],
+    [native,[android,{...ios,status:"completed",conclusion:"failure"}]],
+    [native,[android,{...ios,status:"in_progress"}]],
+    [native,[android,{...ios,runner_id:42}]],
+    [native,[android,{...ios,runner_name:"runner"}]],
+    [native,[android,{...ios,steps:[{name:"Set up job"}]}]],
+    [native,[android,{...ios,steps:null}]],
+    [native,[android,{...ios,labels:["macos-26"]}]],
+    [native,[android,{...ios,head_sha:"b".repeat(40)}]],
+    [native,[android,{...ios,run_id:999}]],
+    [native,[{...android,conclusion:"failure"},ios]],
+    [native,[android]],
+    [native,[android,ios,{name:"Extra job",head_sha:sha,run_id:456}]],
+  ])assert.throws(()=>checkCandidate(optIn,read(latest,jobs),ai),/native.yml must pass/);
+  assert.throws(()=>checkCandidate(optIn,read(native,[android,ios],3),ai),/native.yml must pass/);
+  for(const wf of ["ci","security","browser","comparative"]){
+    const api=read();
+    assert.throws(()=>checkCandidate(optIn,p=>p.includes("/"+wf+".yml")?{workflow_runs:[]}:api(p),ai),/must pass/);
+  }
+  assert.throws(()=>checkCandidate({...optIn,GITHUB_ACTOR:"contributor"},read(),ai),/owner dispatch/);
+  assert.throws(()=>checkCandidate(optIn,p=>p==="commits/main"?{sha:"b".repeat(40)}:read()(p),ai),/Main has moved/);
+});
+
 test("AI candidate contains exactly the checked package and detects archive or plan substitution",async t=>{
   const root=await mkdtemp(join(tmpdir(),"ai-test-")),dir=join(root,"release");
   t.after(()=>rm(root,{recursive:true,force:true}));
@@ -129,6 +177,8 @@ test("AI workflow is manual and its registry check cannot stage or access secret
   const yaml=await readFile(new URL("../.github/workflows/publish-ai.yml",import.meta.url),"utf8");
   const [stage,verify]=yaml.split("  verify-public:");
   assert.match(stage,/default: verify ai 1\.2\.0/);
+  assert.match(stage,/allow_unassigned_ios:[\s\S]*?default: false/);
+  assert.match(stage,/ALLOW_UNASSIGNED_IOS: \$\{\{ inputs\.allow_unassigned_ios \}\}/);
   assert.match(stage,/environment: npm-release/);
   assert.match(stage,/group: rivunex-npm-alpha/);
   assert.match(stage,/secrets\.NPM_STAGE_TOKEN/);

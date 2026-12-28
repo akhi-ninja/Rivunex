@@ -41,6 +41,8 @@ test("all five successful main pushes and one exact CI artifact are mandatory fo
       assert.throws(()=>checkCandidate(approved,p=>p.includes("/"+name+".yml")?{workflow_runs:[row]}:api(p)),/must pass/);
     }
   }
+  assert.throws(()=>checkCandidate({...approved,ALLOW_UNASSIGNED_IOS:"true"},p=>p.includes("/native.yml")?
+    {workflow_runs:[{...run,status:"queued",conclusion:null}]}:api(p)),/native.yml must pass/);
   assert.throws(()=>checkCandidate(approved,p=>p.includes("/ci.yml")?{workflow_runs:[{...run,id:456}]}:api(p)),/latest successful CI/);
   assert.throws(()=>checkCandidate(approved,p=>p==="commits/main"?{sha:"f".repeat(40)}:api(p)),/Main has moved/);
   for(const items of [[],[artifact,artifact],[{...artifact,expired:true}],[{...artifact,name:"rivunex-alpha-candidate"}]]){
