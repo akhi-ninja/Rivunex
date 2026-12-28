@@ -18,7 +18,7 @@
       <article><h2>Retained spans</h2><output id="retained">0</output><p id="dropped" class="note">0 evicted</p></article>
     </section>
     <section class="panel">
-      <div class="section-head"><div><h2>Execution timeline</h2><p class="muted">Relative timing and parent-child relationships</p></div><label>Status <select id="filter"><option value="all">All statuses</option><option value="running">Running</option><option value="complete">Complete</option><option value="error">Error</option><option value="cancelled">Cancelled</option><option value="denied">Denied</option><option value="unavailable">Unavailable</option></select></label></div>
+      <div class="section-head"><div><h2>Execution timeline</h2><p class="muted">Relative timing and parent-child relationships</p></div><div class="status-filter"><label for="filter">Status</label><select id="filter"><option value="all">All statuses</option><option value="running">Running</option><option value="complete">Complete</option><option value="error">Error</option><option value="cancelled">Cancelled</option><option value="denied">Denied</option><option value="unavailable">Unavailable</option></select></div></div>
       <p id="status" role="status">Ready</p>
       <div class="table-wrap"><table><thead><tr><th scope="col">Span / operation</th><th scope="col">Status</th><th scope="col">Timeline</th><th scope="col">Duration</th><th scope="col">Tokens in / out</th></tr></thead><tbody id="rows"></tbody></table></div>
       <p id="empty" class="muted">Run a workflow to see trace activity.</p>
