@@ -92,9 +92,9 @@ for(const path of pages){
  assert.equal(Boolean(doc.querySelector('link[href="/ux.css"]')),isUX);
  assert.equal(Boolean(doc.querySelector('#rivunex-ux[data-mode="embedded"]')),isUX);
  if(isUX){
-   assert.match(doc.querySelector("main").textContent,/experimental source preview/);
-   assert.match(doc.querySelector("main").textContent,/never sends a model request/);
-   assert.doesNotMatch(doc.querySelector("main").textContent,/npm install @rivunex\/ux/);
+   assert.match(doc.querySelector("main").textContent,/release candidate, not yet on npm/);
+   assert.match(doc.querySelector("main").textContent,/does not store the key/);
+   assert.match(doc.querySelector("main").textContent,/npm install @rivunex\/ux@0.1.0/);
  }
  const isAI=path===join(root,"docs/ai/index.html");
  assert.equal(Boolean(doc.querySelector('script[src="/chat.js"][type="module"]')),isAI);

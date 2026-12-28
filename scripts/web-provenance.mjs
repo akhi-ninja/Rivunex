@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {X509Certificate} from "@sigstore/core";
 import {aiName,aiVersion} from "./ai-release.mjs";
+import {uxName,uxVersion} from "./ux-release.mjs";
 import {webVersion} from "./web-core.mjs";
 
 const repository="https://github.com/akhi-ninja/Rivunex";
@@ -32,6 +33,11 @@ export function checkProvenance(audit,packages,sha){
 export function checkAIProvenance(audit,packages,sha){
   assert.deepEqual(packages.map(item=>item.name),[aiName],"Expected only "+aiName);
   verifyRelease(audit,packages,sha,aiVersion,".github/workflows/publish-ai.yml");
+}
+
+export function checkUXProvenance(audit,packages,sha){
+  assert.deepEqual(packages.map(item=>item.name),[uxName],"Expected only "+uxName);
+  verifyRelease(audit,packages,sha,uxVersion,".github/workflows/publish-ux.yml");
 }
 
 // Only consume the output of a successful npm audit signatures invocation.

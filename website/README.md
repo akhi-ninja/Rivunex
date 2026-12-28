@@ -23,7 +23,7 @@ The AI guide loads the [chat example](../examples/ai-chat/README.md) as a separa
 
 ## UX Studio guide
 
-The UX guide embeds the client-safe offline sample bundle. It renders an inert, sandboxed preview from validated design documents and exports TSX/CSS/JSON without provider credentials. Real model generation is available only in the loopback-only [local studio](../examples/ux-studio/README.md). No public model requests or API route are added to the static site.
+The UX Studio includes offline samples and an opt-in live BYOK demo for OpenAI, Anthropic and Gemini. The Node.js route at /api/ux-generate/ accepts same-origin HTTPS JSON and a one-request Authorization credential, limits input/output and time, and returns validated design data. It does not log or persist credentials. The loopback-only [local studio](../examples/ux-studio/README.md) remains separate. Before wider production use, configure Vercel Firewall route-specific rate limits and monitor invocation costs; per-instance concurrency is not a distributed quota.
 
 ## Updating the starter
 

@@ -7,6 +7,8 @@ import {audit} from "./accessibility.mjs";
 const root=resolve(process.argv[2]);
 const tools=resolve(process.env.RIVUNEX_BROWSER_TOOLS,"node_modules");
 const {chromium}=await import(pathToFileURL(join(tools,"playwright/index.mjs")).href);
+const deployment=JSON.parse(await readFile(new URL("../../vercel.json",import.meta.url),"utf8"));
+const uxHeaders=Object.fromEntries(deployment.headers.find(rule=>rule.source==="/docs/ux/").headers.map(header=>[header.key,header.value]));
 const files=new Map();
 const pages=[];
 for(const file of await readdir(root,{recursive:true})){
@@ -19,6 +21,7 @@ assert.ok(pages.includes("/")&&pages.includes("/docs/releases/"));
 for(const file of ["style.css","chat.css","ux.css","logo.svg","myc-platinum.svg","rivunex-mascot.webp"]){
   files.set("/"+file,{contentType:file.endsWith(".css")?"text/css":file.endsWith(".webp")?"image/webp":"image/svg+xml",body:await readFile(join(root,file))});
 }
+files.set("/__test__/axe.js",{contentType:"text/javascript",body:await readFile(join(tools,"axe-core/axe.min.js"))});
 files.set("/ux.js",{contentType:"text/javascript",body:await readFile(join(root,"ux.js"))});
 files.set("/chat.js",{contentType:"text/javascript",body:await readFile(join(root,"chat.js"))});
 files.set("/docs.js",{contentType:"text/javascript",body:await readFile(join(root,"docs.js"))});
@@ -27,7 +30,7 @@ try{
   const serve=route=>{
     const url=new URL(route.request().url());
     const file=url.origin==="https://docs.test"&&files.get(url.pathname);
-    return file?route.fulfill(file):route.abort();
+    return file?route.fulfill(url.pathname==="/docs/ux/"?{...file,headers:uxHeaders}:file):route.abort();
   };
   // A collapsed native menu must still be reachable after rotating or resizing.
   const noScript=await browser.newPage({baseURL:"https://docs.test",javaScriptEnabled:false,viewport:{width:320,height:740}});
@@ -104,6 +107,33 @@ try{
   const downloadPromise=page.waitForEvent("download");
   await studio.getByRole("button",{name:"Download TSX"}).click();
   assert.equal((await downloadPromise).suggestedFilename(),"Experience.tsx");
+  // Exercise the live UI with a synthetic one-request credential and intercepted provider response.
+  const sampleDocument=JSON.parse(await studio.locator("pre").last().textContent());
+  const fixtureKey="fixture-demo-key-1234567890";
+  let liveCalls=0;
+  await page.route("**/api/ux-generate/",async route=>{
+    liveCalls++;
+    assert.equal((await route.request().allHeaders()).authorization,"Bearer "+fixtureKey);
+    const body=route.request().postDataJSON();
+    assert.equal(body.provider,"openai");assert.equal(body.model,"fixture-model");
+    assert.ok(body.previous);assert.ok(!JSON.stringify(body).includes(fixtureKey));
+    await route.fulfill({json:{document:{...sampleDocument,title:"Live provider fixture"}}});
+  });
+  await studio.getByRole("combobox",{name:"Model",exact:true}).selectOption("openai");
+  await studio.getByLabel("Model ID",{exact:true}).fill("fixture-model");
+  const credential=studio.getByLabel("Temporary provider API key",{exact:true});
+  await credential.fill(fixtureKey);
+  await studio.getByRole("button",{name:"Generate UX"}).click();
+  await frame.getByRole("heading",{name:"Live provider fixture",exact:true}).waitFor();
+  assert.equal(await credential.inputValue(),"");
+  assert.equal(liveCalls,1);
+  assert.ok(!(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).includes(fixtureKey));
+  await page.addScriptTag({url:"/__test__/axe.js"});
+  for(const width of [320,1280]){
+    await page.setViewportSize({width,height:740});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),"Live UX Studio has horizontal overflow");
+    await audit(page,join(tools,"axe-core/axe.min.js"),"UX live controls at "+width+"px");
+  }
   await page.goto("/docs/getting-started/");
   await page.context().grantPermissions(["clipboard-read","clipboard-write"],{origin:"https://docs.test"});
   await page.getByRole("button",{name:"Copy main.tsx"}).click();
@@ -117,6 +147,7 @@ try{
   await page.setViewportSize({width:1280,height:740});
   for(const path of pages){
     await page.goto(path);
+    if(path==="/docs/ux/")await page.addScriptTag({url:"/__test__/axe.js"});
     await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
     assert.ok(await page.evaluate(()=>document.activeElement.id==="content"),"Skip link failed on "+path);

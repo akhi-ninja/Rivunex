@@ -61,7 +61,7 @@ function snippet(value,label="Example"){
   ]);
 }
 function renderBlock([kind,value,extra]){
-  if(kind==="ux")return e("div",{attrs:{id:"rivunex-ux","data-mode":"embedded"}},[p("Enable JavaScript to try the offline UX Studio, or run the local example below.")]);
+  if(kind==="ux")return e("div",{attrs:{id:"rivunex-ux","data-mode":"embedded"}},[p("Enable JavaScript to try live or offline UX Studio, or run the local example below.")]);
   if(kind==="chat")return e("div",{attrs:{id:"rivunex-chat","data-mode":"embedded"}},[
     p("Enable JavaScript to try the sample chat, or run the local example below.")
   ]);
@@ -161,7 +161,7 @@ const home=()=>e("div",{},[link("#content","Skip to content",{class:"skip"}),hea
     tag("div","ai-grid",aiFeatures.map(([title,desc])=>tag("article","ai-feature",[e("h3",{},[t(title)]),p(desc)])))
   ]),
   tag("section","features",[e("h2",{},[t("Explore Rivunex")]),
-    e("p",{},[link("/docs/ux/","Try Rivunex UX Studio →"),t(" · Experimental source preview for generating and exporting interfaces.")]),tag("div","grid",features.map(([title,desc,slug])=>tag("article","feature",[
+    e("p",{},[link("/docs/ux/","Try Rivunex UX Studio →"),t(" · Generate interfaces with OpenAI, Claude or Gemini using your own key. Try free samples.")]),tag("div","grid",features.map(([title,desc,slug])=>tag("article","feature",[
     e("h3",{},[t(title)]),p(desc),link("/docs/"+slug+"/","Read guide →",{"aria-label":"Read guide — "+title})
   ])))]),
   e("a",{attrs:{href:"https://myc.dev/",class:"platinum"}},[e("img",{attrs:{src:"/myc-platinum.svg",alt:"MYC.dev — Official Platinum Sponsor of Rivunex",width:1000,height:188}})]),
