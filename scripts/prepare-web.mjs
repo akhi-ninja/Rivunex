@@ -7,8 +7,8 @@ import {releaseFor,reviewedCandidate,stagingMode} from "./publish-web.mjs";
 const checks=["ci","security","browser","native","comparative"];
 const repo="akhi-ninja/Rivunex";
 
-// The only exception is an explicitly acknowledged, unassigned iOS runner for
-// the fixed standalone AI release. Android and every other check still pass.
+// Only the fixed standalone AI and UX releases may explicitly defer an
+// unassigned iOS runner. Android and every other check must still pass.
 function unassignedIOS(latest,read,sha){
   if(!Number.isSafeInteger(latest.id)||latest.id<1||latest.path!==".github/workflows/native.yml")return false;
   const {total_count,jobs}=read("actions/runs/"+latest.id+"/jobs?filter=latest&per_page=100");
@@ -46,7 +46,7 @@ export function checkCandidate(env,read,release=releaseFor()){
       const exact=latest?.head_sha===sha&&latest.head_branch==="main"&&latest.event==="push";
       assert.ok(exact,file+".yml must pass on this exact main push");
       if(latest.conclusion!=="success"){
-        const allowed=file==="native"&&release===releaseFor("--ai")&&env.ALLOW_UNASSIGNED_IOS==="true"&&
+        const allowed=file==="native"&&(release===releaseFor("--ai")||release===releaseFor("--ux"))&&env.ALLOW_UNASSIGNED_IOS==="true"&&
           unassignedIOS(latest,read,sha);
         assert.ok(allowed,file+".yml must pass on this exact main push");
         iosDeferred=true;
@@ -68,5 +68,5 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
   gh("run","download",process.env.CANDIDATE_RUN,"--repo",repo,"--name",release.artifact,"--dir",dir);
   await reviewedCandidate(dir,process.env.PLAN_SHA256,release);
   console.log("Verified the release plan and archives for "+release.label);
-  if(iosDeferred)console.warn("::warning::Owner approved deferring the unassigned iOS simulator for standalone AI only. Android and all other main checks passed; no iOS test result is claimed.");
+  if(iosDeferred)console.warn("::warning::Owner approved deferring the unassigned iOS simulator for standalone "+release.label+" only. Android and all other main checks passed; no iOS test result is claimed.");
 }
