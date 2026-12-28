@@ -31,7 +31,7 @@ const ux = createUXEngine({
   apiKey: process.env.OPENAI_API_KEY!
 });
 const { document } = await ux.generate({
-  prompt: "Design a commercial insurance underwriting dashboard"
+  prompt: "Design a project management dashboard"
 });
 const revision = await ux.generate({
   prompt: "Use a dark high-contrast theme and a compact layout",
