@@ -3,12 +3,14 @@ import {readFile,readdir} from "node:fs/promises";
 import {join,resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {audit} from "./accessibility.mjs";
+import {createMigrationDemoHandler} from "../../tools/migrate/src/hosted.mjs";
 
 const root=resolve(process.argv[2]);
 const tools=resolve(process.env.RIVUNEX_BROWSER_TOOLS,"node_modules");
 const {chromium}=await import(pathToFileURL(join(tools,"playwright/index.mjs")).href);
 const deployment=JSON.parse(await readFile(new URL("../../vercel.json",import.meta.url),"utf8"));
 const uxHeaders=Object.fromEntries(deployment.headers.find(rule=>rule.source==="/docs/ux/").headers.map(header=>[header.key,header.value]));
+const migrateHeaders=Object.fromEntries(deployment.headers.find(rule=>rule.source==="/migrate/").headers.map(header=>[header.key,header.value]));
 const files=new Map();
 const pages=[];
 for(const file of await readdir(root,{recursive:true})){
@@ -18,19 +20,20 @@ for(const file of await readdir(root,{recursive:true})){
   files.set(route,{contentType:"text/html; charset=utf-8",body:await readFile(join(root,file))});
 }
 assert.ok(pages.includes("/")&&pages.includes("/docs/releases/"));
-for(const file of ["style.css","chat.css","ux.css","logo.svg","myc-platinum.svg","rivunex-mascot.webp"]){
+for(const file of ["style.css","chat.css","ux.css","migrate.css","logo.svg","myc-platinum.svg","rivunex-mascot.webp"]){
   files.set("/"+file,{contentType:file.endsWith(".css")?"text/css":file.endsWith(".webp")?"image/webp":"image/svg+xml",body:await readFile(join(root,file))});
 }
 files.set("/__test__/axe.js",{contentType:"text/javascript",body:await readFile(join(tools,"axe-core/axe.min.js"))});
 files.set("/ux.js",{contentType:"text/javascript",body:await readFile(join(root,"ux.js"))});
 files.set("/chat.js",{contentType:"text/javascript",body:await readFile(join(root,"chat.js"))});
+files.set("/migrate-demo.js",{contentType:"text/javascript",body:await readFile(join(root,"migrate-demo.js"))});
 files.set("/docs.js",{contentType:"text/javascript",body:await readFile(join(root,"docs.js"))});
 const browser=await chromium.launch({headless:true});
 try{
   const serve=route=>{
     const url=new URL(route.request().url());
     const file=url.origin==="https://docs.test"&&files.get(url.pathname);
-    return file?route.fulfill(url.pathname==="/docs/ux/"?{...file,headers:uxHeaders}:file):route.abort();
+    return file?route.fulfill(url.pathname==="/docs/ux/"?{...file,headers:uxHeaders}:url.pathname==="/migrate/"?{...file,headers:migrateHeaders}:file):route.abort();
   };
   // A collapsed native menu must still be reachable after rotating or resizing.
   const noScript=await browser.newPage({baseURL:"https://docs.test",javaScriptEnabled:false,viewport:{width:320,height:740}});
@@ -81,6 +84,9 @@ try{
   await studio.getByRole("button",{name:"Project dashboard",exact:true}).waitFor();
   assert.equal(await studio.locator("iframe").getAttribute("sandbox"),"");
   assert.equal(await studio.locator("select").inputValue(),"demo");
+  await studio.getByRole("button",{name:"Product landing page",exact:true}).click();
+  await studio.getByRole("button",{name:"Generate UX"}).click();
+  await frame.getByRole("heading",{name:"Build better experiences",exact:true}).waitFor();
   await studio.getByRole("button",{name:"Customer intake"}).click();
   await studio.getByRole("button",{name:"Generate UX"}).click();
   await frame.getByRole("heading",{name:"Customer intake",exact:true}).waitFor();
@@ -136,6 +142,38 @@ try{
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),"Live UX Studio has horizontal overflow");
     await audit(page,join(tools,"axe-core/axe.min.js"),"UX live controls at "+width+"px");
   }
+  await page.goto("/migrate/");
+  const migrateHandler=createMigrationDemoHandler({env:{}});
+  await page.route("**/api/migrate-demo/",async route=>{
+    const response=await migrateHandler(new Request("https://www.rivunex.org/api/migrate-demo/",{
+      method:"POST",headers:{origin:"https://www.rivunex.org","content-type":"application/json"},body:route.request().postData()
+    }));
+    await route.fulfill({status:response.status,json:await response.json()});
+  });
+  const migrate=page.getByRole("region",{name:"Live migration demo"});
+  const runMigration=migrate.getByRole("button",{name:"Run migration"});
+  for(const name of ["React source","Rivunex output"]){
+    assert.equal(await migrate.getByRole("region",{name,exact:true}).getAttribute("tabindex"),"0");
+  }
+  await runMigration.click();
+  await migrate.getByText("Candidate generated. Static compiler and structure checks passed.").waitFor();
+  assert.equal(await migrate.locator('[data-status="passed"]').count(),6);
+  assert.match(await migrate.locator("#migration-output").textContent(),/count\.update/);
+  const candidateDownload=page.waitForEvent("download");
+  await migrate.getByRole("button",{name:"Download App.tsx"}).click();
+  assert.equal((await candidateDownload).suggestedFilename(),"App.tsx");
+  await migrate.getByLabel("React example").selectOption("unsupported");
+  await runMigration.click();
+  await migrate.getByText("Review required. No candidate generated.").waitFor();
+  assert.ok(await migrate.getByRole("button",{name:"Download App.tsx"}).isDisabled());
+  assert.ok(await migrate.getByRole("button",{name:"Download report JSON"}).isEnabled());
+  // The migration page enforces script-src self; load the test-only axe script from that origin.
+  await page.addScriptTag({url:"/__test__/axe.js"});
+  for(const width of [320,1280]){
+    await page.setViewportSize({width,height:740});
+    assert.ok(await page.evaluate(()=>[document.documentElement,...document.querySelectorAll("pre")].every(node=>node.scrollWidth<=node.clientWidth+1)),"Migration demo overflow at "+width);
+    await audit(page,join(tools,"axe-core/axe.min.js"),"Migration demo at "+width+"px");
+  }
   await page.goto("/docs/getting-started/");
   await page.context().grantPermissions(["clipboard-read","clipboard-write"],{origin:"https://docs.test"});
   await page.getByRole("button",{name:"Copy main.tsx"}).click();
@@ -149,7 +187,7 @@ try{
   await page.setViewportSize({width:1280,height:740});
   for(const path of pages){
     await page.goto(path);
-    if(path==="/docs/ux/")await page.addScriptTag({url:"/__test__/axe.js"});
+    if(path==="/docs/ux/"||path==="/migrate/")await page.addScriptTag({url:"/__test__/axe.js"});
     await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
     assert.ok(await page.evaluate(()=>document.activeElement.id==="content"),"Skip link failed on "+path);

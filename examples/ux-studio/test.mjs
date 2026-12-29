@@ -55,6 +55,8 @@ test("embedded studio switches sample layouts, revises theme, and exports withou
     const button=name=>[...root.querySelectorAll("button")].find(b=>b.textContent===name);
     const frame=root.querySelector("iframe");
     assert.equal(frame.getAttribute("sandbox"),"");assert.match(frame.srcdoc,/Project management/);assert.match(frame.srcdoc,/Active projects/);assert.match(frame.srcdoc,/Website redesign/);assert.ok(button("Project dashboard"));
+    button("Product landing page").click();button("Generate UX").click();
+    assert.match(frame.srcdoc,/Build better experiences/);assert.match(frame.srcdoc,/From idea to production/);
     button("Customer intake").click();button("Generate UX").click();
     assert.match(frame.srcdoc,/Customer intake/);assert.match(frame.srcdoc,/readonly/i);
     button("Mobile").click();assert.equal(button("Mobile").getAttribute("aria-pressed"),"true");assert.ok(frame.parentElement.classList.contains("ux-mobile"));
