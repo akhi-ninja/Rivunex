@@ -26,6 +26,7 @@ for(const file of ["style.css","chat.css","ux.css","migrate.css","logo.svg","myc
 files.set("/__test__/axe.js",{contentType:"text/javascript",body:await readFile(join(tools,"axe-core/axe.min.js"))});
 files.set("/ux.js",{contentType:"text/javascript",body:await readFile(join(root,"ux.js"))});
 files.set("/chat.js",{contentType:"text/javascript",body:await readFile(join(root,"chat.js"))});
+files.set("/migration-preview.js",{contentType:"text/javascript",body:await readFile(join(root,"migration-preview.js"))});
 files.set("/migrate-demo.js",{contentType:"text/javascript",body:await readFile(join(root,"migrate-demo.js"))});
 files.set("/docs.js",{contentType:"text/javascript",body:await readFile(join(root,"docs.js"))});
 const browser=await chromium.launch({headless:true});
@@ -152,21 +153,38 @@ try{
   });
   const migrate=page.getByRole("region",{name:"Live migration demo"});
   const runMigration=migrate.getByRole("button",{name:"Run migration"});
-  for(const name of ["React source","Rivunex output"]){
-    assert.equal(await migrate.getByRole("region",{name,exact:true}).getAttribute("tabindex"),"0");
+  for(const framework of ["React","Vue","Angular"]){
+    await migrate.getByLabel("Source framework").selectOption(framework);
+    await migrate.getByLabel("Example",{exact:true}).selectOption("project");
+    await runMigration.click();
+    await migrate.getByText("Migration complete. Try the same actions in both panels.").waitFor();
+    assert.equal(await migrate.locator('[data-status="passed"]').count(),6);
+    for(const id of ["migration-before","migration-after"]){
+      const app=migrate.locator("#"+id);
+      await app.getByRole("button",{name:"Approve project"}).click();
+      assert.ok(await app.getByRole("button",{name:"Approve project"}).isDisabled());
+      await app.getByRole("button",{name:"Resolve one review"}).click();
+      assert.ok(await app.getByText("Pending reviews: 7").isVisible());
+      assert.ok(await app.getByText("Reviewed",{exact:true}).isVisible());
+    }
+    await migrate.getByText("View original and converted code").click();
+    for(const name of [framework+" source","Rivunex output"]){
+      assert.equal(await migrate.getByRole("region",{name,exact:true}).getAttribute("tabindex"),"0");
+    }
+    assert.match(await migrate.locator("#migration-output").textContent(),/signal\(/);
+    await migrate.getByText("View original and converted code").click();
   }
-  await runMigration.click();
-  await migrate.getByText("Candidate generated. Static compiler and structure checks passed.").waitFor();
-  assert.equal(await migrate.locator('[data-status="passed"]').count(),6);
-  assert.match(await migrate.locator("#migration-output").textContent(),/count\.update/);
   const candidateDownload=page.waitForEvent("download");
   await migrate.getByRole("button",{name:"Download App.tsx"}).click();
   assert.equal((await candidateDownload).suggestedFilename(),"App.tsx");
-  await migrate.getByLabel("React example").selectOption("unsupported");
-  await runMigration.click();
-  await migrate.getByText("Review required. No candidate generated.").waitFor();
-  assert.ok(await migrate.getByRole("button",{name:"Download App.tsx"}).isDisabled());
-  assert.ok(await migrate.getByRole("button",{name:"Download report JSON"}).isEnabled());
+  for(const framework of ["React","Vue","Angular"]){
+    await migrate.getByLabel("Source framework").selectOption(framework);
+    await migrate.getByLabel("Example",{exact:true}).selectOption("unsupported");
+    await runMigration.click();
+    await migrate.getByText("Review required. No candidate generated.").waitFor();
+    assert.ok(await migrate.getByRole("button",{name:"Download App.tsx"}).isDisabled());
+    assert.ok(await migrate.getByRole("button",{name:"Download report JSON"}).isEnabled());
+  }
   // The migration page enforces script-src self; load the test-only axe script from that origin.
   await page.addScriptTag({url:"/__test__/axe.js"});
   for(const width of [320,1280]){
@@ -202,3 +220,4 @@ try{
   }
   console.log("Verified skip links, reflow and accessibility on",pages.length,"documentation pages at two widths");
 }finally{await browser.close();}
+

@@ -159,11 +159,14 @@ for(const path of pages){
  const isMigration=path===join(root,"migrate/index.html");
  assert.ok(doc.querySelector('header a[href="/migrate/"]'));
  assert.equal(Boolean(doc.querySelector('script[src="/migrate-demo.js"]')),isMigration);
+ assert.equal(Boolean(doc.querySelector('script[src="/migration-preview.js"]')),isMigration);
  assert.equal(Boolean(doc.querySelector('link[href="/migrate.css"]')),isMigration);
  if(isMigration){
    assert.equal(doc.querySelector('header a[href="/migrate/"]').getAttribute("aria-current"),"page");
    assert.deepEqual([...doc.querySelectorAll("#migration-agents [data-stage]")].map(x=>x.getAttribute("data-stage")),["Discovery","Migration","Integration","UX","Testing","Repair"]);
    assert.equal(doc.querySelectorAll("#migration-sample option").length,3);
+   assert.deepEqual([...doc.querySelectorAll("#migration-framework option")].map(x=>x.value),["React","Vue","Angular"]);
+   assert.ok(doc.querySelector("#migration-before")&&doc.querySelector("#migration-after"));
    assert.ok(doc.querySelector("#migration-download[disabled]"));
    assert.ok(doc.querySelector("#migration-report[disabled]"));
    assert.match(doc.querySelector("main").textContent,/Not yet on npm/);
@@ -261,3 +264,4 @@ assert.ok(robots.includes("Sitemap: "+siteOrigin+"/sitemap.xml"));
 assert.ok(robots.split("\n").includes(hidden?"Disallow: /":"Allow: /"));
 if(!hidden)assert.doesNotMatch(robots,/^Disallow: \/$/m);
 console.log("Verified",pages.length,"pages, starter ZIP, npm links, internal navigation, creator attribution, social card JPEG and search metadata, sitemap and preliminary accessibility checks");
+

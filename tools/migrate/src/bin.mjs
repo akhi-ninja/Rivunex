@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 import {readProject,writeCandidate} from "./project.mjs";
-import {migrateReact} from "./workflow.mjs";
+import {migrate} from "./workflow.mjs";
 import {createReview} from "./ai.mjs";
 
 const HELP=`Rivunex AI Migrate (experimental 0.1.0; source preview)
-  rivunex-migrate analyze <react-project-or-tsx-file> [--json]
-  rivunex-migrate migrate <react-project-or-tsx-file> --out <new-directory> [--json]
+  rivunex-migrate analyze <react-project-or-component-file> [--json]
+  rivunex-migrate migrate <react-project-or-component-file> --out <new-directory> [--json]
   Optional for either command: --ai --provider openai|anthropic|gemini --model <id> --allow-source-sharing
   No model calls by default. No execution of source, installs, overwrite, or deployment.
   Exit 0 = static candidate; 2 = review required; 1 = invalid input or error.`;
@@ -24,7 +24,7 @@ export async function main(args){
   if(!options["--ai"]&&(options["--provider"]||options["--model"]||options["--allow-source-sharing"]))throw Error("AI options require --ai");
   const advise=options["--ai"]?createReview({provider:options["--provider"],model:options["--model"],allowSourceSharing:!!options["--allow-source-sharing"]}):undefined;
   const project=await readProject(input);
-  const result=await migrateReact({...project,advise});
+  const result=await migrate({...project,advise});
   let output=null;
   if(command==="migrate"&&result.status==="candidate")output=await writeCandidate(options["--out"],project,result);
   if(options["--json"])console.log(JSON.stringify({...result,output},null,2));
@@ -39,3 +39,4 @@ export async function main(args){
   return result.status==="candidate"?0:2;
 }
 main(process.argv.slice(2)).then(code=>{process.exitCode=code},error=>{console.error(error instanceof Error?error.message:"Migration failed");process.exitCode=1;});
+

@@ -1,6 +1,6 @@
-# Rivunex AI Migrate — React source preview
+# Rivunex AI Migrate — React, Vue and Angular source preview
 
-**Experimental 0.1.0, private and not published to npm.** This independent tool lives outside the stable packages and release pipelines. React is the first adapter; Vue, Angular, Svelte, legacy frameworks and multi-component apps need future adapter work.
+**Experimental 0.1.0, private and not published to npm.** This independent tool lives outside the stable packages and release pipelines. React supports a narrow project layout; Vue and Angular support a conservative single-component subset. Svelte, legacy frameworks and multi-component apps need future adapter work.
 
 ## Start locally
 
@@ -11,9 +11,11 @@ npm ci --ignore-scripts
 npm run build
 node tools/migrate/src/bin.mjs analyze ./react-app
 node tools/migrate/src/bin.mjs migrate ./react-app --out ./rivunex-app
+node tools/migrate/src/bin.mjs migrate ./App.vue --out ./rivunex-vue
+node tools/migrate/src/bin.mjs migrate ./app.component.ts --out ./rivunex-angular
 ```
 
-The input can be a single App.tsx/App.jsx or a simple React/Vite project. The CLI creates a new output directory (parent must exist) and never overwrites your project or an existing destination. It does not execute the source, install dependencies, or deploy. Add `--json` for a machine-readable report. Exit 0 means static candidate; 2 means review required; 1 means invalid input or error.
+The input can be a single App.tsx/App.jsx, a simple React/Vite project, a Vue .vue file or Angular .ts component. Vue and Angular project folders are not supported yet. The CLI creates a new output directory (parent must exist) and never overwrites your project or an existing destination. It does not execute the source, install dependencies, or deploy. Add `--json` for a machine-readable report. Exit 0 means static candidate; 2 means review required; 1 means invalid input or error.
 
 A project must have exactly one src/App.tsx or App.jsx, one src/main.tsx or main.jsx, React and React DOM as the only runtime dependencies, a simple Vite HTML shell, and optional local asset-free CSS. The accepted root entry is the standard single App render, optionally StrictMode, with one-line imports:
 
@@ -29,14 +31,21 @@ A standard Vite React plugin configuration or no Vite configuration is accepted.
 
 Supported components have a default-exported zero-prop App function with primitive literal useState, scalar expressions, native JSX from an allowlist, and inline button callbacks with one setter. Custom components, effects, refs, complex state, props, router, API calls, context, form behavior, and unsupported JSX are flagged for review. Read the report rather than assuming full React compatibility.
 
+## Vue and Angular component previews
+
+- Vue: a single <code>&lt;script setup lang="ts"&gt;</code> (or untyped script setup), importing only `ref`, with primitive literal state declarations and one native template root. Supports scalar interpolation, static allowlisted attributes, `:disabled` / `:hidden`, and `@click` assignments on buttons.
+- Angular: one exported `App` or `AppComponent` importing only `Component`, with `selector: "app-root"`, `standalone: true`, an inline literal template and primitive untyped fields. Supports scalar interpolation, static allowlisted attributes, `[disabled]` / `[hidden]`, and `(click)` assignments on buttons.
+- Both are parsed into a validated native template intermediate; the same Rivunex compiler and structure checks run afterward. Directives, loops, conditionals that change DOM structure, nested components, services, effects, external styles/templates, and additional imports require review. Do not remove features merely to pass conversion.
+- The hosted demo shows an independent interactive reference of the source sample and a real build-time compiled Rivunex candidate. It does not execute the original framework runtime or arbitrary API code. The preview bundle only mounts known samples whose generated code digest matches the actual migration response.
+
 ## Six coordinated agents
 The Rivunex AI workflow gives each stage the previous stage's result.
-1. **Discovery:** parses React source and records unsupported constructs.
+1. **Discovery:** parses source components and records unsupported constructs.
 2. **Migration:** constructs a deterministic signal-based candidate.
 3. **Integration:** checks dependency, entry-point and stylesheet constraints.
-4. **UX:** compares native JSX structure and text/attribute positions.
+4. **UX:** compares normalized native template structure and text/attribute positions.
 5. **Testing:** invokes the Rivunex compiler; verifies structure.
-6. **Repair:** normalizes known React attribute aliases, recompiles and blocks remaining issues.
+6. **Repair:** normalizes known attribute aliases, recompiles and blocks remaining issues.
 
 These are bounded workflow agents, not six paid LLM calls. The hosted [sample demo](https://www.rivunex.org/migrate/) runs the same workflow on built-in fixtures without provider keys or arbitrary source uploads.
 
@@ -62,3 +71,4 @@ Run original-vs-migrated tests, browser interactions, CSS and accessibility revi
 
 ## Tests
 After the root build: `node --test tools/migrate/test/*.test.mjs`.
+
