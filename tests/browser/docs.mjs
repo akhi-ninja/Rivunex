@@ -159,6 +159,8 @@ try{
   await migrate.getByText("Review required. No candidate generated.").waitFor();
   assert.ok(await migrate.getByRole("button",{name:"Download App.tsx"}).isDisabled());
   assert.ok(await migrate.getByRole("button",{name:"Download report JSON"}).isEnabled());
+  // The migration page enforces script-src self; load the test-only axe script from that origin.
+  await page.addScriptTag({url:"/__test__/axe.js"});
   for(const width of [320,1280]){
     await page.setViewportSize({width,height:740});
     assert.ok(await page.evaluate(()=>[document.documentElement,...document.querySelectorAll("pre")].every(node=>node.scrollWidth<=node.clientWidth+1)),"Migration demo overflow at "+width);
@@ -177,7 +179,7 @@ try{
   await page.setViewportSize({width:1280,height:740});
   for(const path of pages){
     await page.goto(path);
-    if(path==="/docs/ux/")await page.addScriptTag({url:"/__test__/axe.js"});
+    if(path==="/docs/ux/"||path==="/migrate/")await page.addScriptTag({url:"/__test__/axe.js"});
     await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
     assert.ok(await page.evaluate(()=>document.activeElement.id==="content"),"Skip link failed on "+path);
