@@ -147,6 +147,9 @@ try{
   });
   const migrate=page.getByRole("region",{name:"Live migration demo"});
   const runMigration=migrate.getByRole("button",{name:"Run migration"});
+  for(const name of ["React source","Rivunex output"]){
+    assert.equal(await migrate.getByRole("region",{name,exact:true}).getAttribute("tabindex"),"0");
+  }
   await runMigration.click();
   await migrate.getByText("Candidate generated. Static compiler and structure checks passed.").waitFor();
   assert.equal(await migrate.locator('[data-status="passed"]').count(),6);

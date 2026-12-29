@@ -37,8 +37,8 @@ export function migrationPage(header,footer){
           tag("b","migrate-stage-name",[t(name)]),tag("span","migrate-stage-state",[t("Pending")]),tag("p","migrate-stage-detail",[t(["Scan React","Convert supported AST","Review dependencies","Compare JSX structure","Compile candidate","Normalize & recheck"][i])])
         ]))),
         tag("div","migrate-code-grid",[
-          tag("section","migrate-code-panel",[e("h3",{},[t("React source")]),e("pre",{},[e("code",{attrs:{id:"migration-source"}},[t(examples.counter.source)])])]),
-          tag("section","migrate-code-panel",[e("h3",{},[t("Rivunex output")]),e("pre",{},[e("code",{attrs:{id:"migration-output"}},[t("Run migration to see the generated candidate.")])])])
+          tag("section","migrate-code-panel",[e("h3",{attrs:{id:"migration-source-title"}},[t("React source")]),e("pre",{attrs:{tabindex:0,role:"region","aria-labelledby":"migration-source-title"}},[e("code",{attrs:{id:"migration-source"}},[t(examples.counter.source)])])]),
+          tag("section","migrate-code-panel",[e("h3",{attrs:{id:"migration-output-title"}},[t("Rivunex output")]),e("pre",{attrs:{tabindex:0,role:"region","aria-labelledby":"migration-output-title"}},[e("code",{attrs:{id:"migration-output"}},[t("Run migration to see the generated candidate.")])])])
         ]),
         tag("div","migrate-result",[
           e("h3",{},[t("Migration report")]),e("p",{attrs:{id:"migration-verification"}},[t("Results will appear here. A compiler pass does not guarantee runtime or visual parity.")]),

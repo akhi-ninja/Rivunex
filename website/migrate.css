@@ -15,6 +15,7 @@
 .migrate-agents li[data-status=blocked],.migrate-agents li[data-status=review]{border-color:#b28b51;background:#2b251b}.migrate-agents li[data-status=blocked] .migrate-stage-state,.migrate-agents li[data-status=review] .migrate-stage-state{color:#ffe0a2}
 .migrate-code-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.migrate-code-panel{min-width:0;border:1px solid var(--line);background:#080d19;border-radius:12px;overflow:hidden}
 .migrate-code-panel h3{font-size:1rem;margin:0;padding:.85rem 1rem;background:#1a293d;border-bottom:1px solid var(--line)}.migrate-code-panel pre{border:0;margin:0;padding:1rem;min-height:340px;max-height:540px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.82rem}
+.migrate-code-panel pre:focus-visible{outline:3px solid #f4c85b;outline-offset:-3px}
 .migrate-result{padding-top:1rem}.migrate-result h3{margin-bottom:.4rem}.migrate-result p,.migrate-result li{color:var(--muted);overflow-wrap:anywhere}.migrate-result .actions{margin:1.25rem 0 0}
 .migrate-section{padding:2.3rem 0;border-bottom:1px solid var(--line)}.migrate-section h2{margin:0 0 1rem}.migrate-section pre{max-width:100%}
 @media(max-width:1020px){.migrate-agents{grid-template-columns:repeat(3,minmax(0,1fr))}}
