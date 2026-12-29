@@ -79,9 +79,14 @@ try{
   await page.goto("/docs/ux/");
   const studio=page.locator("#rivunex-ux");
   const frame=studio.frameLocator('iframe[title="Sandboxed generated UX preview"]');
-  await frame.getByRole("heading",{name:"Commercial insurance",exact:true}).waitFor();
+  await frame.getByRole("heading",{name:"Project management",exact:true}).waitFor();
+  await frame.getByText("Active projects",{exact:true}).waitFor();
+  await studio.getByRole("button",{name:"Project dashboard",exact:true}).waitFor();
   assert.equal(await studio.locator("iframe").getAttribute("sandbox"),"");
   assert.equal(await studio.locator("select").inputValue(),"demo");
+  await studio.getByRole("button",{name:"Product landing page",exact:true}).click();
+  await studio.getByRole("button",{name:"Generate UX"}).click();
+  await frame.getByRole("heading",{name:"Build better experiences",exact:true}).waitFor();
   await studio.getByRole("button",{name:"Customer intake"}).click();
   await studio.getByRole("button",{name:"Generate UX"}).click();
   await frame.getByRole("heading",{name:"Customer intake",exact:true}).waitFor();

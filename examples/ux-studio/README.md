@@ -12,7 +12,7 @@ npm run build
 npm run dev:ux
 ```
 
-Open http://127.0.0.1:4321. Choose the sample dashboard, product landing page or intake form; revise with "dark", "light", or "compact"; toggle desktop/mobile; download TSX, CSS and JSON. For real model calls, configure any subset of these environment variables in the **local shell or a secure environment** before starting the studio:
+Open http://127.0.0.1:4321. Choose the project management dashboard, product landing page or customer intake form; revise with "dark", "light", or "compact"; toggle desktop/mobile; download TSX, CSS and JSON. For real model calls, configure any subset of these environment variables in the **local shell or a secure environment** before starting the studio:
 
 | Provider | Model variable | Credential variable | Optional/configured URL |
 | --- | --- | --- | --- |

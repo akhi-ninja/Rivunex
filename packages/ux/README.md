@@ -8,7 +8,7 @@ npm install @rivunex/ux@0.1.0
 
 Workspace manifests use the existing private development version. This SDK uses published @rivunex/ai 1.2.0 and web core 1.0.0.
 
-Generate a responsive visual prototype using a validated UX document, the Rivunex renderer/compiler and any compatible Rivunex AI client. Change providers without changing your document or export format.
+Generate a responsive visual prototype using a validated UX document, the Rivunex renderer/compiler and any compatible Rivunex AI client. Create dashboards, product pages and intake forms across industries. Change providers without changing your document or export format.
 
 ## Start from a source checkout
 
@@ -31,7 +31,7 @@ const ux = createUXEngine({
   apiKey: process.env.OPENAI_API_KEY!
 });
 const { document } = await ux.generate({
-  prompt: "Design a commercial insurance underwriting dashboard"
+  prompt: "Design a project management dashboard"
 });
 const revision = await ux.generate({
   prompt: "Use a dark high-contrast theme and a compact layout",

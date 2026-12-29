@@ -175,6 +175,7 @@ export const sections=[
 ["code","import { analyzeModule } from \"@rivunex/compiler/analysis\";\nconst manifest = analyzeModule(\"const App=()=> <main>Hello</main>\");"]]},
 {slug:"ux",title:"UX Studio",group:"Beyond the browser",description:"Generate responsive visual prototypes with Rivunex UX Studio using OpenAI, Claude or Gemini. Export editable Rivunex TSX, CSS and JSON.",blocks:[
 ["p","Rivunex UX 0.1.0 is an independent experimental SDK available on npm. Create validated visual prototypes and export editable Rivunex TSX, CSS and JSON. Designs are data, not model-generated executable code."],
+["p","Explore three free scripted examples: a project management dashboard, a product landing page and a customer intake form. With a live model, describe a supported interface for any industry, such as a retail inventory dashboard, a school event page or a restaurant reservation prototype."],
 ["ux"],
 ["h","Generate with a live model"],
 ["p","Select OpenAI, Anthropic Claude or Google Gemini, enter a model ID available in your provider account and a dedicated temporary API key, then describe your interface and select Generate UX. Your key is sent over HTTPS for one request and cleared from the field. Studio does not store the key; your provider bills your account. Use the free scripted sample without a key, or run the local studio if you prefer to keep your credentials on your own machine."],
@@ -187,7 +188,7 @@ export const sections=[
 ["p","Open http://127.0.0.1:4321. Configure model IDs and credentials on your own server for OpenAI, Claude, Gemini, a loopback model or trusted compatible endpoint. The public demo supports only the three official cloud provider endpoints."],
 ["link","Local UX Studio setup","examples/ux-studio/README.md"],
 ["h","Generate and export a design"],
-["code","import { createUXEngine } from \"@rivunex/ux/server\";\nimport { exportUXSource } from \"@rivunex/ux\";\n\nconst ux = createUXEngine({ client: configuredAI });\nconst { document } = await ux.generate({\n  prompt: \"Design an insurance dashboard\"\n});\nconst { tsx, css } = exportUXSource(document);","TypeScript; server"],
+["code","import { createUXEngine } from \"@rivunex/ux/server\";\nimport { exportUXSource } from \"@rivunex/ux\";\n\nconst ux = createUXEngine({ client: configuredAI });\nconst { document } = await ux.generate({\n  prompt: \"Design a project management dashboard\"\n});\nconst { tsx, css } = exportUXSource(document);","TypeScript; server"],
 ["p","Use a trusted configured AI client or a Rivunex model router. Validate and review the prototype. Exported TSX and CSS can be edited in a Rivunex project; buttons and fields are visual placeholders, not connected workflows."],
 ["link","UX 0.1.0 release notes","docs/releases/ux-0.1.md"],["link","UX SDK reference","packages/ux/README.md"],["link","Architecture proposal","docs/rfcs/ux-engine.md"]]},
 {slug:"offline",title:"Offline synchronization",group:"Beyond the browser",description:"Persist queued mutations and recover from retries and conflicts.",blocks:[
