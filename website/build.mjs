@@ -6,6 +6,7 @@ import {element as e,text as t,escapeHTML} from "@rivunex/runtime-server";
 import api from "../compatibility/web-1.0.json" with {type:"json"};
 import {sections} from "./content.mjs";
 import {comparePath,comparison} from "./compare.mjs";
+import {migratePath,migrationPage} from "./migrate.mjs";
 import {buildChat} from "../examples/ai-chat/build.mjs";
 import {buildStudio} from "../examples/ux-studio/build.mjs";
 import {install,starterArchive,starterPath} from "./quickstart.mjs";
@@ -44,7 +45,7 @@ const nav=current=>e("nav",{attrs:{"aria-label":"Documentation",class:"sidebar"}
 const header=(current)=>tag("header","topbar",[
   e("a",{attrs:{href:"/",class:"brand"}},[e("img",{attrs:{src:"/logo.svg",alt:"",width:36,height:36}}),t("rivunex")]),
   tag("div","release-links",[link("/docs/releases/","Web "+release,{class:"preview"}),link("/docs/ai/","AI "+aiRelease,{class:"preview ai-version"})]),
-  tag("div","toplinks",[link("/docs/getting-started/","Docs"),link("/docs/packages/","Packages"),link("/docs/ux/","UX Studio"),link(comparePath,"Compare",{"aria-current":current==="compare"?"page":null}),link("/docs/releases/","Releases"),link(aboutPath,"About"),link(github,"GitHub")])
+  tag("div","toplinks",[link("/docs/getting-started/","Docs"),link("/docs/packages/","Packages"),link("/docs/ux/","UX Studio"),link(comparePath,"Compare",{"aria-current":current==="compare"?"page":null}),link(migratePath,"Migrate",{"aria-current":current==="migrate"?"page":null}),link("/docs/releases/","Releases"),link(aboutPath,"About"),link(github,"GitHub")])
 ]);
 const footer=()=>tag("footer","footer",[
   e("p",{},[t("Rivunex · Created by "),link(aboutPath,author.name),t(" · MIT license")]),
@@ -175,7 +176,7 @@ const home=()=>e("div",{},[link("#content","Skip to content",{class:"skip"}),hea
     tag("div","ai-grid",aiFeatures.map(([title,desc])=>tag("article","ai-feature",[e("h3",{},[t(title)]),p(desc)])))
   ]),
   tag("section","features",[e("h2",{},[t("Explore Rivunex")]),
-    e("p",{},[link("/docs/ux/","Try Rivunex UX Studio →"),t(" · Generate interfaces with OpenAI, Claude or Gemini using your own key. Try free samples or install "),link(uxNpm,"Rivunex UX "+uxRelease),t(" from npm.")]),tag("div","grid",features.map(([title,desc,slug])=>tag("article","feature",[
+    e("p",{},[link("/docs/ux/","Try Rivunex UX Studio →"),t(" · Generate interfaces with OpenAI, Claude or Gemini using your own key. Try free samples or install "),link(uxNpm,"Rivunex UX "+uxRelease),t(" from npm.")]),e("p",{},[link(migratePath,"Try React migration →"),t(" · Six coordinated agents and a safe source-preview CLI.")]),tag("div","grid",features.map(([title,desc,slug])=>tag("article","feature",[
     e("h3",{},[t(title)]),p(desc),link("/docs/"+slug+"/","Read guide →",{"aria-label":"Read guide — "+title})
   ])))]),
   e("a",{attrs:{href:"https://myc.dev/",class:"platinum"}},[e("img",{attrs:{src:"/myc-platinum.svg",alt:"MYC.dev — Official Platinum Sponsor of Rivunex",width:1000,height:188}})]),
@@ -211,7 +212,9 @@ const pages=[
   page(aboutPath,"Akhil Gopinath | Creator of Rivunex",
     "Meet Akhil Gopinath, creator and maintainer of Rivunex. Explore his open-source TypeScript framework, the source code and how to contribute.",about),
   page(comparePath,"Rivunex vs React, Vue, Angular & Svelte | Framework comparison",
-    "Compare Rivunex, React, Vue, Angular and Svelte: reactivity, routing, SSR, forms, AI, generative UX and mobile. Includes Silverlight migration considerations.",()=>comparison(header,footer))
+    "Compare Rivunex, React, Vue, Angular and Svelte: reactivity, routing, SSR, forms, AI, generative UX and mobile. Includes Silverlight migration considerations.",()=>comparison(header,footer)),
+  page(migratePath,"Rivunex AI Migrate | React migration CLI",
+    "Try the React-to-Rivunex AI Migrate source preview, with six coordinated migration agents, a live sample demo and CLI setup.",()=>migrationPage(header,footer))
 ];
 for(const [i,section] of sections.entries()){
   const next=sections[i+1];
@@ -230,6 +233,7 @@ const verification=token?'<meta name="google-site-verification" content="'+escap
 const assets='<link rel="icon" type="image/svg+xml" href="/logo.svg"><link rel="stylesheet" href="/style.css"><script src="/docs.js" defer></script>';
 const chat=await buildChat();
 const ux=await buildStudio();
+const migrateAssets='<link rel="stylesheet" href="/migrate.css"><script src="/migrate-demo.js" defer></script>';
 const uxAssets='<link rel="stylesheet" href="/ux.css"><script type="module" src="/ux.js"></script>';
 const chatAssets='<link rel="stylesheet" href="/chat.css"><script type="module" src="/chat.js"></script>';
 const imageTags=[
@@ -243,7 +247,7 @@ const files=site.files.map(file=>{
   if(!file.contentType.startsWith("text/html"))return file;
   const attribution=file.path==="index.html"||file.path==="about/index.html"
     ?'<meta name="author" content="'+escapeHTML(author.name)+'"><link rel="author" href="'+aboutPath+'">':"";
-  const head=attribution+(file.path==="index.html"?verification:"")+assets+(file.path==="docs/ai/index.html"?chatAssets:"")+(file.path==="docs/ux/index.html"?uxAssets:"");
+  const head=attribution+(file.path==="index.html"?verification:"")+assets+(file.path==="docs/ai/index.html"?chatAssets:"")+(file.path==="docs/ux/index.html"?uxAssets:"")+(file.path==="migrate/index.html"?migrateAssets:"");
   return {...file,content:file.content
     .replace(/<meta property="og:image"[^>]*>/,tag=>tag+"\n"+imageTags)
     .replace("</head>",imageAlt+head+"\n</head>")};
@@ -251,7 +255,7 @@ const files=site.files.map(file=>{
 files.push({path:"chat.js",contentType:"text/javascript",content:chat.script},
   {path:"chat.css",contentType:"text/css",content:chat.style},
   {path:"ux.js",contentType:"text/javascript",content:ux.script},{path:"ux.css",contentType:"text/css",content:ux.style});
-for(const [path,contentType] of [["myc-platinum.svg","image/svg+xml"],["logo.svg","image/svg+xml"],["style.css","text/css"],["docs.js","text/javascript"]]){
+for(const [path,contentType] of [["myc-platinum.svg","image/svg+xml"],["logo.svg","image/svg+xml"],["style.css","text/css"],["docs.js","text/javascript"],["migrate.css","text/css"],["migrate-demo.js","text/javascript"]]){
   files.push({path,contentType,content:await readFile(new URL(path,import.meta.url),"utf8")});
 }
 files.push({path:"rivunex-mascot.webp",contentType:"image/webp",content:await readFile(new URL("rivunex-mascot.webp",import.meta.url))});
