@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {execFileSync,spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {examples} from "../src/examples.mjs";
-import {AGENTS,migrateReact} from "../src/workflow.mjs";
+import {AGENTS,migrate,migrateReact} from "../src/workflow.mjs";
 import {readProject,writeCandidate} from "../src/project.mjs";
 import {createMigrationDemoHandler} from "../src/hosted.mjs";
 import {createReview} from "../src/ai.mjs";
@@ -29,7 +29,7 @@ test("all six stages produce real compiler-checked React conversions",async()=>{
 test("unsupported code fails closed, with all six stages reported",async()=>{
   const sources=[examples.unsupported.source,
     examples.counter.source.replace("useState(0)","useState({ n: 0 })"),
-    examples.counter.source.replace("<main className=","<Widget className=").replace("</main>","</Widget>"),
+    examples.counter.source.replace("<section className=","<Widget className=").replace("</section>","</Widget>"),
     examples.counter.source.replace('className="dashboard"','{...props}'),
     examples.counter.source.replace("Count: {count}","{count > 0}"),
     examples.counter.source.replace('type="button" onClick','type="button" onMouseOver')];
@@ -119,12 +119,12 @@ test("generated examples typecheck, production-bundle and preserve interactive b
   const nodeModules=fileURLToPath(new URL("../../../node_modules/",import.meta.url));
   const root=await mkdtemp(join(tmpdir(),"rivunex-migrate-runtime-"));
   t.after(()=>rm(root,{recursive:true,force:true}));
-  for(const key of ["counter","project"]){
-    const sourceFile=join(root,key+".tsx");
+  for(const [key,sample] of Object.entries(examples).filter(([,s])=>s.scenario!=="unsupported")){
+    const sourceFile=join(root,key+(sample.framework==="Vue"?".vue":sample.framework==="Angular"?".component.ts":".tsx"));
     await writeFile(sourceFile,examples[key].source);
     const project=await readProject(sourceFile);
     const output=join(root,key);
-    await writeCandidate(output,project,await migrateReact(project));
+    await writeCandidate(output,project,await migrate(project));
     // CI validates against the unchanged built workspace; publishing/registry
     // verification remains a separate release gate.
     await symlink(nodeModules,join(output,"node_modules"),"junction");
@@ -139,11 +139,34 @@ test("generated examples typecheck, production-bundle and preserve interactive b
       dom.window.eval(await readFile(join(assets,bundle),"utf8"));
       const d=dom.window.document,b=d.querySelectorAll("button");
       const text=()=>d.body.textContent.replace(/\s+/g," ").trim();
-      if(key==="counter"){
+      if(sample.scenario==="counter"){
         assert.match(text(),/Count: 0/);b[0].click();assert.match(text(),/Count: 1/);b[0].click();assert.match(text(),/Count: 2/);b[1].click();assert.match(text(),/Count: 0/);
       }else{
         assert.match(text(),/Pending reviews: 8/);assert.match(text(),/Needs review/);b[0].click();assert.match(text(),/Reviewed/);assert.ok(b[0].disabled);b[1].click();assert.match(text(),/Pending reviews: 7/);
       }
     }finally{dom.window.close();}
   }
+});
+
+
+test("Vue and Angular templates convert actual scalar state, while unsupported syntax fails closed",async()=>{
+  for(const [id,sample] of Object.entries(examples)){
+    const result=await migrate(sample);
+    assert.equal(result.framework,sample.framework);
+    assert.deepEqual(result.stages.map(s=>s.name),AGENTS);
+    if(sample.scenario==="unsupported"){assert.equal(result.status,"review-required");assert.equal(result.code,null);continue;}
+    assert.equal(result.status,"candidate",id+JSON.stringify(result.issues));
+    assert.equal(result.compiler.passed,true);
+    assert.ok(result.stages.every(s=>s.status==="passed"));
+    assert.doesNotMatch(result.code,/from ["'](?:react|vue|@angular\/core)["']/);
+  }
+  const bad=[
+    {...examples["vue-project"],source:examples["vue-project"].source.replace('@click="reviewed = true"','@click="reviewed = fetch()"')},
+    {...examples["vue-project"],source:examples["vue-project"].source.replace(':disabled="reviewed"','v-html="reviewed"')},
+    {...examples["vue-project"],source:examples["vue-project"].source+'<style>p{color:red}</style>'},
+    {...examples["angular-project"],source:examples["angular-project"].source.replace('standalone: true','standalone: true, imports: []')},
+    {...examples["angular-project"],source:examples["angular-project"].source.replace('reviewed = false;', 'reviewed = false; constructor() {}')},
+    {...examples["angular-project"],source:examples["angular-project"].source.replace('[disabled]="reviewed"','[innerHTML]="reviewed"')}
+  ];
+  for(const sample of bad){const result=await migrate(sample);assert.equal(result.status,"review-required",sample.source);assert.equal(result.code,null);}
 });

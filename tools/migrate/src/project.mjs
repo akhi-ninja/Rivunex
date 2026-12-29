@@ -2,6 +2,7 @@ import {lstat,readFile,readdir,realpath,mkdir,writeFile} from "node:fs/promises"
 import ts from "typescript";
 import {resolve,dirname,join,relative,isAbsolute,sep,basename} from "node:path";
 import {inspectReact,MAX_SOURCE} from "./react.mjs";
+import {inspectSource} from "./adapters.mjs";
 import {checkCss} from "./workflow.mjs";
 const issue=(code,message)=>({code,message,line:1,severity:"blocker"});
 const cssPath=/^\.\/[A-Za-z0-9_-]+\.css$/;
@@ -44,14 +45,16 @@ export async function readProject(input){
   const absolute=resolve(input),st=await lstat(absolute);
   if(st.isSymbolicLink())throw Error("Source cannot be a symlink");
   const real=await realpath(absolute),projectIssues=[],styles=Object.create(null),bootstrapStyles=Object.create(null);
-  let source,sourceRoot=real,mainOrder=["app"],title="Migrated Rivunex app",lang="en",base;
+  let framework="React",source,sourceRoot=real,mainOrder=["app"],title="Migrated Rivunex app",lang="en",base;
   async function style(path,target){
     if(!cssPath.test(path))return;
     try{const value=await read(join(base,path));if(!checkCss(value))throw Error("CSS needs review");target[path]=value;}
     catch{projectIssues.push(issue("CSS_INTEGRATION","Missing or unsupported stylesheet "+path));}
   }
   if(st.isFile()){
-    if(!/\.(tsx|jsx)$/.test(real))throw Error("Source file must be .tsx or .jsx");
+    if(real.endsWith(".vue"))framework="Vue";
+    else if(real.endsWith(".ts"))framework="Angular";
+    else if(!/\.(tsx|jsx)$/.test(real))throw Error("Source file must be .tsx, .jsx, .vue or Angular .ts");
     source=await read(real,MAX_SOURCE);base=dirname(real);sourceRoot=null;
   }else if(st.isDirectory()){
     const manifest=JSON.parse(await read(join(real,"package.json")));
@@ -88,9 +91,9 @@ export async function readProject(input){
       if(!allowed.has(e.name)||!e.isFile()||e.isSymbolicLink())projectIssues.push(issue("EXTRA_SOURCE","Unconverted source or asset: "+e.name));
     }
   }else throw Error("Expected source file or project folder");
-  const analysis=inspectReact(source);
+  const analysis=inspectSource(framework,source);
   for(const path of analysis.css)await style(path,styles);
-  return {source,styles,bootstrapStyles,projectIssues,sourceRoot,inputPath:real,mainOrder,title,lang};
+  return {framework,source,styles,bootstrapStyles,projectIssues,sourceRoot,inputPath:real,mainOrder,title,lang};
 }
 function within(root,path){const rel=relative(root,path);return rel===""||(!isAbsolute(rel)&&rel!==".."&&!rel.startsWith(".."+sep));}
 const json=o=>JSON.stringify(o,null,2)+"\n";
@@ -120,3 +123,4 @@ export async function writeCandidate(destination,project,result){
   for(const [p,value] of Object.entries(files))await writeFile(join(root,p),value,{encoding:"utf8",flag:"wx"});
   return root;
 }
+
