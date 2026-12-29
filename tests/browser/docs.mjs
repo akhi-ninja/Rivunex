@@ -14,6 +14,12 @@ const migrateHeaders=Object.fromEntries(deployment.headers.find(rule=>rule.sourc
 const files=new Map();
 const pages=[];
 for(const file of await readdir(root,{recursive:true})){
+  if(file.startsWith("migration-project/")&&/\.(html|js|css|json|zip)$/.test(file)){
+    const route="/"+(file.endsWith("index.html")?file.slice(0,-"index.html".length):file);
+    const contentType=file.endsWith(".html")?"text/html; charset=utf-8":file.endsWith(".js")?"text/javascript":file.endsWith(".css")?"text/css":file.endsWith(".json")?"application/json":"application/zip";
+    files.set(route,{contentType,body:await readFile(join(root,file))});
+    continue;
+  }
   if(!file.endsWith("index.html"))continue;
   const route="/"+file.replaceAll("\\","/").slice(0,-"index.html".length);
   pages.push(route);
@@ -27,6 +33,7 @@ files.set("/__test__/axe.js",{contentType:"text/javascript",body:await readFile(
 files.set("/ux.js",{contentType:"text/javascript",body:await readFile(join(root,"ux.js"))});
 files.set("/chat.js",{contentType:"text/javascript",body:await readFile(join(root,"chat.js"))});
 files.set("/migration-preview.js",{contentType:"text/javascript",body:await readFile(join(root,"migration-preview.js"))});
+files.set("/migrate-project.js",{contentType:"text/javascript",body:await readFile(join(root,"migrate-project.js"))});
 files.set("/migrate-demo.js",{contentType:"text/javascript",body:await readFile(join(root,"migrate-demo.js"))});
 files.set("/docs.js",{contentType:"text/javascript",body:await readFile(join(root,"docs.js"))});
 const browser=await chromium.launch({headless:true});
@@ -151,7 +158,41 @@ try{
     }));
     await route.fulfill({status:response.status,json:await response.json()});
   });
-  const migrate=page.getByRole("region",{name:"Live migration demo"});
+  const project=page.getByRole("region",{name:"Migrate a complete React project"});
+  const sourceTree=project.locator("#project-source-files"),targetTree=project.locator("#project-target-files");
+  await sourceTree.getByRole("button",{name:"package.json",exact:true}).click();
+  assert.match(await project.locator("#project-source-code").textContent(),/"react":/);
+  await project.getByRole("button",{name:"Migrate React project"}).click();
+  await project.getByText("Project migrated. Compare all generated files and run both applications.").waitFor();
+  assert.equal(await project.locator('[data-project-stage][data-status="passed"]').count(),6);
+  assert.equal(await targetTree.getByRole("button").count(),10);
+  assert.match(await project.locator("#project-source-code").textContent(),/useState/);
+  assert.match(await project.locator("#project-target-code").textContent(),/signal\(/);
+  await sourceTree.getByRole("button",{name:"src/main.tsx",exact:true}).click();
+  assert.match(await project.locator("#project-source-code").textContent(),/createRoot/);
+  assert.match(await project.locator("#project-target-code").textContent(),/mount\(/);
+  await targetTree.getByRole("button",{name:/src\/App\.css/}).click();
+  assert.equal(await project.locator("#project-source-code").textContent(),await project.locator("#project-target-code").textContent());
+  await targetTree.getByRole("button",{name:/package\.json/}).click();
+  assert.match(await project.locator("#project-target-code").textContent(),/"@rivunex\/core"/);
+  assert.doesNotMatch(await project.locator("#project-target-code").textContent(),/"react":/);
+  for(const id of ["project-source-frame","project-target-frame"]){
+    await project.locator("#"+id).scrollIntoViewIfNeeded();
+    const app=page.frameLocator("#"+id);
+    await app.getByRole("heading",{name:"Sprint review"}).waitFor();
+    const resolveReview=app.getByRole("button",{name:"Resolve a review"});
+    const approve=app.getByRole("button",{name:"Approve release"});
+    assert.ok(await approve.isDisabled());
+    for(let i=0;i<8;i++)await resolveReview.click();
+    assert.ok(await resolveReview.isDisabled());
+    await approve.click();
+    assert.equal((await app.getByRole("status").innerText()).trim(),"Approved");
+    assert.ok(await approve.isDisabled());
+  }
+  const projectDownload=page.waitForEvent("download");
+  await project.getByRole("link",{name:"Download Rivunex project ZIP"}).click();
+  assert.equal((await projectDownload).suggestedFilename(),"rivunex-migrated.zip");
+  const migrate=page.getByRole("region",{name:"Component migration examples"});
   const runMigration=migrate.getByRole("button",{name:"Run migration"});
   for(const framework of ["React","Vue","Angular"]){
     await migrate.getByLabel("Source framework").selectOption(framework);

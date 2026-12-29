@@ -72,3 +72,7 @@ Run original-vs-migrated tests, browser interactions, CSS and accessibility revi
 ## Tests
 After the root build: `node --test tools/migrate/test/*.test.mjs`.
 
+
+### Complete React project walkthrough
+
+The [official project migration walkthrough](https://www.rivunex.org/migrate/#project-migration-demo) uses a complete, fixed React/Vite sprint-review project. Its seven source files are read by the same project reader used by the CLI, run through the six-stage workflow, then serialized into the same ten output files as local migration. Inspect the file explorer to compare the original and generated component, entry point, dependencies, styles, HTML and configuration; the complete source and target ZIPs contain exactly those files. Both embedded applications are independent production Vite builds of the real source and generated projects. The server runs the deterministic migration for each request, checks the result against the prebuilt project's complete file digest, and never executes user-provided code or makes a paid model call. This is a supported single-component React project, not unrestricted conversion of arbitrary multi-component applications. Vue and Angular remain component previews.

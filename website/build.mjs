@@ -6,6 +6,7 @@ import {element as e,text as t,escapeHTML} from "@rivunex/runtime-server";
 import api from "../compatibility/web-1.0.json" with {type:"json"};
 import {sections} from "./content.mjs";
 import {comparePath,comparison} from "./compare.mjs";
+import {buildProjectWalkthrough} from "./migrate-project-build.mjs";
 import {buildMigrationPreview} from "./migrate-preview.mjs";
 import {migratePath,migrationPage} from "./migrate.mjs";
 import {buildChat} from "../examples/ai-chat/build.mjs";
@@ -215,7 +216,7 @@ const pages=[
   page(comparePath,"Rivunex vs React, Vue, Angular & Svelte | Framework comparison",
     "Compare Rivunex, React, Vue, Angular and Svelte: reactivity, routing, SSR, forms, AI, generative UX and mobile. Includes Silverlight migration considerations.",()=>comparison(header,footer)),
   page(migratePath,"Rivunex AI Migrate | React, Vue & Angular migration CLI",
-    "Try React, Vue and Angular to Rivunex migrations, with six coordinated migration agents, a live sample demo and CLI setup.",()=>migrationPage(header,footer))
+    "Migrate a complete React project to Rivunex and compare the original and generated files and running apps. Vue and Angular component examples, six agents and CLI setup.",()=>migrationPage(header,footer))
 ];
 for(const [i,section] of sections.entries()){
   const next=sections[i+1];
@@ -235,7 +236,8 @@ const assets='<link rel="icon" type="image/svg+xml" href="/logo.svg"><link rel="
 const chat=await buildChat();
 const ux=await buildStudio();
 const migratePreview=await buildMigrationPreview();
-const migrateAssets='<link rel="stylesheet" href="/migrate.css"><script src="/migration-preview.js" defer></script><script src="/migrate-demo.js" defer></script>';
+const projectWalkthrough=await buildProjectWalkthrough();
+const migrateAssets='<link rel="stylesheet" href="/migrate.css"><script src="/migration-preview.js" defer></script><script src="/migrate-demo.js" defer></script><script src="/migrate-project.js" defer></script>';
 const uxAssets='<link rel="stylesheet" href="/ux.css"><script type="module" src="/ux.js"></script>';
 const chatAssets='<link rel="stylesheet" href="/chat.css"><script type="module" src="/chat.js"></script>';
 const imageTags=[
@@ -254,11 +256,12 @@ const files=site.files.map(file=>{
     .replace(/<meta property="og:image"[^>]*>/,tag=>tag+"\n"+imageTags)
     .replace("</head>",imageAlt+head+"\n</head>")};
 });
+files.push(...projectWalkthrough);
 files.push({path:"migration-preview.js",contentType:"text/javascript",content:migratePreview},
   {path:"chat.js",contentType:"text/javascript",content:chat.script},
   {path:"chat.css",contentType:"text/css",content:chat.style},
   {path:"ux.js",contentType:"text/javascript",content:ux.script},{path:"ux.css",contentType:"text/css",content:ux.style});
-for(const [path,contentType] of [["myc-platinum.svg","image/svg+xml"],["logo.svg","image/svg+xml"],["style.css","text/css"],["docs.js","text/javascript"],["migrate.css","text/css"],["migrate-demo.js","text/javascript"]]){
+for(const [path,contentType] of [["myc-platinum.svg","image/svg+xml"],["logo.svg","image/svg+xml"],["style.css","text/css"],["docs.js","text/javascript"],["migrate.css","text/css"],["migrate-demo.js","text/javascript"],["migrate-project.js","text/javascript"]]){
   files.push({path,contentType,content:await readFile(new URL(path,import.meta.url),"utf8")});
 }
 files.push({path:"rivunex-mascot.webp",contentType:"image/webp",content:await readFile(new URL("rivunex-mascot.webp",import.meta.url))});

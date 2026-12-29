@@ -1,6 +1,7 @@
 import {element as e,text as t} from "@rivunex/runtime-server";
 import {sourceURL} from "./metadata.mjs";
 import {examples} from "../tools/migrate/src/examples.mjs";
+import {projectMigrationDemo} from "./migrate-project-page.mjs";
 import {AGENTS} from "../tools/migrate/src/workflow.mjs";
 const tag=(name,cls,children)=>e(name,{attrs:{class:cls}},children);
 const p=value=>e("p",{},[t(value)]);
@@ -21,17 +22,18 @@ export function migrationPage(header,footer){
       tag("section","migrate-intro",[
         tag("div","migrate-intro-copy",[
           tag("p","eyebrow",[t("RIVUNEX AI MIGRATE · SOURCE PREVIEW")]),
-          e("h1",{},[t("Switch frameworks. Keep your workflows.")]),
-          tag("p","lead",[t("See React, Vue and Angular code become an interactive Rivunex application. Six coordinated agents discover state, migrate the interface, check integrations, validate and repair the result.")]),
-          tag("div","actions",[link("#migration-demo","Try migration demo",{class:"primary"}),link(sourceURL("tools/migrate/README.md"),"CLI setup & limitations",{class:"secondary"})])
+          e("h1",{},[t("From React project to Rivunex app.")]),
+          tag("p","lead",[t("See a complete React project migrate into a working Rivunex app. Inspect every generated file, compare code, run both production builds and download the new project. Vue and Angular component migrations are also available.")]),
+          tag("div","actions",[link("#project-migration-demo","Try project migration",{class:"primary"}),link(sourceURL("tools/migrate/README.md"),"CLI setup & limitations",{class:"secondary"})])
         ]),
         tag("aside","migrate-release",[
           e("h2",{},[t("Migrate with confidence")]),p("React · Vue · Angular"),
           p("Your source remains untouched. Unsupported code is flagged, not silently rewritten. Optional AI review runs locally with your own provider key. Experimental 0.1.0 source preview. Not yet on npm.")
         ])
       ]),
+      projectMigrationDemo(),
       e("section",{attrs:{id:"migration-demo",class:"migrate-demo","aria-labelledby":"migration-demo-title"}},[
-        e("h2",{attrs:{id:"migration-demo-title"}},[t("Live migration demo")]),
+        e("h2",{attrs:{id:"migration-demo-title"}},[t("Component migration examples")]),
         p("Choose a framework, run migration, then try the same actions in both panels. The right panel runs a real Rivunex candidate built from the selected sample."),
         tag("div","migrate-control-row",[
           select("migration-framework","Source framework",[["React","React"],["Vue","Vue"],["Angular","Angular"]]),

@@ -97,12 +97,10 @@ export async function readProject(input){
 }
 function within(root,path){const rel=relative(root,path);return rel===""||(!isAbsolute(rel)&&rel!==".."&&!rel.startsWith(".."+sep));}
 const json=o=>JSON.stringify(o,null,2)+"\n";
-export async function writeCandidate(destination,project,result){
+// Shared with the hosted, fixed project walkthrough. Serialize exactly the
+// same file set as the CLI, without executing or installing any source.
+export function candidateFiles(project,result){
   if(result.status!=="candidate"||!result.code||result.issues.length)throw Error("Blocked migration cannot create output.");
-  const requested=resolve(destination);
-  // Resolve parent before reserving a new directory; never write into the input tree or overwrite.
-  const root=join(await realpath(dirname(requested)),basename(requested));
-  if(project.sourceRoot&&within(project.sourceRoot,root)||root===project.inputPath)throw Error("Output must be outside the source project");
   const manifest={name:"rivunex-migrated",private:true,type:"module",scripts:{dev:"vite",build:"tsc --noEmit && vite build",preview:"vite preview"},dependencies:{"@rivunex/core":"1.0.0","@rivunex/runtime-dom":"1.0.0"},devDependencies:{"@rivunex/compiler":"1.0.0","@rivunex/vite":"1.0.0",typescript:"5.9.3",vite:"8.4.2"}};
   const appImports=project.mainOrder.map(s=>s==="app"?'import App from "./App";':'import '+JSON.stringify(s)+';').join("\n");
   const files={
@@ -116,6 +114,15 @@ export async function writeCandidate(destination,project,result){
     if(!cssPath.test(path)||!checkCss(value))throw Error("Invalid CSS output");
     files["src/"+path.slice(2)]=value;
   }
+  return files;
+}
+export async function writeCandidate(destination,project,result){
+  if(result.status!=="candidate"||!result.code||result.issues.length)throw Error("Blocked migration cannot create output.");
+  const requested=resolve(destination);
+  // Resolve parent before reserving a new directory; never write into the input tree or overwrite.
+  const root=join(await realpath(dirname(requested)),basename(requested));
+  if(project.sourceRoot&&within(project.sourceRoot,root)||root===project.inputPath)throw Error("Output must be outside the source project");
+  const files=candidateFiles(project,result);
   // The operation is fail-closed and never removes a directory. On I/O failure, leave the
   // partial new output for explicit inspection rather than deleting user data.
   await mkdir(root);
