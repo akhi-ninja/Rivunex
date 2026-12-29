@@ -27,7 +27,7 @@ export function migrationPage(header,footer){
         ]),
         tag("aside","migrate-release",[
           e("h2",{},[t("Migrate with confidence")]),p("React · Vue · Angular"),
-          p("Your source remains untouched. Unsupported code is flagged, not silently rewritten. Optional AI review runs locally with your own provider key. Experimental 0.1.0 source preview; not yet on npm.")
+          p("Your source remains untouched. Unsupported code is flagged, not silently rewritten. Optional AI review runs locally with your own provider key. Experimental 0.1.0 source preview. Not yet on npm.")
         ])
       ]),
       e("section",{attrs:{id:"migration-demo",class:"migrate-demo","aria-labelledby":"migration-demo-title"}},[
