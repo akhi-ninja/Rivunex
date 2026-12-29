@@ -44,3 +44,44 @@
 .migrate-details summary{cursor:pointer;font-weight:700;color:var(--text)}
 .migrate-details[open] summary{margin-bottom:.8rem}
 @media(max-width:760px){.migrate-visual-grid,.migrate-scope-grid{grid-template-columns:minmax(0,1fr)}.migrate-panel-heading{min-height:auto}.migrate-app-surface{min-height:230px}}
+
+/* Complete project walkthrough */
+.project-walkthrough{margin-bottom:2rem}
+.project-walkthrough-header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.project-walkthrough-copy{max-width:72ch;flex:1 1 420px}
+.project-walkthrough h2{margin:0 0 .5rem;letter-spacing:-.025em}
+.project-walkthrough-copy p,.project-walkthrough>p{color:var(--muted);margin:.5rem 0}
+.project-walkthrough h3{margin:1.4rem 0 .7rem}
+.project-file-grid,.project-app-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1rem 0}
+.project-explorer,.project-app-panel{border:1px solid #415c79;border-radius:12px;overflow:hidden;background:#101b2b;min-width:0}
+.project-explorer-heading,.project-app-heading{display:flex;justify-content:space-between;gap:.5rem;align-items:center;flex-wrap:wrap;padding:.9rem;border-bottom:1px solid #415c79;background:#17273c}
+.project-explorer-heading h3,.project-app-heading h4{font-size:1rem;margin:0;color:#f4f7ff}
+.project-explorer-heading span,.project-app-heading p{font-size:.78rem;color:#b9c8dd;margin:0}
+.project-explorer-body{display:grid;grid-template-columns:minmax(130px,.75fr) minmax(0,1.7fr);min-height:390px}
+.project-file-tree{min-width:0;padding:.55rem;background:#0c1524;border-right:1px solid #415c79}
+.project-file-tree button{display:block;width:100%;min-height:34px;font:inherit;font-size:.76rem;text-align:left;color:#d9e5f4;border:1px solid transparent;background:transparent;border-radius:5px;padding:.4rem .35rem;overflow-wrap:anywhere}
+.project-file-tree button[aria-pressed=true]{border-color:#689bd4;background:#223f61;color:#fff}
+.project-file-tree button:hover{background:#21344b}
+.project-file-tree small{display:block;font-size:.68rem;color:#acc9e9;line-height:1.15}
+.project-file-tree p{font-size:.83rem;color:#b9c8dd;margin:.5rem}
+.project-file-content{min-width:0;background:#090f1b}
+.project-file-path{font-size:.8rem;letter-spacing:.01em;color:#bfdcff;padding:.65rem;border-bottom:1px solid #415c79;overflow-wrap:anywhere}
+.project-file-content pre{margin:0!important;padding:.75rem!important;border:0!important;background:transparent!important;font-size:.78rem;line-height:1.6;min-height:345px;max-height:430px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#d5e7fb;max-width:100%}
+.project-file-content pre:focus-visible{outline:3px solid #f4c85b;outline-offset:-3px}
+.project-download-row{display:flex;gap:.75rem;flex-wrap:wrap;margin:.8rem 0}
+.project-download-row [hidden],.project-app-panel [hidden]{display:none!important}
+.project-mapping-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem}
+.project-mapping{background:#152236;border:1px solid #3b526d;border-radius:8px;padding:.75rem;overflow-wrap:anywhere}
+.project-mapping strong{font-size:.9rem;color:#b9d7fd}
+.project-mapping p{font-size:.83rem;margin:.35rem 0 0;color:#c4d2e2}
+.project-app-panel iframe{display:block;border:0;width:100%;height:460px;background:#f2f5f9}
+.project-app-heading{align-items:flex-start;display:block}
+.project-app-heading p{margin:.25rem 0 0}
+.project-app-empty{height:460px;display:grid;place-content:center;text-align:center;padding:2rem;background:#0c1524;color:#f4f7ff}
+.project-app-empty p{color:#b9c8dd}
+.project-walkthrough .migrate-agents li[data-status=passed]{border-color:#3f8a75;background:#102b29}
+@media(max-width:1020px){.project-file-grid,.project-app-grid{grid-template-columns:1fr}.project-explorer-body{grid-template-columns:minmax(135px,.6fr) minmax(0,2fr)}.project-mapping-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){.project-explorer-body{grid-template-columns:1fr}.project-file-tree{border-right:0;border-bottom:1px solid #415c79;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem}.project-explorer-heading{padding:.7rem}.project-file-content pre{min-height:210px;max-height:340px}.project-mapping-grid{grid-template-columns:1fr}.project-app-panel iframe,.project-app-empty{height:490px}.project-walkthrough-header>button{width:100%}}
+.project-command{display:flex;flex-wrap:wrap;gap:.6rem;padding:.65rem .85rem;border:1px solid #415c79;border-radius:8px;background:#0b1423;margin:.8rem 0}
+.project-command strong{font-size:.79rem;color:#bddbfa}
+.project-command code{font-size:.8rem;color:#e0ebfa;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}

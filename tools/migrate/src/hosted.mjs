@@ -1,5 +1,6 @@
 import {createHash} from "node:crypto";
 import {migrate} from "./workflow.mjs";
+import {PROJECT_SAMPLE,migrateProjectDemo} from "./project-demo.mjs";
 import {examples} from "./examples.mjs";
 const productionOrigins=["https://www.rivunex.org","https://rivunex.org","https://rivunex.vercel.app","https://rivunex-akhininjas-projects.vercel.app"];
 const response=(status,body)=>Response.json(body,{status,headers:{"cache-control":"no-store, private","x-content-type-options":"nosniff","referrer-policy":"no-referrer"}});
@@ -24,7 +25,8 @@ export function createMigrationDemoHandler({env=process.env,maxConcurrent=4}={})
     active++;
     try{
       let data;try{data=await readJSON(req);}catch{return response(400,{error:"Invalid sample selection"});}
-      if(!data||typeof data!=="object"||Array.isArray(data)||Object.keys(data).length!==1||typeof data.sample!=="string"||!Object.hasOwn(examples,data.sample))return response(400,{error:"Select one of the built-in examples. No arbitrary source or model requests are accepted."});
+      if(!data||typeof data!=="object"||Array.isArray(data)||Object.keys(data).length!==1||typeof data.sample!=="string"||(data.sample!==PROJECT_SAMPLE&&!Object.hasOwn(examples,data.sample)))return response(400,{error:"Select one of the built-in examples. No arbitrary source or model requests are accepted."});
+      if(data.sample===PROJECT_SAMPLE)return response(200,await migrateProjectDemo({signal:AbortSignal.any([req.signal,AbortSignal.timeout(10_000)])}));
       const sample=examples[data.sample];
       const result=await migrate({framework:sample.framework,source:sample.source,signal:AbortSignal.any([req.signal,AbortSignal.timeout(10_000)])});
       return response(200,{sample:data.sample,source:sample.source,result,previewDigest:result.code?createHash("sha256").update(result.code).digest("hex"):null});

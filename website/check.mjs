@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {readFile,readdir} from "node:fs/promises";
 import {resolve,join,relative,sep} from "node:path";
+import {projectDigest,migrateProjectDemo} from "../tools/migrate/src/project-demo.mjs";
 import {files,starterPath} from "./quickstart.mjs";
 import {webNames} from "../scripts/web-core.mjs";
 import {unzipSync,strFromU8} from "fflate";
@@ -44,7 +45,22 @@ assert.deepEqual(app.scripts,{dev:"vite",build:"tsc --noEmit && vite build",prev
 const sourcePrefix="https://github.com/akhi-ninja/Rivunex/blob/";
 const revision=process.env.VERCEL_GIT_COMMIT_SHA;
 const sources=new Set();
-const pages=await walk(root);
+const pages=(await walk(root)).filter(path=>!relative(root,path).startsWith("migration-project"+sep));
+const projectManifest=JSON.parse(await readFile(join(root,"migration-project/manifest.json"),"utf8"));
+const projectDemo=await migrateProjectDemo();
+assert.equal(projectManifest.previewDigest,projectDemo.previewDigest);
+assert.equal(projectDigest(projectManifest.sourceFiles),projectDigest(projectDemo.sourceFiles));
+for(const [manifestPath,prefix,expected] of [[projectManifest.sourceZip,"sprint-review-react/",projectDemo.sourceFiles],[projectManifest.targetZip,"rivunex-migrated/",projectDemo.outputFiles]]){
+ const zip=unzipSync(await readFile(join(root,manifestPath)));
+ assert.deepEqual(Object.keys(zip).sort(),Object.keys(expected).map(x=>prefix+x).sort());
+ for(const [name,content] of Object.entries(expected))assert.equal(strFromU8(zip[prefix+name]),content,name);
+}
+for(const preview of [projectManifest.sourcePreview,projectManifest.targetPreview]){
+ const html=new JSDOM(await readFile(join(root,preview,"index.html"),"utf8")).window.document;
+ assert.equal(html.querySelector('meta[name="robots"]').content,"noindex, nofollow");
+ assert.ok(html.querySelector('script[type="module"][src]'));
+ for(const asset of html.querySelectorAll('script[src],link[rel="stylesheet"]'))await readFile(join(root,preview,asset.getAttribute("src")??asset.getAttribute("href")));
+}
 assert.equal(pages.length,20);
 const canonicalPages=new Set();
 const titles=new Set();
@@ -159,6 +175,7 @@ for(const path of pages){
  const isMigration=path===join(root,"migrate/index.html");
  assert.ok(doc.querySelector('header a[href="/migrate/"]'));
  assert.equal(Boolean(doc.querySelector('script[src="/migrate-demo.js"]')),isMigration);
+ assert.equal(Boolean(doc.querySelector('script[src="/migrate-project.js"]')),isMigration);
  assert.equal(Boolean(doc.querySelector('script[src="/migration-preview.js"]')),isMigration);
  assert.equal(Boolean(doc.querySelector('link[href="/migrate.css"]')),isMigration);
  if(isMigration){
@@ -167,6 +184,12 @@ for(const path of pages){
    assert.equal(doc.querySelectorAll("#migration-sample option").length,3);
    assert.deepEqual([...doc.querySelectorAll("#migration-framework option")].map(x=>x.value),["React","Vue","Angular"]);
    assert.ok(doc.querySelector("#migration-before")&&doc.querySelector("#migration-after"));
+   assert.ok(doc.querySelector("#project-migration-demo #project-migration-run"));
+   assert.equal(doc.querySelectorAll("#project-source-files button").length,7);
+   assert.equal(doc.querySelector("#project-source-slot").getAttribute("data-preview-src"),projectManifest.sourcePreview);
+   assert.ok(doc.querySelector("#project-target-slot[hidden]"));
+   assert.ok(doc.querySelector("#project-target-download[hidden]"));
+   assert.deepEqual([...doc.querySelectorAll("#project-migration-agents [data-project-stage]")].map(x=>x.getAttribute("data-project-stage")),["Discovery","Migration","Integration","UX","Testing","Repair"]);
    assert.ok(doc.querySelector("#migration-download[disabled]"));
    assert.ok(doc.querySelector("#migration-report[disabled]"));
    assert.match(doc.querySelector("main").textContent,/Not yet on npm/);
@@ -236,7 +259,7 @@ for(const path of pages){
    sources.add(parts.join("/"));
   }
   else if(href.startsWith("#"))assert.ok(doc.getElementById(href.slice(1)),href);
-  else if(href==="/"+starterPath)assert.ok(anchor.hasAttribute("download"));
+  else if(href==="/"+starterPath||[projectManifest.sourceZip,projectManifest.targetZip].includes(href)){assert.ok(anchor.hasAttribute("download"));await readFile(join(root,href));}
   else if(href.startsWith("/")){assert.ok(!href.startsWith("//"));await readFile(join(root,href,"index.html"));}
  }
  dom.window.close();
