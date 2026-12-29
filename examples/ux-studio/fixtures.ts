@@ -12,14 +12,16 @@ export function demoDesign(brief:string,previous?:UXDocument):UXDocument{
   const theme=command.includes("dark")?dark:command.includes("light")?light:previous?.theme??light;
   const density=command.includes("compact")?"compact":command.includes("comfortable")?"comfortable":theme.density;
   const reskin={...theme,density};
-  if(previous&&!/dashboard|landing|intake|form/.test(command))return parseUXDocument({...previous,theme:reskin});
-  if(/intake|form/.test(command))return parseUXDocument({
+  const intake=/\b(?:intake|forms?)\b/.test(command),dashboard=/\bdashboards?\b/.test(command);
+  const landing=!dashboard&&/\b(?:landing|product|platform)\b/.test(command);
+  if(previous&&!dashboard&&!landing&&!intake)return parseUXDocument({...previous,theme:reskin});
+  if(intake)return parseUXDocument({
     version:1,title:"Customer intake",subtitle:"Help us understand your needs. This is a sample experience.",theme:reskin,sections:[
       {kind:"hero",heading:"Tell us about your business",body:"Start with your contact information and business details. A specialist can follow up after your submission.",action:""},
       {kind:"form",heading:"Your information",fields:[{label:"Business name",type:"text",placeholder:"Example Company"},{label:"Work email",type:"email",placeholder:"name@example.test"},{label:"Team size",type:"number",placeholder:"10"},{label:"How can we help?",type:"textarea",placeholder:"Describe your requirements"}],action:"Submit request"},
       {kind:"text",heading:"What happens next",body:"A team member reviews the request and provides next steps. This prototype does not collect or submit information."}
     ]});
-  if(/landing|product|platform/.test(command)&&!command.includes("dashboard"))return parseUXDocument({
+  if(landing)return parseUXDocument({
     version:1,title:"Build better experiences",subtitle:"A developer platform concept",theme:reskin,sections:[
       {kind:"hero",heading:"From idea to production",body:"Design responsive applications with reusable components, intuitive workflows and a clear developer experience.",action:"Get started"},
       {kind:"cards",heading:"Everything you need",items:[{title:"Design",body:"Turn requirements into a consistent layout.",action:"Explore design"},{title:"Develop",body:"Use reusable components and clear source code.",action:"Explore tools"},{title:"Deploy",body:"Ship your own application on your terms.",action:"View options"}]},
