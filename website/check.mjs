@@ -45,7 +45,7 @@ const sourcePrefix="https://github.com/akhi-ninja/Rivunex/blob/";
 const revision=process.env.VERCEL_GIT_COMMIT_SHA;
 const sources=new Set();
 const pages=await walk(root);
-assert.equal(pages.length,18);
+assert.equal(pages.length,19);
 const canonicalPages=new Set();
 const titles=new Set();
 const descriptions=new Set();
@@ -156,10 +156,27 @@ for(const path of pages){
    assert.doesNotMatch(doc.querySelector("main").textContent,/1\.2\.0 candidate|After verified publication/);
    assert.ok(doc.querySelector('a[href="https://www.npmjs.com/package/@rivunex/ai/v/1.2.0"]'));
  }
+ const isCompare=path===join(root,"compare/index.html");
+ assert.ok(doc.querySelector('header a[href="/compare/"]'),"Comparison must be reachable from every page");
+ if(isCompare){
+   assert.equal(doc.querySelector('header a[href="/compare/"]').getAttribute("aria-current"),"page");
+   const matrix=doc.querySelector(".compare-table");
+   assert.ok(matrix.querySelector("caption").textContent.includes("Modern web frameworks"));
+   assert.deepEqual([...matrix.querySelectorAll('thead th[scope="col"]')].map(node=>node.firstChild.textContent),["Capability","Rivunex","React","Vue","Angular","Svelte"]);
+   assert.equal(matrix.querySelectorAll('tbody th[scope="row"]').length,10);
+   assert.equal(matrix.querySelectorAll("tbody td").length,50);
+   assert.equal(doc.querySelector(".compare-table-scroll").getAttribute("tabindex"),"0");
+   assert.match(doc.querySelector("main").textContent,/October 12, 2021/);
+   assert.match(doc.querySelector("main").textContent,/Angular is not currently included/);
+   assert.match(doc.querySelector("main").textContent,/Published, experimental/);
+   assert.ok(doc.querySelector('a[href="https://learn.microsoft.com/en-us/lifecycle/announcements/silverlight-end-of-support"]'));
+   assert.ok(doc.querySelector('a[href="/docs/ux/"]'));
+ }
  const isHome=path===join(root,"index.html");
  const mascots=doc.querySelectorAll('img[src="/rivunex-mascot.webp"]');
  assert.equal(mascots.length,isHome?1:0);
  if(isHome){
+   assert.ok(doc.querySelector('main a[href="/compare/"]'));
    assert.equal(mascots[0].getAttribute("width"),"900");
    assert.equal(mascots[0].getAttribute("height"),"900");
    assert.match(mascots[0].alt,/Rivunex.*mascot/);

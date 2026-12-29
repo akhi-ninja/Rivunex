@@ -5,6 +5,7 @@ import {writeStaticSite} from "@rivunex/ssg/node";
 import {element as e,text as t,escapeHTML} from "@rivunex/runtime-server";
 import api from "../compatibility/web-1.0.json" with {type:"json"};
 import {sections} from "./content.mjs";
+import {comparePath,comparison} from "./compare.mjs";
 import {buildChat} from "../examples/ai-chat/build.mjs";
 import {buildStudio} from "../examples/ux-studio/build.mjs";
 import {install,starterArchive,starterPath} from "./quickstart.mjs";
@@ -40,10 +41,10 @@ const nav=current=>e("nav",{attrs:{"aria-label":"Documentation",class:"sidebar"}
   tag("p","nav-heading",[t(group)]),
   ...sections.filter(s=>s.group===group).map(s=>link("/docs/"+s.slug+"/",s.title,{"aria-current":current===s.slug?"page":null}))
 ])));
-const header=()=>tag("header","topbar",[
+const header=(current)=>tag("header","topbar",[
   e("a",{attrs:{href:"/",class:"brand"}},[e("img",{attrs:{src:"/logo.svg",alt:"",width:36,height:36}}),t("rivunex")]),
   tag("div","release-links",[link("/docs/releases/","Web "+release,{class:"preview"}),link("/docs/ai/","AI "+aiRelease,{class:"preview ai-version"})]),
-  tag("div","toplinks",[link("/docs/getting-started/","Docs"),link("/docs/packages/","Packages"),link("/docs/ux/","UX Studio"),link("/docs/releases/","Releases"),link(aboutPath,"About"),link(github,"GitHub")])
+  tag("div","toplinks",[link("/docs/getting-started/","Docs"),link("/docs/packages/","Packages"),link("/docs/ux/","UX Studio"),link(comparePath,"Compare",{"aria-current":current==="compare"?"page":null}),link("/docs/releases/","Releases"),link(aboutPath,"About"),link(github,"GitHub")])
 ]);
 const footer=()=>tag("footer","footer",[
   e("p",{},[t("Rivunex · Created by "),link(aboutPath,author.name),t(" · MIT license")]),
@@ -148,7 +149,7 @@ const home=()=>e("div",{},[link("#content","Skip to content",{class:"skip"}),hea
         e("h1",{},[t("One framework."),e("br"),t("Every platform."),e("br"),tag("span","accent",[t("Every runtime.")])]),
         tag("p","lead",[t("Rivunex is an open-source TypeScript framework created by "),link(aboutPath,author.name),
           t(". Build reactive web apps with signals, direct DOM updates, server rendering and integrated AI.")]),
-        tag("div","actions",[link("/docs/getting-started/","Get started",{class:"primary"}),link("/docs/ai/","Explore AI "+aiRelease,{class:"secondary"})]),
+        tag("div","actions",[link("/docs/getting-started/","Get started",{class:"primary"}),link("/docs/ai/","Explore AI "+aiRelease,{class:"secondary"}),link(comparePath,"Compare frameworks",{class:"secondary"})]),
         snippet(install,"Web runtime")
       ]),
       tag("div","hero-art",[
@@ -208,7 +209,9 @@ const pages=[
   page("/","Rivunex | Open-source AI-ready TypeScript framework",
     "Rivunex is Akhil Gopinath’s open-source TypeScript framework for reactive web apps, server rendering, AI agents and multi-model generative UX.",home),
   page(aboutPath,"Akhil Gopinath | Creator of Rivunex",
-    "Meet Akhil Gopinath, creator and maintainer of Rivunex. Explore his open-source TypeScript framework, the source code and how to contribute.",about)
+    "Meet Akhil Gopinath, creator and maintainer of Rivunex. Explore his open-source TypeScript framework, the source code and how to contribute.",about),
+  page(comparePath,"Rivunex vs React, Vue, Angular & Svelte | Framework comparison",
+    "Compare Rivunex, React, Vue, Angular and Svelte: reactivity, routing, SSR, forms, AI, generative UX and mobile. Includes Silverlight migration considerations.",()=>comparison(header,footer))
 ];
 for(const [i,section] of sections.entries()){
   const next=sections[i+1];
