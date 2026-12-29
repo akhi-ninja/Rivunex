@@ -144,6 +144,8 @@ jobs:
       - run: npm run test:summit
       - run: npm run test:ai
       - run: npm run test:ux
+      - name: Test experimental React migration (isolated)
+        run: node --test tools/migrate/test/*.test.mjs
       - run: npm run build:static-example -- "$RUNNER_TEMP/rivunex-static-site"
       - run: npm run docs:build -- "$RUNNER_TEMP/rivunex-docs"
       - run: npm run docs:check -- "$RUNNER_TEMP/rivunex-docs"

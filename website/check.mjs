@@ -45,7 +45,7 @@ const sourcePrefix="https://github.com/akhi-ninja/Rivunex/blob/";
 const revision=process.env.VERCEL_GIT_COMMIT_SHA;
 const sources=new Set();
 const pages=await walk(root);
-assert.equal(pages.length,19);
+assert.equal(pages.length,20);
 const canonicalPages=new Set();
 const titles=new Set();
 const descriptions=new Set();
@@ -156,6 +156,18 @@ for(const path of pages){
    assert.doesNotMatch(doc.querySelector("main").textContent,/1\.2\.0 candidate|After verified publication/);
    assert.ok(doc.querySelector('a[href="https://www.npmjs.com/package/@rivunex/ai/v/1.2.0"]'));
  }
+ const isMigration=path===join(root,"migrate/index.html");
+ assert.ok(doc.querySelector('header a[href="/migrate/"]'));
+ assert.equal(Boolean(doc.querySelector('script[src="/migrate-demo.js"]')),isMigration);
+ assert.equal(Boolean(doc.querySelector('link[href="/migrate.css"]')),isMigration);
+ if(isMigration){
+   assert.equal(doc.querySelector('header a[href="/migrate/"]').getAttribute("aria-current"),"page");
+   assert.deepEqual([...doc.querySelectorAll("#migration-agents [data-stage]")].map(x=>x.getAttribute("data-stage")),["Discovery","Migration","Integration","UX","Testing","Repair"]);
+   assert.equal(doc.querySelectorAll("#migration-sample option").length,3);
+   assert.ok(doc.querySelector("#migration-download[disabled]"));
+   assert.ok(doc.querySelector("#migration-report[disabled]"));
+   assert.match(doc.querySelector("main").textContent,/Not yet on npm/);
+ }
  const isCompare=path===join(root,"compare/index.html");
  assert.ok(doc.querySelector('header a[href="/compare/"]'),"Comparison must be reachable from every page");
  if(isCompare){
@@ -177,6 +189,7 @@ for(const path of pages){
  assert.equal(mascots.length,isHome?1:0);
  if(isHome){
    assert.ok(doc.querySelector('main a[href="/compare/"]'));
+   assert.ok(doc.querySelector('main a[href="/migrate/"]'));
    assert.equal(mascots[0].getAttribute("width"),"900");
    assert.equal(mascots[0].getAttribute("height"),"900");
    assert.match(mascots[0].alt,/Rivunex.*mascot/);

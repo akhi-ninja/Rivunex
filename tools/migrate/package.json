@@ -1,0 +1,14 @@
+{
+  "name": "@rivunex/migrate",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Experimental React-to-Rivunex migration CLI and six-agent verification workflow",
+  "bin": {"rivunex-migrate": "./src/bin.mjs"},
+  "exports": {".":"./src/workflow.mjs"},
+  "files": ["src", "README.md"],
+  "engines": {"node": ">=22.13"},
+  "scripts": {"test": "node --test test/*.test.mjs"},
+  "dependencies": {"@rivunex/ai": "1.2.0", "@rivunex/compiler": "1.0.0", "typescript": "5.9.3"}
+}
