@@ -59,7 +59,14 @@ test("project file explorer links the verified live response to trusted runnable
     Object.defineProperty(w.crypto,"subtle",{value:webcrypto.subtle});w.TextEncoder=TextEncoder;
     const handler=createMigrationDemoHandler({env:{}});
     w.fetch=async(url,opts)=>url.endsWith("manifest.json")?Response.json(manifest):handler(new Request("https://www.rivunex.org"+url,{method:opts.method,headers:{...opts.headers,origin:"https://www.rivunex.org"},body:opts.body}));
-    w.eval(await readFile(new URL("../../../website/migrate-project.js",import.meta.url),"utf8"));
+    // Classic deferred scripts share one browser global lexical environment.
+    // Exercise the same load order as the migration page, rather than isolated
+    // eval calls (which would hide duplicate global declarations).
+    const {Script}=await import("node:vm");
+    const context=dom.getInternalVMContext();
+    for(const name of ["migrate-demo.js","migrate-project.js"]){
+      new Script(await readFile(new URL("../../../website/"+name,import.meta.url),"utf8"),{filename:name}).runInContext(context);
+    }
     const get=id=>d.getElementById(id),run=get("project-migration-run");
     const wait=async()=>{for(let i=0;run.disabled&&i<100;i++)await new Promise(r=>setTimeout(r,10));assert.equal(run.disabled,false);};
     await wait();

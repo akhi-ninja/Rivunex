@@ -1,3 +1,5 @@
+// Keep this deferred classic script isolated from migrate-demo.js and docs.js.
+(()=>{
 const root=document.getElementById("project-migration-demo");
 if(root){
   const $=id=>document.getElementById(id),run=$("project-migration-run"),status=$("project-migration-status");
@@ -80,3 +82,4 @@ if(root){
     finally{run.disabled=false;}
   });
 }
+})();
