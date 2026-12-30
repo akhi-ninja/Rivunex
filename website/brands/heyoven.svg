@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Ovi, HeyOven’s AI chef</title>
+  <g transform="translate(32 32) scale(.131 .102) translate(-1100 -330)">
+  <g>
+    <path fill="#03392e" stroke="#fff0d7" stroke-width="17" paint-order="stroke fill" d="M985 242C901 226 900 107 994 94Q1014 91 1034 97C1064 6 1194 18 1214 109C1314 91 1345 235 1243 260L1233 295C1274 328 1294 376 1294 436C1294 548 1214 625 1092 625C973 625 895 553 895 437C895 374 922 323 974 287Z"/>
+    <path fill="#fff0d7" d="M996 223C930 218 925 134 986 116Q1025 104 1052 139C1034 25 1210 29 1193 130L1186 149C1222 103 1298 134 1285 194Q1276 233 1228 243Q1110 197 996 223ZM1009 207Q1114 192 1226 235L1213 295Q1111 250 997 274Z"/>
+    <path fill="#e69504" d="M1011 217Q1121 203 1226 247L1220 272Q1113 226 1004 244Z"/>
+    <ellipse fill="#fff0d7" cx="1094" cy="436" rx="160" ry="141"/>
+    <ellipse fill="#021f1e" cx="1094" cy="436" rx="138" ry="119"/>
+    <g fill="#e69504">
+      <rect x="1007" y="378" width="43" height="79" rx="21"/>
+      <rect x="1141" y="378" width="43" height="79" rx="21"/>
+    </g>
+    <path d="M1057 486Q1095 523 1133 486" stroke="#e69504" stroke-width="23" stroke-linecap="round" fill="none"/>
+  </g>
+  </g>
+</svg>

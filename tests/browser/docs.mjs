@@ -29,6 +29,9 @@ assert.ok(pages.includes("/")&&pages.includes("/docs/releases/"));
 for(const file of ["style.css","chat.css","ux.css","migrate.css","logo.svg","myc-platinum.svg","rivunex-mascot.webp"]){
   files.set("/"+file,{contentType:file.endsWith(".css")?"text/css":file.endsWith(".webp")?"image/webp":"image/svg+xml",body:await readFile(join(root,file))});
 }
+for(const [file,contentType] of [["myc.jpg","image/jpeg"],["kennelkart.svg","image/svg+xml"],["heyoven.svg","image/svg+xml"],["chipped-monkey.png","image/png"]]){
+  files.set("/brands/"+file,{contentType,body:await readFile(join(root,"brands",file))});
+}
 files.set("/__test__/axe.js",{contentType:"text/javascript",body:await readFile(join(tools,"axe-core/axe.min.js"))});
 files.set("/ux.js",{contentType:"text/javascript",body:await readFile(join(root,"ux.js"))});
 files.set("/chat.js",{contentType:"text/javascript",body:await readFile(join(root,"chat.js"))});
@@ -55,6 +58,21 @@ try{
 
   const page=await browser.newPage({baseURL:"https://docs.test"});
   await page.route("**/*",serve);
+  await page.goto("/");
+  const showcase=page.getByRole("region",{name:"Who uses Rivunex?"});
+  assert.equal(await showcase.getByRole("link").count(),4);
+  for(const brand of ["MYC.dev","KennelKart","HeyOven","Chipped Monkey"]){
+    assert.ok(await showcase.getByRole("link",{name:new RegExp(brand.replace(".","\\."),"i")}).isVisible());
+  }
+  for(const width of [320,1280]){
+    await page.setViewportSize({width,height:740});
+    for(const logo of await showcase.locator("img").all()){
+      await logo.scrollIntoViewIfNeeded();
+      await logo.evaluate(img=>img.decode());
+      assert.ok(await logo.evaluate(img=>img.complete&&img.naturalWidth>0),"Showcase logo did not load");
+    }
+    assert.ok(await showcase.evaluate(node=>node.scrollWidth<=node.clientWidth+1),"Showcase overflows at "+width+"px");
+  }
   await page.goto("/docs/ai/");
   const chat=page.getByRole("region",{name:"Rivunex chat"});
   const message=chat.getByRole("textbox");

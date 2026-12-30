@@ -5,6 +5,7 @@ import {writeStaticSite} from "@rivunex/ssg/node";
 import {element as e,text as t,escapeHTML} from "@rivunex/runtime-server";
 import api from "../compatibility/web-1.0.json" with {type:"json"};
 import {sections} from "./content.mjs";
+import {showcase,showcaseAssets} from "./showcase.mjs";
 import {comparePath,comparison} from "./compare.mjs";
 import {buildProjectWalkthrough} from "./migrate-project-build.mjs";
 import {buildMigrationPreview} from "./migrate-preview.mjs";
@@ -165,6 +166,7 @@ const home=()=>e("div",{},[link("#content","Skip to content",{class:"skip"}),hea
       tag("div","metric",[e("strong",{},[t("2")]),p("Experimental native hosts")])
     ])
   ]),
+  showcase(),
   tag("section","ai-release",[
     tag("div","ai-release-top",[
       tag("div","ai-release-copy",[
@@ -263,6 +265,9 @@ files.push({path:"migration-preview.js",contentType:"text/javascript",content:mi
   {path:"ux.js",contentType:"text/javascript",content:ux.script},{path:"ux.css",contentType:"text/css",content:ux.style});
 for(const [path,contentType] of [["myc-platinum.svg","image/svg+xml"],["logo.svg","image/svg+xml"],["style.css","text/css"],["docs.js","text/javascript"],["migrate.css","text/css"],["migrate-demo.js","text/javascript"],["migrate-project.js","text/javascript"]]){
   files.push({path,contentType,content:await readFile(new URL(path,import.meta.url),"utf8")});
+}
+for(const [path,contentType] of showcaseAssets){
+  files.push({path,contentType,content:await readFile(new URL(path,import.meta.url))});
 }
 files.push({path:"rivunex-mascot.webp",contentType:"image/webp",content:await readFile(new URL("rivunex-mascot.webp",import.meta.url))});
 files.push({path:socialImage.path.slice(1),contentType:socialImage.type,content:await readFile(new URL(socialImage.path.slice(1),import.meta.url))});

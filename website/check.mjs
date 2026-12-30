@@ -213,6 +213,7 @@ for(const path of pages){
  const isHome=path===join(root,"index.html");
  const mascots=doc.querySelectorAll('img[src="/rivunex-mascot.webp"]');
  assert.equal(mascots.length,isHome?1:0);
+ assert.equal(doc.querySelectorAll(".showcase").length,isHome?1:0);
  if(isHome){
    assert.ok(doc.querySelector('main a[href="/compare/"]'));
    assert.ok(doc.querySelector('main a[href="/migrate/"]'));
@@ -221,6 +222,21 @@ for(const path of pages){
    assert.match(mascots[0].alt,/Rivunex.*mascot/);
    assert.equal(mascots[0].getAttribute("fetchpriority"),"high");
    assert.doesNotMatch(doc.querySelector("main").textContent,/PageSignal/);
+   const showcase=doc.querySelector('section[aria-labelledby="showcase-title"]');
+   assert.equal(showcase.querySelector("h2").textContent,"Who uses Rivunex?");
+   const cards=[...showcase.querySelectorAll("a.showcase-card")];
+   assert.deepEqual(cards.map(card=>card.href),["https://myc.dev/","https://www.kennelkart.com/","https://www.heyoven.com/","https://chippedmonkey.com/"]);
+   assert.deepEqual(cards.map(card=>card.querySelector("img").getAttribute("src")),["/brands/myc.jpg","/brands/kennelkart.svg","/brands/heyoven.svg","/brands/chipped-monkey.png"]);
+   for(const card of cards){
+     const logo=card.querySelector("img");
+     assert.ok(logo.alt||card.querySelector(".showcase-name")?.textContent,"Each logo link needs an accessible name");
+     assert.ok(Number(logo.getAttribute("width"))>0&&Number(logo.getAttribute("height"))>0);
+     assert.equal(logo.getAttribute("loading"),"lazy");
+     const asset=logo.getAttribute("src").slice(1);
+     const bytes=await readFile(join(root,asset));
+     assert.ok(bytes.length>0&&bytes.length<100_000);
+     assert.deepEqual(bytes,await readFile(new URL(asset,import.meta.url)));
+   }
    const ai=doc.querySelector(".ai-release");
    assert.match(ai.querySelector("h2").textContent,/Rivunex AI 1\.2\.0/);
    assert.equal(ai.querySelector("pre code").textContent,"npm install @rivunex/ai@1.2.0");
