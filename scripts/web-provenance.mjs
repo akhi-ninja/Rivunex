@@ -42,7 +42,7 @@ export function checkUXProvenance(audit,packages,sha){
 
 // Only consume the output of a successful npm audit signatures invocation.
 // npm checks signatures. Bind each verified statement to the reviewed workflow and bytes.
-function verifyRelease(audit,packages,sha,version,workflowPath){
+export function verifyRelease(audit,packages,sha,version,workflowPath){
   assert.match(sha,/^[0-9a-f]{40}$/);
   assert.deepEqual(audit.invalid,[]);
   assert.deepEqual(audit.missing,[]);

@@ -9,11 +9,12 @@ const usage = `Rivunex web project tools
   node cli.mjs --init-ai <existing-app> [--dry-run]
   node cli.mjs --check <app>
   node cli.mjs --context
-  node cli.mjs --mcp
+  node cli.mjs memory <add|show|search|replace|forget|handoff|export> [arguments] [--project <app>]
+  node cli.mjs --mcp [--memory <absolute-project-directory>]
 
 With --ai or --init-ai, optionally select a comma-separated subset:
   --for codex,claude,chatgpt,cursor,copilot
-No dependencies are installed automatically. Existing instruction files are preserved.`;
+No dependencies are installed automatically. Existing instruction files are preserved.`.replaceAll("node cli.mjs", /create-rivunex(?:\.cmd)?$/.test(process.argv[1]) ? "create-rivunex" : "node cli.mjs");
 
 const stat = path => lstatSync(path, {throwIfNoEntry:false});
 function ensureDirectory(path) {
@@ -54,19 +55,24 @@ function plan(root, files, existing) {
 }
 
 async function main() {
+  const args = process.argv.slice(2);
+  if (args[0] === "memory" && !["--ai", "--dry-run", "--for"].includes(args[1])) {
+    return (await import("./memory.mjs")).runMemory(args.slice(1));
+  }
   const {values: flags, positionals} = parseArgs({allowPositionals:true, options:{
     help:{type:"boolean",short:"h"}, ai:{type:"boolean"}, "init-ai":{type:"boolean"},
     for:{type:"string"}, "dry-run":{type:"boolean"}, check:{type:"boolean"},
-    context:{type:"boolean"}, mcp:{type:"boolean"}
+    context:{type:"boolean"}, mcp:{type:"boolean"}, memory:{type:"string", multiple:true}
   }});
   if (flags.help || !process.argv.slice(2).length) return console.log(usage);
   const modes = [flags.ai, flags["init-ai"], flags.check, flags.context, flags.mcp].filter(Boolean);
   const readOnly = flags.check || flags.context || flags.mcp;
   if (modes.length > 1 || positionals.length !== (flags.context || flags.mcp ? 0 : 1)
+    || (flags.memory && (!flags.mcp || flags.memory.length !== 1))
     || (readOnly && flags["dry-run"]) || (flags.for !== undefined && !flags.ai && !flags["init-ai"])) {
     throw Error(usage);
   }
-  if (flags.mcp) return (await import("./mcp.mjs")).serve();
+  if (flags.mcp) return (await import("./mcp.mjs")).serve({memoryRoot:flags.memory?.[0]});
   if (flags.context) return process.stdout.write((await import("./reference.mjs")).context);
 
   if (!positionals[0].trim()) throw Error("Choose a non-empty path.");

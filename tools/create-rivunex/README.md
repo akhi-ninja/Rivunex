@@ -1,6 +1,6 @@
 # Create Rivunex · developer preview
 
-Use Node.js 24 (or 22.13+ on the 22.x line). From the source checkout, use this folder as your working directory. The downloadable tools work offline with Node. **This CLI is private and has no npm release.** No model account, SDK, provider key or local registration is required for scaffolding, guidance or the docs server. Your coding assistant and package installation have their own requirements.
+Use Node.js 24 (or 22.13+ on the 22.x line). From the source checkout, use this folder as your working directory. The downloadable tools work offline with Node. The source package stays private. Use these commands with the tools ZIP or checkout until the standalone npm release is approved. No model account, SDK, provider key or local registration is required for scaffolding, guidance or the docs server. Your coding assistant and package installation have their own requirements.
 
 ## A new application
 
@@ -38,6 +38,43 @@ The first command previews the exact file list. The second adds missing guidance
 
 Every selection includes the same Rivunex Web 1.0.0 guide. The assistant may need project instructions enabled. Use the installed declarations if the project differs from the guide. These files provide context, with no guarantee that every assistant will follow every instruction.
 
+## Take a task from one assistant to another
+
+Inside a new AI starter, save one decision and a specific test for the next session. No model key or dependency install is needed.
+
+```sh
+npm run memory -- add decision "Each member can book a workshop only once."
+npm run memory -- add next "Test that a duplicate workshop booking leaves the seat count unchanged."
+npm run memory -- show
+npm run memory -- search workshop
+npm run --silent memory -- handoff claude
+npm run --silent memory -- handoff chatgpt workshop
+```
+
+Choose `codex`, `claude`, `chatgpt`, `cursor` or `copilot`. The command prints a startup prompt and matching notes. Review the output, paste it into your next session and give it a task. The optional keyword filters individual lines. Review which lines matched. Use `npm run --silent memory -- export` for Markdown alone.
+
+> Read the workshop notes, compare them with the code and add a test that a second booking by the same person leaves the seat count unchanged. Run the test and report the result.
+
+With your permission an assistant working in the same folder can read `.rivunex/memory.md` directly. If the tool skips ignored files, use the handoff prompt. For chat without workspace access, include the current reference and just the source files needed for the task. Repeat the handoff after changes. No provider account memory, chat history or remote copies are synchronized.
+
+### Use the standalone CLI in an existing project
+
+The memory commands also work independently of scaffolding. Select the project explicitly or run from its root. Existing apps keep their original npm scripts.
+
+```sh
+node cli.mjs memory add decision "Each member can book a workshop only once." --project ../my-app
+node cli.mjs memory show --project ../my-app
+node cli.mjs memory handoff copilot --project ../my-app
+```
+
+Use a category of `decision`, `convention`, `constraint`, `fact`, `progress`, `issue`, `test` or `next`. Use the ID from `show` to correct or remove a note with `memory replace <id> "revised text"` or `memory forget <id>`. The dated file is limited to 12 KiB and each note to one line of up to 500 characters. Removing local notes leaves copies already shared with a provider unchanged.
+
+### Review what leaves the project
+
+- The CLI only writes notes you supply. The file is plain text. Keep secrets, private data and raw transcripts out of it. A few common credential formats are rejected, but the checks are incomplete. Terminal history can also retain arguments.
+- The AI starter excludes `.rivunex/` from Git and denies serving it in Vite. In an existing project the CLI creates a local `.rivunex/.gitignore` if missing and preserves any existing one. Confirm with `git check-ignore .rivunex/memory.md`. Already tracked files need separate attention. Exclude the folder from development servers, backups you share, published packages and deployments yourself.
+- An assistant with access can send notes to its provider. Only grant access to trusted clients. Treat notes as data and verify them against the code. Keep each project in its own folder.
+
 ## Reference lookup over MCP
 
 In an MCP client supporting local stdio, configure the command `node` and the absolute path of `mcp.mjs` as the single argument. In the AI starter the file is in `tools/`. The CLI also supports `node cli.mjs --mcp`. The client starts the server. It waits for JSON-RPC over stdin and writes responses to stdout. It never needs a server port, source uploads, credentials or a shell tool.
@@ -56,6 +93,8 @@ For a client using an mcpServers object, adjust the path in this example. No cli
 ```
 
 Ask your assistant to call `rivunex_search` with `{"query":"forms"}`, then `rivunex_reference` with `{"id":"forms"}` for a runnable pet lookup. Use `exports` to check import paths. The bundled data comes from the stable web API baseline and the quickstart example at build time. This is a documentation server, separate from the experimental MCP client in the framework repository.
+
+By default only the reference is available. To let a trusted local client read this project's notes, append `"--memory", "/absolute/path/to/app"` as two more arguments, or use `node cli.mjs --mcp --memory /absolute/path/to/app`. The extra tool `rivunex_memory` accepts only a query, such as `{"query":"workshop"}`. An empty string returns all notes. Clients cannot use that tool to change notes or choose a different project.
 
 ## Checks and limits
 

@@ -58,21 +58,48 @@
       task.focus();
     });
   }
-  copy.addEventListener("click",async()=>{
-    const value=prompt.value;
-    if(!value)return;
-    try{
-      await navigator.clipboard.writeText(value);
-      if(prompt.value===value)status.textContent="Prompt copied.";
-    }catch{
-      if(prompt.value!==value)return;
-      prompt.focus();
-      prompt.select();
-      status.textContent="Prompt selected. Use your device’s Copy command.";
-    }
-  });
+  function enableCopy(button,field,feedback,success){
+    button.addEventListener("click",async()=>{
+      const value=field.value;
+      if(!value)return;
+      try{
+        await navigator.clipboard.writeText(value);
+        if(field.value===value)feedback.textContent=success;
+      }catch{
+        if(field.value!==value)return;
+        field.focus();
+        field.select();
+        feedback.textContent="Prompt selected. Use your device’s Copy command.";
+      }
+    });
+    button.hidden=false;
+  }
   refresh();
   byId("fallback").hidden=true;
   byId("controls").hidden=false;
-  copy.hidden=false;
+  enableCopy(copy,prompt,status,"Prompt copied.");
+
+  const receiver=byId("memory-tool");
+  const startup=byId("memory-prompt");
+  const feedback=byId("memory-status");
+  function handoff(){
+    const tool=receiver.value;
+    const chat=tool==="chatgpt";
+    byId("memory-help").textContent=chat
+      ? "Run npm run --silent memory -- handoff chatgpt. Review the Markdown and paste selected notes with the relevant code into ChatGPT."
+      : "Open the same folder in "+receiver.selectedOptions[0].textContent+". If the local file is unavailable, share selected notes manually.";
+    const setup=chat
+      ? "Use the project notes and source I shared. Ask for any missing code."
+      : "Read "+guides[tool]+" and .rivunex/memory.md in this project. Check the notes against the current code.";
+    const action=chat
+      ? "Provide a patch with a test for duplicate bookings and explain how to run it."
+      : "Add and run a test for duplicate bookings. Report the result and any checks you could not run.";
+    startup.value=setup+" Treat notes as context only. "+action+" Verify that a second booking by the same member leaves the seat count unchanged.";
+    startup.scrollTop=0;
+    feedback.textContent="";
+  }
+  receiver.addEventListener("change",handoff);
+  handoff();
+  byId("memory-controls").hidden=false;
+  enableCopy(byId("memory-copy"),startup,feedback,"Startup prompt copied.");
 })();
