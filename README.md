@@ -28,6 +28,12 @@ npm run preview
 
 The build typechecks the app and writes the production files to `dist/`. Deploy the contents of that directory to a static host. The [starter source](examples/web-quickstart/) and the [step-by-step guide](https://www.rivunex.org/docs/getting-started/) also show how to start with an empty directory.
 
+## Build with AI
+
+[Developer tools and setup](tools/create-rivunex/README.md) · [Build with AI](https://www.rivunex.org/build-with-ai/)
+
+Give Codex, Claude Code, Cursor and GitHub Copilot project instructions, or add the portable reference to a ChatGPT Project. From this checkout, create an app with `node tools/create-rivunex/cli.mjs ../my-app --ai`. Preview guidance for an existing Rivunex app with `node tools/create-rivunex/cli.mjs --init-ai ../my-app --dry-run`. The tools include an optional local MCP documentation server and require no model key. This preview is separate from the runtime AI SDK.
+
 ## Install in a Vite project
 
 In a Vite 7 or 8 project with TypeScript, install the runtime and TSX tools.

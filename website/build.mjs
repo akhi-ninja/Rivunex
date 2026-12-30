@@ -4,6 +4,8 @@ import {generateStaticSite} from "@rivunex/ssg";
 import {writeStaticSite} from "@rivunex/ssg/node";
 import {element as e,text as t,escapeHTML} from "@rivunex/runtime-server";
 import api from "../compatibility/web-1.0.json" with {type:"json"};
+import {buildWithAI} from "./build-with-ai.mjs";
+import {aiDownloads} from "./ai-downloads.mjs";
 import {sections} from "./content.mjs";
 import {showcase,showcaseAssets} from "./showcase.mjs";
 import {comparePath,comparison} from "./compare.mjs";
@@ -17,6 +19,7 @@ import {author} from "../scripts/package-metadata.mjs";
 import {aboutPath,github,linkedin,origin,page,preview,sitemap,socialImage,sourceURL} from "./metadata.mjs";
 
 // Published version is independent of private workspace versions and future candidates.
+const buildAIPath="/build-with-ai/";
 const release="1.0.0";
 const aiRelease="1.2.0";
 const aiInstall="npm install @rivunex/ai@"+aiRelease;
@@ -48,7 +51,7 @@ const nav=current=>e("nav",{attrs:{"aria-label":"Documentation",class:"sidebar"}
 const header=(current)=>tag("header","topbar",[
   e("a",{attrs:{href:"/",class:"brand"}},[e("img",{attrs:{src:"/logo.svg",alt:"",width:36,height:36}}),t("rivunex")]),
   tag("div","release-links",[link("/docs/releases/","Web "+release,{class:"preview"}),link("/docs/ai/","AI "+aiRelease,{class:"preview ai-version"})]),
-  tag("div","toplinks",[link("/docs/getting-started/","Docs"),link("/docs/packages/","Packages"),link("/docs/ux/","UX Studio"),link(comparePath,"Compare",{"aria-current":current==="compare"?"page":null}),link(migratePath,"Migrate",{"aria-current":current==="migrate"?"page":null}),link("/docs/releases/","Releases"),link(aboutPath,"About"),link(github,"GitHub")])
+  tag("div","toplinks",[link("/docs/getting-started/","Docs"),link("/docs/packages/","Packages"),link(buildAIPath,"Build with AI",{"aria-current":current==="build-ai"?"page":null}),link("/docs/ux/","UX Studio"),link(comparePath,"Compare",{"aria-current":current==="compare"?"page":null}),link(migratePath,"Migrate",{"aria-current":current==="migrate"?"page":null}),link("/docs/releases/","Releases"),link(aboutPath,"About"),link(github,"GitHub")])
 ]);
 const footer=()=>tag("footer","footer",[
   e("p",{},[t("Rivunex · Created by "),link(aboutPath,author.name),t(" · MIT license")]),
@@ -153,7 +156,7 @@ const home=()=>e("div",{},[link("#content","Skip to content",{class:"skip"}),hea
         e("h1",{},[t("One framework."),e("br"),t("Every platform."),e("br"),tag("span","accent",[t("Every runtime.")])]),
         tag("p","lead",[t("Rivunex is an open-source TypeScript framework created by "),link(aboutPath,author.name),
           t(". Build reactive web apps with signals, direct DOM updates, server rendering and integrated AI.")]),
-        tag("div","actions",[link("/docs/getting-started/","Get started",{class:"primary"}),link("/docs/ai/","Explore AI "+aiRelease,{class:"secondary"}),link(comparePath,"Compare frameworks",{class:"secondary"})]),
+        tag("div","actions",[link("/docs/getting-started/","Get started",{class:"primary"}),link(buildAIPath,"Build with AI",{class:"secondary"}),link(comparePath,"Compare frameworks",{class:"secondary"})]),
         snippet(install,"Web runtime")
       ]),
       tag("div","hero-art",[
@@ -213,6 +216,9 @@ const about=()=>e("div",{},[link("#content","Skip to content",{class:"skip"}),he
 const pages=[
   page("/","Rivunex | Open-source AI-ready TypeScript framework",
     "Rivunex is Akhil Gopinath’s open-source TypeScript framework for reactive web apps, server rendering, AI agents and multi-model generative UX.",home),
+  page(buildAIPath,"Build with AI | Rivunex",
+    "Build Rivunex apps with Codex, Claude Code, ChatGPT, Cursor or GitHub Copilot. Get the starter, project instructions and local MCP documentation server.",
+    ()=>e("div",{},[link("#content","Skip to content",{class:"skip"}),header("build-ai"),buildWithAI(),footer()])),
   page(aboutPath,"Akhil Gopinath | Creator of Rivunex",
     "Meet Akhil Gopinath, creator and maintainer of Rivunex. Explore his open-source TypeScript framework, the source code and how to contribute.",about),
   page(comparePath,"Rivunex vs React, Vue, Angular & Svelte | Framework comparison",
@@ -239,6 +245,7 @@ const chat=await buildChat();
 const ux=await buildStudio();
 const migratePreview=await buildMigrationPreview();
 const projectWalkthrough=await buildProjectWalkthrough();
+const buildAIAssets='<link rel="stylesheet" href="/build-with-ai.css"><script src="/build-with-ai.js" defer></script>';
 const migrateAssets='<link rel="stylesheet" href="/migrate.css"><script src="/migration-preview.js" defer></script><script src="/migrate-demo.js" defer></script><script src="/migrate-project.js" defer></script>';
 const uxAssets='<link rel="stylesheet" href="/ux.css"><script type="module" src="/ux.js"></script>';
 const chatAssets='<link rel="stylesheet" href="/chat.css"><script type="module" src="/chat.js"></script>';
@@ -253,17 +260,18 @@ const files=site.files.map(file=>{
   if(!file.contentType.startsWith("text/html"))return file;
   const attribution=file.path==="index.html"||file.path==="about/index.html"
     ?'<meta name="author" content="'+escapeHTML(author.name)+'"><link rel="author" href="'+aboutPath+'">':"";
-  const head=attribution+(file.path==="index.html"?verification:"")+assets+(file.path==="docs/ai/index.html"?chatAssets:"")+(file.path==="docs/ux/index.html"?uxAssets:"")+(file.path==="migrate/index.html"?migrateAssets:"");
+  const head=attribution+(file.path==="index.html"?verification:"")+assets+(file.path==="docs/ai/index.html"?chatAssets:"")+(file.path==="docs/ux/index.html"?uxAssets:"")+(file.path==="migrate/index.html"?migrateAssets:"")
+    +(file.path==="build-with-ai/index.html"?buildAIAssets:"");
   return {...file,content:file.content
     .replace(/<meta property="og:image"[^>]*>/,tag=>tag+"\n"+imageTags)
     .replace("</head>",imageAlt+head+"\n</head>")};
 });
-files.push(...projectWalkthrough);
+files.push(...projectWalkthrough, ...aiDownloads(origin,sections));
 files.push({path:"migration-preview.js",contentType:"text/javascript",content:migratePreview},
   {path:"chat.js",contentType:"text/javascript",content:chat.script},
   {path:"chat.css",contentType:"text/css",content:chat.style},
   {path:"ux.js",contentType:"text/javascript",content:ux.script},{path:"ux.css",contentType:"text/css",content:ux.style});
-for(const [path,contentType] of [["myc-platinum.svg","image/svg+xml"],["logo.svg","image/svg+xml"],["style.css","text/css"],["docs.js","text/javascript"],["migrate.css","text/css"],["migrate-demo.js","text/javascript"],["migrate-project.js","text/javascript"]]){
+for(const [path,contentType] of [["build-with-ai.css","text/css"],["build-with-ai.js","text/javascript"],["myc-platinum.svg","image/svg+xml"],["logo.svg","image/svg+xml"],["style.css","text/css"],["docs.js","text/javascript"],["migrate.css","text/css"],["migrate-demo.js","text/javascript"],["migrate-project.js","text/javascript"]]){
   files.push({path,contentType,content:await readFile(new URL(path,import.meta.url),"utf8")});
 }
 for(const [path,contentType] of showcaseAssets){

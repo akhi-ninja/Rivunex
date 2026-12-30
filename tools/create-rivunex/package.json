@@ -1,0 +1,10 @@
+{
+  "name": "create-rivunex",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Create stable Rivunex web apps or add project guidance for coding assistants",
+  "type": "module",
+  "bin": { "create-rivunex": "./cli.mjs" },
+  "engines": { "node": ">=22.13" },
+  "license": "MIT"
+}

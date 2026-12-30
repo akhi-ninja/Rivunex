@@ -23,6 +23,7 @@ export const quickStart=[
   ["download","Download starter ZIP","/"+starterPath],
   ["code","npm install\nnpm run dev","Terminal"],
   ["p","Open the Local URL printed by Vite, usually http://localhost:5173/. Click Increment twice to see Count: 2. Reset returns the count to zero. Change the heading in main.tsx and save to see your edit."],
+  ["url","Build with AI using project instructions, examples and local docs","/build-with-ai/"],
   ["h","Build and preview"],
   ["p","Stop the dev server with Ctrl+C. Run these commands in the same folder."],
   ["code","npm run build\nnpm run preview","Terminal"],

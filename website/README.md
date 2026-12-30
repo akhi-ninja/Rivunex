@@ -17,6 +17,10 @@ npm run docs:check
 
 The default output directory is `website/dist`. The SSG writer requires a new directory. To keep an earlier build, use the same fresh path for both commands, for example `npm run docs:build -- /tmp/rivunex-docs` and `npm run docs:check -- /tmp/rivunex-docs`.
 
+## Build with AI
+
+The /build-with-ai/ page generates prompts locally. Its per-page script and stylesheet are isolated from the AI chat and UX Studio bundles. The two additional ZIPs, rivunex-context.md and llms.txt come from [the developer tools](../tools/create-rivunex/README.md). The standalone ZIPs include a snapshot of the web quickstart and compatibility baseline. The ordinary starter is unchanged. Run npm run test:build-ai from the repository root to verify scaffolding, instructions, checks and the read-only MCP server.
+
 ## AI guide
 
 The AI guide loads the [chat example](../examples/ai-chat/README.md) as a separate client bundle. Its scripted provider runs in the browser without credentials or model requests. The site checks verify that only this guide references the bundle. The browser checks cover streaming, follow-up questions, cancellation, text rendering and clearing history.
