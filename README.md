@@ -34,6 +34,8 @@ The build typechecks the app and writes the production files to `dist/`. Deploy 
 
 Give Codex, Claude Code, Cursor and GitHub Copilot project instructions, or add the portable reference to a ChatGPT Project. From this checkout, create an app with `node tools/create-rivunex/cli.mjs ../my-app --ai`. Preview guidance for an existing Rivunex app with `node tools/create-rivunex/cli.mjs --init-ai ../my-app --dry-run`. The tools include an optional local MCP documentation server and require no model key. This preview is separate from the runtime AI SDK.
 
+In the AI starter, save a decision with `npm run memory -- add decision "Each member can book a workshop only once."`. To continue in another assistant, review `npm run --silent memory -- handoff claude` or replace `claude` with `codex`, `chatgpt`, `copilot` or `cursor`. Notes stay in the project unless you share them or grant access to a tool. Keep sensitive data out of notes.
+
 ## Install in a Vite project
 
 In a Vite 7 or 8 project with TypeScript, install the runtime and TSX tools.

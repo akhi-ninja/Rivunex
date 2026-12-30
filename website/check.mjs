@@ -65,10 +65,12 @@ assert.equal(pages.length,21);
 const aiFiles=["/rivunex-ai-starter.zip","/rivunex-ai-tools.zip","/llms.txt","/rivunex-context.md"];
 const starterAI=unzipSync(await readFile(join(root,"rivunex-ai-starter.zip")));
 const toolsAI=unzipSync(await readFile(join(root,"rivunex-ai-tools.zip")));
-for(const file of ["cli.mjs","check.mjs","mcp.mjs","snapshot.mjs","reference.mjs","project.mjs","LICENSE"])
+for(const file of ["cli.mjs","check.mjs","mcp.mjs","memory.mjs","snapshot.mjs","reference.mjs","project.mjs","LICENSE"])
  assert.ok(toolsAI["rivunex-ai-tools/"+file],file);
-for(const file of ["AGENTS.md","CLAUDE.md",".agents/skills/rivunex/SKILL.md",".claude/skills/rivunex/SKILL.md",".github/copilot-instructions.md",".cursor/rules/rivunex.mdc","tools/check.mjs","tools/mcp.mjs","LICENSE"])
+for(const file of ["AGENTS.md","CLAUDE.md",".agents/skills/rivunex/SKILL.md",".claude/skills/rivunex/SKILL.md",".github/copilot-instructions.md",".cursor/rules/rivunex.mdc","tools/check.mjs","tools/mcp.mjs","tools/memory.mjs","LICENSE"])
  assert.ok(starterAI["rivunex-ai-starter/"+file],file);
+assert.equal(JSON.parse(strFromU8(starterAI["rivunex-ai-starter/package.json"])).scripts.memory,"node tools/memory.mjs");
+for(const archive of [starterAI,toolsAI])assert.ok(!Object.keys(archive).some(path=>path.includes("/.rivunex/")));
 assert.equal(strFromU8(starterAI["rivunex-ai-starter/main.tsx"]),files["main.tsx"]);
 assert.equal(strFromU8(starterAI["rivunex-ai-starter/rivunex-context.md"]),await readFile(join(root,"rivunex-context.md"),"utf8"));
 assert.match(await readFile(join(root,"llms.txt"),"utf8"),/rivunex-context\.md/);
@@ -190,6 +192,10 @@ for(const path of pages){
    assert.ok(doc.querySelector('header a[href="/build-with-ai/"][aria-current="page"]'));
    for(const href of aiFiles)assert.ok(doc.querySelector('a[download][href="'+href+'"]'),href);
    assert.equal(doc.querySelectorAll("#ai-assistant option").length,5);
+   assert.equal(doc.querySelectorAll("#ai-memory-tool option").length,5);
+   const example=doc.querySelector("#ai-memory .ai-notes pre").textContent;
+   for(const kind of ["decision","next"])assert.ok(example.split("\n").some(line=>
+     line.includes("add "+kind+" ") && line.includes("workshop")),"Filtered handoff missing the "+kind+" note");
  }
  const isMigration=path===join(root,"migrate/index.html");
  assert.ok(doc.querySelector('header a[href="/migrate/"]'));

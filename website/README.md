@@ -19,7 +19,7 @@ The default output directory is `website/dist`. The SSG writer requires a new di
 
 ## Build with AI
 
-The /build-with-ai/ page generates prompts locally. Its per-page script and stylesheet are isolated from the AI chat and UX Studio bundles. The two additional ZIPs, rivunex-context.md and llms.txt come from [the developer tools](../tools/create-rivunex/README.md). The standalone ZIPs include a snapshot of the web quickstart and compatibility baseline. The ordinary starter is unchanged. Run npm run test:build-ai from the repository root to verify scaffolding, instructions, checks and the read-only MCP server.
+The /build-with-ai/ page generates prompts locally. Its per-page script and stylesheet are isolated from the AI chat and UX Studio bundles. The two additional ZIPs, rivunex-context.md and llms.txt come from [the developer tools](../tools/create-rivunex/README.md). The standalone ZIPs include a snapshot of the web quickstart and compatibility baseline. The ordinary starter is unchanged. The AI starter includes the local memory CLI and an optional read-only MCP lookup. The handoff examples run entirely on sample text. The page has no access to developer files. Run npm run test:build-ai from the repository root to verify scaffolding, instructions, checks and the read-only MCP server.
 
 ## AI guide
 

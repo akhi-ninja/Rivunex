@@ -28,12 +28,20 @@ test("basic and AI starters share the published web example with no runtime addi
   assert.equal(run("plain").status, 0);
   for (const [name, data] of Object.entries(starter)) {
     assert.equal(read("plain/" + name), data);
-    if (name !== "package.json") assert.equal(read("my app/" + name), data);
+    if (name === ".gitignore") assert.equal(read("my app/" + name), data + "/.rivunex/\n");
+    else if (name === "vite.config.mjs") {
+      const config = read("my app/" + name);
+      assert.match(config,/plugins: \[rivunex\(\)\]/);
+      for (const pattern of [".env", ".env.*", "*.{crt,pem,key,p12,pfx,cer,der}", ".npmrc", ".yarnrc.yml", "**/.git/**", "**/.rivunex/**"]) {
+        assert.ok(config.includes(JSON.stringify(pattern)));
+      }
+    } else if (name !== "package.json") assert.equal(read("my app/" + name), data);
   }
   const pkg = JSON.parse(read("my app/package.json"));
   const original = JSON.parse(starter["package.json"]);
   assert.deepEqual(pkg.dependencies, original.dependencies);
   assert.deepEqual(pkg.devDependencies, original.devDependencies);
+  assert.equal(pkg.scripts.memory, "node tools/memory.mjs");
   assert.equal(pkg.scripts.verify, "node tools/check.mjs && npm run build");
   assert.equal(read("my app/rivunex-context.md"), context);
   assert.match(read("my app/CLAUDE.md"), /@AGENTS.md/);

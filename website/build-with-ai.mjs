@@ -16,6 +16,9 @@ const select=(id,label,items)=>tag("div","ai-field",[
   e("label",{attrs:{for:id}},[t(label)]),
   e("select",{attrs:{id}},items.map(([value,name])=>e("option",{attrs:{value}},[t(name)])))
 ]);
+const assistants=[
+  ["codex","Codex"],["claude","Claude Code"],["chatgpt","ChatGPT"],["cursor","Cursor"],["copilot","GitHub Copilot"]
+];
 const tasks=[
   ["Bookings","Build a workshop booking page with four sample sessions. Show remaining seats and let me book or cancel a seat. Disable booking when a session fills up."],
   ["Inventory","Build an inventory dashboard with five sample items. Add search, a low-stock filter and quantity controls. Prevent negative quantities and keep totals current."],
@@ -32,9 +35,7 @@ function promptBuilder(){
     tag("div","ai-workspace",[
       e("div",{attrs:{id:"ai-controls",hidden:true}},[
         tag("div","ai-fields",[
-          select("ai-assistant","Coding assistant",[
-            ["codex","Codex"],["claude","Claude Code"],["chatgpt","ChatGPT"],["cursor","Cursor"],["copilot","GitHub Copilot"]
-          ]),
+          select("ai-assistant","Coding assistant",assistants),
           select("ai-project","Project",[
             ["empty","Empty folder"],["starter","AI starter"],["existing","Existing Rivunex app"]
           ])
@@ -66,6 +67,54 @@ function promptBuilder(){
   ]);
 }
 
+function projectMemory(){
+  return e("section",{attrs:{id:"ai-memory","aria-labelledby":"ai-memory-title"}},[
+    tag("p","eyebrow",[t("Project memory")]),
+    e("h2",{attrs:{id:"ai-memory-title"}},[t("Pick up a task in another assistant")]),
+    e("p",{},[t("Suppose you built the workshop page in Claude Code. Save the booking rule and your next test in the AI starter, then open the same project in another tool.")]),
+    tag("div","ai-workspace",[
+      tag("div","ai-notes",[
+        e("h3",{},[t("1. Save two notes")]),
+        snippet("AI starter terminal",[
+          'npm run memory -- add decision "Each member can book a workshop only once."',
+          'npm run memory -- add next "Test that a duplicate workshop booking leaves the seat count unchanged."',
+          'npm run memory -- show'
+        ].join("\n")),
+        e("p",{},[t("The CLI saves selected notes in "),e("code",{},[t(".rivunex/memory.md")]),t(". The new starter excludes this file from Git. Rivunex never imports chat history or changes an assistant’s account memory.")])
+      ]),
+      tag("div","ai-handoff",[
+        e("h3",{},[t("2. Resume the work")]),
+        e("div",{attrs:{id:"ai-memory-controls",hidden:true}},[
+          select("ai-memory-tool","Continue in",assistants)
+        ]),
+        e("p",{attrs:{id:"ai-memory-help"}},[t("Ask a workspace assistant to read the local file. For ChatGPT, run npm run --silent memory -- export and paste only the notes you want to share.")]),
+        tag("div","ai-result",[
+          tag("div","ai-result-heading",[
+            e("label",{attrs:{for:"ai-memory-prompt"}},[t("Startup prompt")]),
+            e("button",{attrs:{id:"ai-memory-copy",class:"primary",type:"button",hidden:true}},[t("Copy startup prompt")])
+          ]),
+          e("textarea",{attrs:{id:"ai-memory-prompt",readonly:true,rows:8,spellcheck:"false"}},[
+            t("Review the project notes and current booking code. Add the duplicate booking test and verify that the seat count stays unchanged. Report what you tested.")
+          ]),
+          e("p",{attrs:{id:"ai-memory-status",role:"status"}})
+        ])
+      ])
+    ]),
+    tag("p","notice",[t("An assistant that reads your notes may send them to its provider. Keep credentials and private data out. This demo only prepares prompts.")]),
+    e("details",{},[
+      e("summary",{},[t("Search, share, update or remove notes")]),
+      tag("div","ai-commands",[
+        snippet("Find workshop notes",'npm run memory -- search "workshop"'),
+        snippet("Prepare a prompt for your next session","npm run --silent memory -- handoff claude\nnpm run --silent memory -- handoff chatgpt workshop"),
+        e("p",{},[t("Choose codex, claude, chatgpt, cursor or copilot. Add a keyword to include only matching notes. Review the output and paste it into the next chat.")]),
+        snippet("Print Markdown for review","npm run --silent memory -- export"),
+        e("p",{},[t("To update a note, use "),e("code",{},[t('npm run memory -- replace <id> "Revised text"')]),t(". To remove a local entry, copy its ID from "),e("code",{},[t("npm run memory -- show")]),t(" and replace "),e("code",{},[t("<id>")]),t(" in "),e("code",{},[t("npm run memory -- forget <id>")]),t(". Copies already shared with a provider remain separate.")]),
+        snippet("Inspect an existing app from the CLI tools folder","node cli.mjs memory show --project ../my-app")
+      ])
+    ])
+  ]);
+}
+
 export function buildWithAI(){
   return e("main",{attrs:{id:"content",class:"build-ai",tabindex:-1}},[
     tag("div","ai-intro",[
@@ -75,7 +124,8 @@ export function buildWithAI(){
         tag("p","lead",[t("Start with a single prompt, download a ready-to-run project or add Rivunex guidance to an existing app.")]),
         tag("div","actions",[
           download("rivunex-ai-starter.zip","Download AI starter","primary"),
-          link("#ai-builder","Start with a prompt",{class:"secondary"})
+          link("#ai-builder","Start with a prompt",{class:"secondary"}),
+          link("#ai-memory","Project memory ↓")
         ])
       ]),
       tag("div","ai-quickstart",[
@@ -86,6 +136,7 @@ export function buildWithAI(){
       ])
     ]),
     promptBuilder(),
+    projectMemory(),
     tag("section","ai-info",[
       tag("div","ai-info-copy",[
         e("h2",{},[t("Keep instructions with your code")]),
@@ -119,11 +170,13 @@ export function buildWithAI(){
         e("h2",{},[t("Connect the local docs server")]),
         e("p",{},[t("If your assistant supports Model Context Protocol (MCP) over stdio, it can look up bundled Rivunex examples and API guidance as you work.")]),
         e("p",{},[t("In your assistant’s MCP settings, use "),e("code",{},[t("node")]),t(" as the command and the absolute path to the starter’s "),e("code",{},[t("tools/mcp.mjs")]),t(" as its argument. The assistant starts the server.")]),
-        e("p",{},[t("Try asking “Look up Rivunex form examples and use the search pattern to add a pet lookup field.”")])
+        e("p",{},[t("Try asking “Look up Rivunex form examples and use the search pattern to add a pet lookup field.”")]),
+        e("p",{},[t("To allow read-only lookup of project notes, add "),e("code",{},[t("--memory")]),t(" and the app’s absolute path to the server arguments. Enable this only for an assistant you trust with those notes.")])
       ]),
       tag("div","ai-commands",[
         snippet("From the starter folder","node tools/mcp.mjs"),
-        snippet("From the CLI tools folder","node cli.mjs --mcp")
+        snippet("From the CLI tools folder","node cli.mjs --mcp"),
+        snippet("Optional memory access from the starter","node tools/mcp.mjs --memory /absolute/path/to/app")
       ])
     ])
   ]);

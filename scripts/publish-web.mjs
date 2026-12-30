@@ -95,9 +95,9 @@ export async function submit(packages,{mode,inspect,list,download,stage,record},
   }
 }
 
-async function stageCandidate(dir,packages,release){
+export async function stageCandidate(dir,packages,release){
   const mode=stagingMode(process.env,release);
-  assert.ok(process.env.NODE_AUTH_TOKEN,"Set NPM_STAGE_TOKEN with stage access to @rivunex");
+  assert.ok(process.env.NODE_AUTH_TOKEN,"Set NPM_STAGE_TOKEN with stage access to "+release.names.join(", "));
   const cwd=await mkdtemp(join(tmpdir(),"rivunex-stage-"));
   const npm=args=>execFileSync("npm",[...args,"--registry=https://registry.npmjs.org/"],
     {cwd,timeout:120000,encoding:"utf8",maxBuffer:8*1024*1024,stdio:["ignore","pipe","inherit"]});

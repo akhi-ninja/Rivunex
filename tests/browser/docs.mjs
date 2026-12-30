@@ -58,6 +58,7 @@ try{
   await noScript.goto("/build-with-ai/");
   assert.ok(await noScript.getByRole("link",{name:"Download AI starter"}).isVisible());
   assert.ok(await noScript.locator("#ai-fallback").isVisible());
+  assert.match(await noScript.locator("#ai-memory").innerText(),/memory -- add decision/);
   await noScript.close();
 
   const page=await browser.newPage({baseURL:"https://docs.test"});
@@ -103,6 +104,18 @@ try{
   await page.locator("#ai-copy").click();
   await page.getByText("Prompt copied.",{exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),await prompt.inputValue());
+  const startup=page.locator("#ai-memory-prompt");
+  for(const [tool,guide] of Object.entries({codex:"AGENTS.md",claude:"CLAUDE.md",chatgpt:"source I shared",cursor:"rivunex.mdc",copilot:"copilot-instructions.md"})){
+    await page.locator("#ai-memory-tool").selectOption(tool);
+    const text=await startup.inputValue();
+    assert.ok(text.includes(guide),tool);
+    assert.equal(text.includes(".rivunex/memory.md"),tool!=="chatgpt");
+    assert.match(text,/duplicate bookings/);
+    if(tool==="chatgpt")assert.match(await page.locator("#ai-memory-help").innerText(),/handoff chatgpt/);
+  }
+  await page.locator("#ai-memory-copy").click();
+  await page.getByText("Startup prompt copied.",{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),await startup.inputValue());
   await page.goto("/docs/ai/");
   const chat=page.getByRole("region",{name:"Rivunex chat"});
   const message=chat.getByRole("textbox");
