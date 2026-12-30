@@ -26,7 +26,7 @@ for(const file of await readdir(root,{recursive:true})){
   files.set(route,{contentType:"text/html; charset=utf-8",body:await readFile(join(root,file))});
 }
 assert.ok(pages.includes("/")&&pages.includes("/docs/releases/"));
-for(const file of ["style.css","chat.css","ux.css","migrate.css","logo.svg","myc-platinum.svg","rivunex-mascot.webp"]){
+for(const file of ["style.css","build-with-ai.css","chat.css","ux.css","migrate.css","logo.svg","myc-platinum.svg","rivunex-mascot.webp"]){
   files.set("/"+file,{contentType:file.endsWith(".css")?"text/css":file.endsWith(".webp")?"image/webp":"image/svg+xml",body:await readFile(join(root,file))});
 }
 for(const [file,contentType] of [["myc.jpg","image/jpeg"],["kennelkart.svg","image/svg+xml"],["heyoven.svg","image/svg+xml"],["chipped-monkey.png","image/png"]]){
@@ -38,6 +38,7 @@ files.set("/chat.js",{contentType:"text/javascript",body:await readFile(join(roo
 files.set("/migration-preview.js",{contentType:"text/javascript",body:await readFile(join(root,"migration-preview.js"))});
 files.set("/migrate-project.js",{contentType:"text/javascript",body:await readFile(join(root,"migrate-project.js"))});
 files.set("/migrate-demo.js",{contentType:"text/javascript",body:await readFile(join(root,"migrate-demo.js"))});
+files.set("/build-with-ai.js",{contentType:"text/javascript",body:await readFile(join(root,"build-with-ai.js"))});
 files.set("/docs.js",{contentType:"text/javascript",body:await readFile(join(root,"docs.js"))});
 const browser=await chromium.launch({headless:true});
 try{
@@ -54,6 +55,9 @@ try{
   await noScript.setViewportSize({width:1280,height:740});
   await noScript.locator("summary").click();
   await noScript.getByRole("navigation",{name:"Documentation"}).waitFor({state:"visible"});
+  await noScript.goto("/build-with-ai/");
+  assert.ok(await noScript.getByRole("link",{name:"Download AI starter"}).isVisible());
+  assert.ok(await noScript.locator("#ai-fallback").isVisible());
   await noScript.close();
 
   const page=await browser.newPage({baseURL:"https://docs.test"});
@@ -73,6 +77,32 @@ try{
     }
     assert.ok(await showcase.evaluate(node=>node.scrollWidth<=node.clientWidth+1),"Showcase overflows at "+width+"px");
   }
+  await page.goto("/build-with-ai/");
+  const prompt=page.locator("#ai-prompt");
+  for(const [assistant,guide] of Object.entries({codex:"AGENTS.md",claude:"CLAUDE.md",chatgpt:"attached Rivunex guide",cursor:"rivunex.mdc",copilot:"copilot-instructions.md"})){
+    await page.locator("#ai-assistant").selectOption(assistant);
+    for(const project of ["empty","existing","starter"]){
+      await page.locator("#ai-project").selectOption(project);
+      if(project==="empty"){
+        const text=await prompt.inputValue();
+        for(const name of ["main.tsx","package.json","tsconfig.json","vite.config.mjs","index.html"]){
+          assert.ok(text.includes((await readFile(new URL("../../examples/web-quickstart/"+name,import.meta.url),"utf8")).trimEnd()),name);
+        }
+      }else assert.ok((await prompt.inputValue()).includes(guide),assistant);
+      assert.equal((await prompt.inputValue()).includes("npm run verify"),project==="starter");
+    }
+  }
+  const brief=page.locator("#ai-task");
+  await brief.fill("   ");
+  assert.ok(await page.locator("#ai-copy").isDisabled());
+  await page.getByRole("button",{name:"Pet lookup"}).click();
+  assert.match(await prompt.inputValue(),/fictional pets/);
+  await brief.fill("Build a keyboard-friendly form with a <label>.");
+  assert.ok((await prompt.inputValue()).includes(await brief.inputValue()));
+  await page.context().grantPermissions(["clipboard-read","clipboard-write"],{origin:"https://docs.test"});
+  await page.locator("#ai-copy").click();
+  await page.getByText("Prompt copied.",{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),await prompt.inputValue());
   await page.goto("/docs/ai/");
   const chat=page.getByRole("region",{name:"Rivunex chat"});
   const message=chat.getByRole("textbox");

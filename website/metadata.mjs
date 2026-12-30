@@ -50,7 +50,7 @@ export function page(path,title,description,render){
     ...(profile?{mainEntity:creator}:path==="/"?{mainEntity:{"@id":project["@id"]}}:{})
   }];
   if(path==="/")graph.push(project,creator);
-  if(path.startsWith("/docs/")||path==="/compare/"||path==="/migrate/"){
+  if(path.startsWith("/docs/")||path==="/compare/"||path==="/migrate/"||path==="/build-with-ai/"){
     graph.push({"@type":"BreadcrumbList",itemListElement:[
       {"@type":"ListItem",position:1,name:"Rivunex",item:homeURL},
       {"@type":"ListItem",position:2,name:title.split(" | ")[0],item:url}

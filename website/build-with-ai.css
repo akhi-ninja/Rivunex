@@ -1,0 +1,64 @@
+.build-ai{max-width:1270px;margin:auto;padding:0 clamp(1rem,4vw,3.5rem);overflow-wrap:anywhere}
+.build-ai [hidden]{display:none}
+.build-ai h2{margin:0;font-size:clamp(1.45rem,2.3vw,2rem);letter-spacing:-.035em}
+.build-ai p{color:var(--muted);margin:.75rem 0}
+.ai-intro,.ai-info{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(1.25rem,5vw,4.5rem);align-items:center;padding:clamp(2rem,4vw,3.75rem) 0}
+.ai-intro{background:radial-gradient(ellipse at 85% 15%,#4e43a530,transparent 64%)}
+.ai-start .eyebrow{color:var(--accent);margin:0}
+.ai-start h1{font-size:clamp(2.6rem,5.5vw,5rem);letter-spacing:-.055em;line-height:1.06;margin:.22em 0}
+.ai-start .lead{max-width:48ch}
+.ai-start .actions{margin:1.5rem 0 0;gap:.75rem}
+.ai-quickstart{padding:1.4rem 1.6rem;border:1px solid #41516d;border-radius:16px;background:linear-gradient(125deg,#15263b,#151b32)}
+.ai-quickstart h2{font-size:1.2rem;letter-spacing:-.015em}
+.ai-quickstart p{font-size:.94rem;margin:.5rem 0 0}
+.ai-quickstart .snippet{margin:.85rem 0}
+.ai-quickstart pre{padding:.75rem 1rem}
+#ai-builder{padding:clamp(1rem,3vw,2rem);border:1px solid #3e536e;border-radius:18px;background:linear-gradient(130deg,#132138,var(--panel))}
+.ai-workspace{display:flex;flex-wrap:wrap;gap:1.35rem;margin:1.25rem 0 .9rem}
+.ai-workspace>div{flex:1 1 23rem;min-width:0}
+.ai-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:.85rem;margin-bottom:1rem}
+.ai-field{display:grid;gap:.45rem}
+.ai-workspace label{font-weight:650}
+.ai-workspace :is(textarea,select){color:var(--text);background:#080f1d;border:1px solid #596f8a;border-radius:9px;padding:.65rem .8rem;font:inherit;width:100%;min-width:0}
+.ai-workspace textarea{resize:vertical;line-height:1.55}
+.ai-workspace textarea::placeholder{color:#a9b6cb}
+.ai-workspace button{border:0;cursor:pointer;font:inherit;font-weight:650;min-height:42px}
+.ai-workspace button:disabled{cursor:default;opacity:.65}
+.ai-workspace :is(select,button,textarea):focus-visible{outline:3px solid #f4c85b;outline-offset:3px}
+.ai-examples{color:var(--muted);font-size:.88rem;margin-top:.8rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.ai-examples button{color:var(--text);font-weight:500;background:transparent;border:1px solid #607590;border-radius:99px;min-height:36px;padding:.25rem .8rem}
+.ai-examples button:hover{color:var(--accent);border-color:var(--accent)}
+.ai-result{display:flex;flex-direction:column;border:1px solid #384968;background:#090f1e;border-radius:12px}
+.ai-result-heading{display:flex;align-items:center;justify-content:space-between;background:#19263f;padding:.55rem 1rem;gap:.5rem;flex-wrap:wrap;border-radius:11px 11px 0 0}
+.ai-result-heading .primary{font-size:.9rem;padding:.55rem 1rem}
+#ai-prompt{display:block;flex:auto;background:transparent;border:none;padding:1rem;font: .9rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;color:#cee8ff}
+#ai-prompt:focus-visible{outline-offset:-3px}
+#ai-status{margin:0 1rem;padding:.7rem 0;font-size:.875rem;border-top:1px solid var(--line)}
+#ai-status:empty{display:none}
+#ai-context{padding:0 1rem .8rem;font-size:.9rem}
+#ai-builder .notice{margin:0}
+.ai-info{align-items:start;border-bottom:1px solid var(--line)}
+.ai-info:last-child{border:0}
+.ai-info-copy p:last-child{margin-bottom:0}
+.ai-links{display:flex;gap:.5rem 1.4rem;flex-wrap:wrap}
+.ai-files{margin:0}
+.ai-files>div{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.25rem 1rem;padding:.8rem 0;border-bottom:1px solid var(--line)}
+.ai-files dt{font-weight:650}
+.ai-files dd{margin:0;color:#c8e2ff;font-size:.88rem}
+.ai-commands .snippet:first-child{margin-top:0}
+.ai-commands .snippet:last-child{margin-bottom:0}
+.ai-commands pre{padding:.85rem 1rem}
+@media(max-width:800px){
+  .ai-intro,.ai-info{grid-template-columns:minmax(0,1fr)}
+  .ai-quickstart{padding:1rem}
+}
+@media(max-width:500px){
+  .ai-fields{grid-template-columns:minmax(0,1fr)}
+  .ai-start .lead{font-size:1.05rem}
+  .ai-examples{gap:.45rem}
+  .ai-examples button{padding:.3rem .65rem}
+  .ai-result-heading{padding:.7rem .75rem}
+  .ai-result-heading .primary{padding:.4rem .65rem}
+  #ai-task{min-height:12rem}
+  #ai-prompt{min-height:16rem}
+}

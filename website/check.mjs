@@ -61,7 +61,17 @@ for(const preview of [projectManifest.sourcePreview,projectManifest.targetPrevie
  assert.ok(html.querySelector('script[type="module"][src]'));
  for(const asset of html.querySelectorAll('script[src],link[rel="stylesheet"]'))await readFile(join(root,preview,asset.getAttribute("src")??asset.getAttribute("href")));
 }
-assert.equal(pages.length,20);
+assert.equal(pages.length,21);
+const aiFiles=["/rivunex-ai-starter.zip","/rivunex-ai-tools.zip","/llms.txt","/rivunex-context.md"];
+const starterAI=unzipSync(await readFile(join(root,"rivunex-ai-starter.zip")));
+const toolsAI=unzipSync(await readFile(join(root,"rivunex-ai-tools.zip")));
+for(const file of ["cli.mjs","check.mjs","mcp.mjs","snapshot.mjs","reference.mjs","project.mjs","LICENSE"])
+ assert.ok(toolsAI["rivunex-ai-tools/"+file],file);
+for(const file of ["AGENTS.md","CLAUDE.md",".agents/skills/rivunex/SKILL.md",".claude/skills/rivunex/SKILL.md",".github/copilot-instructions.md",".cursor/rules/rivunex.mdc","tools/check.mjs","tools/mcp.mjs","LICENSE"])
+ assert.ok(starterAI["rivunex-ai-starter/"+file],file);
+assert.equal(strFromU8(starterAI["rivunex-ai-starter/main.tsx"]),files["main.tsx"]);
+assert.equal(strFromU8(starterAI["rivunex-ai-starter/rivunex-context.md"]),await readFile(join(root,"rivunex-context.md"),"utf8"));
+assert.match(await readFile(join(root,"llms.txt"),"utf8"),/rivunex-context\.md/);
 const canonicalPages=new Set();
 const titles=new Set();
 const descriptions=new Set();
@@ -172,6 +182,15 @@ for(const path of pages){
    assert.doesNotMatch(doc.querySelector("main").textContent,/1\.2\.0 candidate|After verified publication/);
    assert.ok(doc.querySelector('a[href="https://www.npmjs.com/package/@rivunex/ai/v/1.2.0"]'));
  }
+ const isBuildAI=path===join(root,"build-with-ai/index.html");
+ assert.ok(doc.querySelector('header a[href="/build-with-ai/"]'));
+ assert.equal(Boolean(doc.querySelector('script[src="/build-with-ai.js"][defer]')),isBuildAI);
+ assert.equal(Boolean(doc.querySelector('link[href="/build-with-ai.css"]')),isBuildAI);
+ if(isBuildAI){
+   assert.ok(doc.querySelector('header a[href="/build-with-ai/"][aria-current="page"]'));
+   for(const href of aiFiles)assert.ok(doc.querySelector('a[download][href="'+href+'"]'),href);
+   assert.equal(doc.querySelectorAll("#ai-assistant option").length,5);
+ }
  const isMigration=path===join(root,"migrate/index.html");
  assert.ok(doc.querySelector('header a[href="/migrate/"]'));
  assert.equal(Boolean(doc.querySelector('script[src="/migrate-demo.js"]')),isMigration);
@@ -215,6 +234,7 @@ for(const path of pages){
  assert.equal(mascots.length,isHome?1:0);
  assert.equal(doc.querySelectorAll(".showcase").length,isHome?1:0);
  if(isHome){
+   assert.ok(doc.querySelector('main a[href="/build-with-ai/"]'));
    assert.ok(doc.querySelector('main a[href="/compare/"]'));
    assert.ok(doc.querySelector('main a[href="/migrate/"]'));
    assert.equal(mascots[0].getAttribute("width"),"900");
@@ -275,7 +295,7 @@ for(const path of pages){
    sources.add(parts.join("/"));
   }
   else if(href.startsWith("#"))assert.ok(doc.getElementById(href.slice(1)),href);
-  else if(href==="/"+starterPath||[projectManifest.sourceZip,projectManifest.targetZip].includes(href)){assert.ok(anchor.hasAttribute("download"));await readFile(join(root,href));}
+  else if(aiFiles.includes(href)||href==="/"+starterPath||[projectManifest.sourceZip,projectManifest.targetZip].includes(href)){assert.ok(anchor.hasAttribute("download"));await readFile(join(root,href));}
   else if(href.startsWith("/")){assert.ok(!href.startsWith("//"));await readFile(join(root,href,"index.html"));}
  }
  dom.window.close();
