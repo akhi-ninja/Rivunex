@@ -71,7 +71,7 @@ For local MCP over stdio, configure your assistant with the command node and the
 Run these commands in the app folder. No installation is needed to manage notes.
 
     npm run memory -- add decision "Each member can book a workshop only once."
-    npm run memory -- add next "Test that duplicate bookings leave the seat count unchanged."
+    npm run memory -- add next "Test that a duplicate workshop booking leaves the seat count unchanged."
     npm run memory -- show
     npm run memory -- search workshop
     npm run --silent memory -- handoff claude

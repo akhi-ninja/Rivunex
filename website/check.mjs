@@ -193,6 +193,9 @@ for(const path of pages){
    for(const href of aiFiles)assert.ok(doc.querySelector('a[download][href="'+href+'"]'),href);
    assert.equal(doc.querySelectorAll("#ai-assistant option").length,5);
    assert.equal(doc.querySelectorAll("#ai-memory-tool option").length,5);
+   const example=doc.querySelector("#ai-memory .ai-notes pre").textContent;
+   for(const kind of ["decision","next"])assert.ok(example.split("\n").some(line=>
+     line.includes("add "+kind+" ") && line.includes("workshop")),"Filtered handoff missing the "+kind+" note");
  }
  const isMigration=path===join(root,"migrate/index.html");
  assert.ok(doc.querySelector('header a[href="/migrate/"]'));

@@ -43,6 +43,7 @@
 #ai-memory .ai-workspace{gap:clamp(1.5rem,3vw,3rem);margin:1.65rem 0 1rem}
 #ai-memory .ai-workspace p{font-size:.93rem}
 #ai-memory code{color:#c8e2ff}
+#ai-memory-prompt{field-sizing:content;min-height:9rem}
 #ai-memory .ai-notes pre{padding:.9rem 1rem;line-height:1.7}
 #ai-memory summary{cursor:pointer;color:var(--accent);font-weight:650;padding:.55rem 0}
 #ai-memory summary:focus-visible{outline:3px solid #f4c85b}

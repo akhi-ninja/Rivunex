@@ -38,6 +38,12 @@ export async function testCLI(dir, fromRegistry = false) {
     assert.match(pkg.scripts.verify, /check\.mjs/);
     cli("memory", "add", "decision", "Use an offline catalog.", "--project", "app");
     assert.match(run("npm", "--offline", "--prefix", "app", "run", "memory", "--", "search", "catalog"), /offline catalog/);
+    cli("memory", "add", "next", "Test catalog search.", "--project", "app");
+    cli("memory", "add", "issue", "Review the calendar.", "--project", "app");
+    const handoff = cli("memory", "handoff", "chatgpt", "catalog", "--project", "app");
+    assert.match(handoff, /offline catalog/);
+    assert.match(handoff, /Test catalog search/);
+    assert.doesNotMatch(handoff, /calendar/);
     assert.equal(cli("--context"), await read("app/rivunex-context.md"));
     assert.match(cli("--check", "app"), /Framework check finished/);
     console.log("Verified standalone " + name + "@" + version + " using npx");

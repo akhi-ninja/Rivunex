@@ -77,7 +77,7 @@ function projectMemory(){
         e("h3",{},[t("1. Save two notes")]),
         snippet("AI starter terminal",[
           'npm run memory -- add decision "Each member can book a workshop only once."',
-          'npm run memory -- add next "Test that a duplicate booking leaves the seat count unchanged."',
+          'npm run memory -- add next "Test that a duplicate workshop booking leaves the seat count unchanged."',
           'npm run memory -- show'
         ].join("\n")),
         e("p",{},[t("The CLI saves selected notes in "),e("code",{},[t(".rivunex/memory.md")]),t(". The new starter excludes this file from Git. Rivunex never imports chat history or changes an assistant’s account memory.")])
@@ -93,7 +93,7 @@ function projectMemory(){
             e("label",{attrs:{for:"ai-memory-prompt"}},[t("Startup prompt")]),
             e("button",{attrs:{id:"ai-memory-copy",class:"primary",type:"button",hidden:true}},[t("Copy startup prompt")])
           ]),
-          e("textarea",{attrs:{id:"ai-memory-prompt",readonly:true,rows:5,spellcheck:"false"}},[
+          e("textarea",{attrs:{id:"ai-memory-prompt",readonly:true,rows:8,spellcheck:"false"}},[
             t("Review the project notes and current booking code. Add the duplicate booking test and verify that the seat count stays unchanged. Report what you tested.")
           ]),
           e("p",{attrs:{id:"ai-memory-status",role:"status"}})
@@ -102,13 +102,13 @@ function projectMemory(){
     ]),
     tag("p","notice",[t("An assistant that reads your notes may send them to its provider. Keep credentials and private data out. This demo only prepares prompts.")]),
     e("details",{},[
-      e("summary",{},[t("Search, export or remove notes")]),
+      e("summary",{},[t("Search, share, update or remove notes")]),
       tag("div","ai-commands",[
         snippet("Find workshop notes",'npm run memory -- search "workshop"'),
         snippet("Prepare a prompt for your next session","npm run --silent memory -- handoff claude\nnpm run --silent memory -- handoff chatgpt workshop"),
         e("p",{},[t("Choose codex, claude, chatgpt, cursor or copilot. Add a keyword to include only matching notes. Review the output and paste it into the next chat.")]),
         snippet("Print Markdown for review","npm run --silent memory -- export"),
-        e("p",{},[t("To remove a local entry, copy its ID from "),e("code",{},[t("npm run memory -- show")]),t(" and replace "),e("code",{},[t("<id>")]),t(" in "),e("code",{},[t("npm run memory -- forget <id>")]),t(". Copies already shared with a provider remain separate.")]),
+        e("p",{},[t("To update a note, use "),e("code",{},[t('npm run memory -- replace <id> "Revised text"')]),t(". To remove a local entry, copy its ID from "),e("code",{},[t("npm run memory -- show")]),t(" and replace "),e("code",{},[t("<id>")]),t(" in "),e("code",{},[t("npm run memory -- forget <id>")]),t(". Copies already shared with a provider remain separate.")]),
         snippet("Inspect an existing app from the CLI tools folder","node cli.mjs memory show --project ../my-app")
       ])
     ])
