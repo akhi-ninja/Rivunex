@@ -8,8 +8,9 @@ import {pathToFileURL} from "node:url";
 import {hasPlatinumBanner} from "./ai-release.mjs";
 import {author} from "./package-metadata.mjs";
 
-export const name = "create-rivunex", version = "0.1.0";
-export const filename = name + "-" + version + ".tgz";
+export const name = "@rivunex/create", version = "0.1.0";
+export const filename = "rivunex-create-" + version + ".tgz";
+const executable = "create-rivunex";
 const homepage = "https://www.rivunex.org/";
 const files = ["LICENSE", "README.md", "package.json", "cli.mjs", "check.mjs",
   "mcp.mjs", "memory.mjs", "project.mjs", "reference.mjs", "snapshot.mjs"];
@@ -18,7 +19,7 @@ const rootFile = file => readFile(new URL("../" + file, import.meta.url), "utf8"
 
 function publicManifest(description) {
   return {
-    name, version, description, type:"module", bin:{[name]:"cli.mjs"}, engines:{node:">=22.13"},
+    name, version, description, type:"module", bin:{[executable]:"cli.mjs"}, engines:{node:">=22.13"},
     license:"MIT", author, homepage, funding:{type:"github", url:"https://github.com/sponsors/akhi-ninja"},
     repository:{type:"git", url:"git+https://github.com/akhi-ninja/Rivunex.git", directory:"tools/create-rivunex"},
     publishConfig:{access:"public", tag:"latest", registry:"https://registry.npmjs.org/"}
@@ -32,7 +33,7 @@ async function standaloneFiles() {
   assert.deepEqual(Object.keys(data).sort(), [...files].sort());
   const source = JSON.parse(data["package.json"]);
   assert.deepEqual(source, {name, version, private:true, description:source.description,
-    type:"module", bin:{[name]:"./cli.mjs"}, engines:{node:">=22.13"}, license:"MIT"});
+    type:"module", bin:{[executable]:"./cli.mjs"}, engines:{node:">=22.13"}, license:"MIT"});
   data["package.json"] = json(publicManifest(source.description));
 
   const sponsor = (await rootFile("README.md")).match(/<!-- platinum:start -->([\s\S]+?)<!-- platinum:end -->/)?.[1].trim();
@@ -55,7 +56,7 @@ function plan(bytes) {
 
 export async function verifyCLI(dir) {
   const entries = await readdir(dir, {withFileTypes:true});
-  assert.deepEqual(entries.map(entry => entry.name).sort(), [filename, "release-plan.json"]);
+  assert.deepEqual(entries.map(entry => entry.name).sort(), [filename, "release-plan.json"].sort());
   assert.ok(entries.every(entry => entry.isFile()));
   const archive = join(dir, filename);
   const report = JSON.parse(await readFile(join(dir, "release-plan.json"), "utf8"));
@@ -72,7 +73,8 @@ export async function verifyCLI(dir) {
   assert.deepEqual(pkg, publicManifest(pkg.description));
   assert.ok(read("cli.mjs").startsWith("#!/usr/bin/env node\n"));
   const guide = read("README.md");
-  assert.ok(guide.includes("npx " + name + "@" + version) && hasPlatinumBanner(guide));
+  assert.ok(guide.includes("npx " + name + "@" + version + " my-app --ai") && hasPlatinumBanner(guide));
+  assert.doesNotMatch(guide, /npx create-rivunex\b/);
   assert.ok(read("LICENSE").includes("MIT License"));
   assert.doesNotMatch(read("snapshot.mjs"), /\.\.\/\.\.\//, "Expected a standalone snapshot");
   return report;

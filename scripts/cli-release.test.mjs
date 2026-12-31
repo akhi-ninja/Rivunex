@@ -18,14 +18,21 @@ test("only the standalone archive is public and its plan binds the exact bytes",
   assert.deepEqual(await reviewedCandidate(dir, digest, cliRelease), report);
   const source = JSON.parse(await readFile(new URL("../tools/create-rivunex/package.json", import.meta.url), "utf8"));
   assert.equal(source.private, true);
+  assert.equal(source.name, "@rivunex/create");
+  assert.deepEqual(cliRelease.names, ["@rivunex/create"]);
+  assert.equal(report.packages.length, 1);
+  assert.equal(report.packages[0].name, "@rivunex/create");
+  assert.equal(report.packages[0].filename, "rivunex-create-0.1.0.tgz");
   const read = file => execFileSync("tar", ["-xOf", join(dir, filename), "package/" + file], {encoding:"utf8"});
   const pkg = JSON.parse(read("package.json"));
+  assert.equal(pkg.name, "@rivunex/create");
   assert.equal(pkg.private, undefined);
   assert.equal(pkg.publishConfig.access, "public");
   assert.deepEqual(pkg.bin, {"create-rivunex":"cli.mjs"});
   assert.equal(pkg.dependencies, undefined);
   assert.equal(pkg.scripts, undefined);
-  assert.doesNotMatch(read("README.md"), /node cli\.mjs|CLI is private|has no npm release/);
+  assert.ok(read("README.md").includes("npx @rivunex/create@0.1.0 my-app --ai"));
+  assert.doesNotMatch(read("README.md"), /npx create-rivunex|node cli\.mjs|CLI is private|has no npm release/);
   assert.equal(read("LICENSE"), await readFile(new URL("../LICENSE", import.meta.url), "utf8"));
   await assert.rejects(packCLI(dir), /empty candidate/);
   await assert.rejects(reviewedCandidate(dir, "a".repeat(64), cliRelease), /digest mismatch/);
@@ -53,10 +60,27 @@ test("CLI staging requires the owner, exact workflow and reviewed main checks", 
       path.includes("/" + file + ".yml") ? {workflow_runs:[{...run, conclusion:null}]} : api(path), cliRelease), /must pass/);
 });
 
-test("unscoped name conflicts and ambiguous registry responses block staging", async () => {
+test("staging is restricted to the scoped CLI even with an otherwise valid plan", async () => {
+  const target = {name:"@rivunex/create", integrity:"sha512-fixture"};
+  const staged = [];
+  const handlers = {
+    mode:"stage", list:() => [], inspect:() => "not-visible",
+    stage:item => staged.push(item.name), record:() => {}
+  };
+  for (const other of ["create-rivunex", "@rivunex/core"]) {
+    const wrong = {...target, name:other};
+    await assert.rejects(inspectCLI(wrong, () => assert.fail("unexpected registry access")), /@rivunex/);
+    await assert.rejects(submit([wrong], handlers, cliRelease), /Expected only @rivunex\/create/);
+    await assert.rejects(submit([target, wrong], handlers, cliRelease), /Expected only @rivunex\/create/);
+  }
+  await submit([target], handlers, cliRelease);
+  assert.deepEqual(staged, ["@rivunex/create"]);
+});
+
+test("scoped name conflicts and ambiguous registry responses block staging", async () => {
   const item = {name, integrity:"sha512-fixture"};
   const inspect = (versions, latest, status = 200) => inspectCLI(item, async url => {
-    assert.equal(url, "https://registry.npmjs.org/create-rivunex");
+    assert.equal(url, "https://registry.npmjs.org/@rivunex%2fcreate");
     return {status, json:async () => ({name, versions, "dist-tags":{latest}})};
   });
   assert.equal(await inspect(null, null, 404), "not-visible");

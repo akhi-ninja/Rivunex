@@ -1,9 +1,9 @@
-name: Stage or verify create-rivunex 0.1.0
+name: Stage or verify @rivunex/create 0.1.0
 on:
   workflow_dispatch:
     inputs:
       approval:
-        description: Stage CLI for npm review, resume after reconciliation, or verify after npm 2FA approval
+        description: Stage @rivunex/create for npm review, resume after reconciliation, or verify after npm 2FA approval
         type: choice
         required: true
         default: verify cli 0.1.0

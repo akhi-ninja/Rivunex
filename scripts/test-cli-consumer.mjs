@@ -16,22 +16,24 @@ export async function testCLI(dir, fromRegistry = false) {
   const read = path => readFile(join(cwd, path), "utf8");
   try {
     await writeFile(join(cwd, "package.json"), '{"name":"cli-consumer","private":true}\n');
+    const spec = name + "@" + version;
+    // Install into an empty cache so the local and registry checks exercise the
+    // same scoped npx command. The local candidate must work fully offline.
+    const source = fromRegistry ? [spec] : ["--offline", join(dir, filename)];
+    run("npm", "install", "--ignore-scripts", "--no-audit", "--no-fund", ...source);
+    const {packages} = JSON.parse(await read("package-lock.json"));
+    const key = "node_modules/" + name;
+    assert.deepEqual(Object.keys(packages).filter(Boolean), [key]);
+    assert.equal(packages[key].version, version);
+    assert.equal(packages[key].integrity, item.integrity);
     if (fromRegistry) {
-      run("npm", "install", "--ignore-scripts", "--no-audit", "--no-fund", name + "@" + version);
-      const {packages} = JSON.parse(await read("package-lock.json"));
-      const key = "node_modules/" + name;
-      assert.deepEqual(Object.keys(packages).filter(Boolean), [key]);
-      assert.equal(packages[key].version, version);
-      assert.equal(packages[key].integrity, item.integrity);
       assert.equal(new URL(packages[key].resolved).origin, "https://registry.npmjs.org");
       const {verifyRelease} = await import("./web-provenance.mjs");
       const audit = JSON.parse(run("npm", "audit", "signatures", "--json", "--include-attestations"));
       verifyRelease(audit, [item], process.env.CANDIDATE_SHA, version, ".github/workflows/publish-cli.yml");
     }
 
-    // Local smoke runs use the exact .tgz and an empty cache, never a global install.
-    const local = fromRegistry ? [] : ["--package=" + join(dir, filename)];
-    const cli = (...args) => run("npx", "--offline", "--yes", "--ignore-scripts", ...local, name, ...args);
+    const cli = (...args) => run("npx", "--offline", "--yes", "--ignore-scripts", spec, ...args);
     cli("app", "--ai");
     const pkg = JSON.parse(await read("app/package.json"));
     assert.equal(pkg.dependencies["@rivunex/core"], "1.0.0");
