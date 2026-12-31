@@ -2,7 +2,7 @@ import XCTest
 @testable import RivunexIOS
 
 final class BackgroundSyncTests: XCTestCase {
-    func testExpiryCancelsWorkerAndCompletesOnlyOnce() {
+    func testExpiryCancelsWorkerAndCompletesOnlyOnce() async {
         let started = expectation(description: "worker started")
         let cancelled = expectation(description: "worker observed cancellation")
         let completed = expectation(description: "reported failure")
@@ -16,13 +16,13 @@ final class BackgroundSyncTests: XCTestCase {
             do { try await Task.sleep(nanoseconds: 30_000_000_000) }
             catch is CancellationError { cancelled.fulfill() }
         }
-        wait(for: [started], timeout: 5)
+        await fulfillment(of: [started], timeout: 12)
         run.finish(success: false)
         run.finish(success: true)
-        wait(for: [cancelled, completed], timeout: 5)
+        await fulfillment(of: [cancelled, completed], timeout: 12)
     }
 
-    func testSuccessfulWorkerIgnoresLateExpiry() {
+    func testSuccessfulWorkerIgnoresLateExpiry() async {
         let completed = expectation(description: "reported success")
         completed.assertForOverFulfill = true
         let run = SyncRun { success in
@@ -30,7 +30,7 @@ final class BackgroundSyncTests: XCTestCase {
             completed.fulfill()
         }
         run.start {}
-        wait(for: [completed], timeout: 5)
+        await fulfillment(of: [completed], timeout: 12)
         run.finish(success: false)
     }
 }

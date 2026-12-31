@@ -47,7 +47,9 @@ final class SyncRun: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         guard completion != nil, worker == nil else { return }
-        worker = Task.detached(priority: .background) { [self] in
+        // The OS has already granted a short background execution window.
+        // Avoid deferring the worker until after the expiration deadline.
+        worker = Task.detached(priority: .medium) { [self] in
             do {
                 try Task.checkCancellation()
                 try await work()
