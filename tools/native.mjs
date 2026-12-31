@@ -1,7 +1,7 @@
 import { build, normalizePath } from "vite";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync, watch, lstatSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync, existsSync, watch, lstatSync, renameSync, rmSync } from "node:fs";
+import { dirname, join, resolve, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pilotConfig } from "../examples/heyoven-native/vite.config.mjs";
 import { readHeyOven } from "../examples/heyoven-native/live.mjs";
@@ -27,32 +27,63 @@ const ios = join(platformDir,"ios");
 const resources = ["android/app/src/main/assets/heyoven.js","ios/Tests/RivunexIOSTests/Fixtures/heyoven.js"];
 const marker = join(appDir,"native-project.json");
 
+function checkPath(path) {
+  let parent=root;
+  for (const part of relative(root,path).split(sep)) {
+    if (part==="..") throw Error("Stay inside the workspace");
+    parent=join(parent,part);
+    const stat=lstatSync(parent,{throwIfNoEntry:false});
+    if (stat?.isSymbolicLink()) throw Error("Unexpected link in project path");
+  }
+}
 function initialize(id) {
   if(!name || !/^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*){2,}$/.test(id??"") || id.length>120 || id==="dev.rivunex.pilot")
     throw Error("Use a new three-part application ID");
+  checkPath(appDir);
   mkdirSync(appDir); // no clobber, including an existing link
-  const copy = (source,destination) => {
-    mkdirSync(destination,{recursive:true});
-    for (const entry of readdirSync(source,{withFileTypes:true})) {
-      const src=join(source,entry.name);
-      const dest=join(destination,entry.name);
-      if (entry.isDirectory() && !entry.name.startsWith(".") &&
-        !["node_modules","dist","DerivedData","build","xcuserdata","Pods","androidTest"].includes(entry.name))
-        copy(src,dest);
-      if (!entry.isFile() || !/\.(kt|swift|plist|xml|xcscheme|pbxproj|gradle\.kts)$/.test(entry.name) && entry.name!=="gradle.properties") continue;
-      // Keep source namespaces intact. The install IDs and incoming links are per app.
-      const content=readFileSync(src,"utf8")
-        .replaceAll("applicationId = \"dev.rivunex.pilot\"", 'applicationId = "' + id + '"')
-        .replaceAll("PRODUCT_BUNDLE_IDENTIFIER = dev.rivunex.pilot;", "PRODUCT_BUNDLE_IDENTIFIER = "+id+";")
-        .replaceAll("rivunexpilot",id.replaceAll(".","-"));
-      writeFileSync(dest,content,{flag:"wx"});
-    }
-  };
+  // Copy only known application and host sources. Do not sweep up local signing files.
+  const template = [
+    "native/android/app/build.gradle.kts",
+    "native/android/app/src/main/AndroidManifest.xml",
+    "native/android/app/src/main/java/dev/rivunex/pilot/MainActivity.kt",
+    "native/android/app/src/main/res/values/strings.xml",
+    "native/android/build.gradle.kts",
+    "native/android/gradle.properties",
+    "native/android/host/build.gradle.kts",
+    "native/android/host/src/main/AndroidManifest.xml",
+    "native/android/host/src/main/java/dev/rivunex/android/AndroidDevice.kt",
+    "native/android/host/src/main/java/dev/rivunex/android/AndroidSecrets.kt",
+    "native/android/host/src/main/java/dev/rivunex/android/NativeHost.kt",
+    "native/android/host/src/main/java/dev/rivunex/android/NativeStore.kt",
+    "native/android/host/src/main/java/dev/rivunex/android/OfflineSyncJob.kt",
+    "native/android/host/src/main/res/drawable/rv_recipe.xml",
+    "native/android/settings.gradle.kts",
+    "native/ios/Package.swift",
+    "native/ios/Pilot/HeyOven.swift",
+    "native/ios/Pilot/HeyOven.xcodeproj/project.pbxproj",
+    "native/ios/Pilot/HeyOven.xcodeproj/xcshareddata/xcschemes/HeyOven.xcscheme",
+    "native/ios/Pilot/Info.plist",
+    "native/ios/Sources/RivunexIOS/BackgroundSync.swift",
+    "native/ios/Sources/RivunexIOS/DeviceServices.swift",
+    "native/ios/Sources/RivunexIOS/KeychainStore.swift",
+    "native/ios/Sources/RivunexIOS/NativeHost.swift",
+    "native/ios/Sources/RivunexIOS/OfflineStore.swift"
+  ];
+  for (const file of template) {
+    const source=join(root,file);
+    checkPath(source);
+    const dest=join(appDir,file);
+    mkdirSync(dirname(dest),{recursive:true});
+    const content=readFileSync(source,"utf8")
+      .replaceAll('applicationId = "dev.rivunex.pilot"', 'applicationId = "' + id + '"')
+      .replaceAll("PRODUCT_BUNDLE_IDENTIFIER = dev.rivunex.pilot;", "PRODUCT_BUNDLE_IDENTIFIER = "+id+";")
+      .replaceAll("rivunexpilot",id.replaceAll(".","-"));
+    writeFileSync(dest,content,{flag:"wx"});
+  }
   for (const file of ["main.ts","catalog.json","tsconfig.json"]) {
     const content=readFileSync(join(example,file),"utf8").replaceAll("rivunexpilot",id.replaceAll(".","-"));
     writeFileSync(join(appDir,file),content,{flag:"wx"});
   }
-  for (const target of ["ios","android"]) copy(join(root,"native",target),join(platformDir,target));
   // SwiftPM compiles the library without needing the reference pilot's test target.
   const manifest=join(ios,"Package.swift");
   writeFileSync(manifest,readFileSync(manifest,"utf8").split("\n").filter(l=>!l.includes(".testTarget(")).join("\n"));
@@ -61,6 +92,9 @@ function initialize(id) {
   console.log("Created HeyOven-based workspace example",appDir);
 }
 async function bundle(live=false) {
+  checkPath(join(appDir,"dist/assets"));
+  if (name) checkPath(marker);
+  for (const f of resources) checkPath(join(platformDir,f));
   if(name && (!existsSync(marker)||JSON.parse(readFileSync(marker,"utf8")).name!==name)) throw Error("Initialize the native project first");
   const data = live ? await readHeyOven() : undefined;
   if(data) console.log("Read HeyOven recipes:",data.map(d=>d.title).join(", "));
@@ -70,7 +104,9 @@ async function bundle(live=false) {
     const dest=join(platformDir,relative);
     mkdirSync(dirname(dest),{recursive:true});
     if(existsSync(dest) && !lstatSync(dest).isFile()) throw Error("Expected a regular bundle destination");
-    copyFileSync(join(appDir,"dist/assets/heyoven.js"),dest);
+    const tmp=dest+"."+process.pid+".tmp";
+    writeFileSync(tmp,readFileSync(join(appDir,"dist/assets/heyoven.js")),{flag:"wx"});
+    try { renameSync(tmp,dest); } finally { rmSync(tmp,{force:true}); }
   }
 }
 function run(bin,argv,cwd) {

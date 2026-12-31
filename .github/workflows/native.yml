@@ -98,6 +98,10 @@ jobs:
         run: |
           mkdir -p native/android/host/src/androidTest/assets
           cp examples/native-android/dist/app.js native/android/host/src/androidTest/assets/app.js
+      - name: Test project generation and the private JS preview
+        run: |
+          node --test scripts/native-preview.test.mjs scripts/native-project.test.mjs
+          node scripts/native-preview.mjs "$RUNNER_TEMP/native-preview"
       - name: Compile native library and instrumentation tests
         working-directory: native/android
         run: gradle --no-daemon :host:assembleDebug :host:assembleDebugAndroidTest :app:assembleDebug :app:assembleDebugAndroidTest
@@ -120,6 +124,7 @@ jobs:
         with:
           name: android-test-evidence
           path: |
+            ${{ runner.temp }}/native-preview/*.tgz
             examples/native-android/dist/app.js
             native/android/app/build/outputs/apk/debug/app-debug.apk
             native/android/app/build/reports/androidTests/

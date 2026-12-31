@@ -274,7 +274,7 @@ import JavaScriptCore
         let token = nextListener
         nextListener += 1
         let nativeAction = UIAction { [weak self, weak control] _ in
-            guard let self = self, let control = control, !self.closed, control.isEnabled else { return }
+            guard let self, let control, !self.closed, self.isActive != false, control.isEnabled else { return }
             let payload: [String: Any]
             if let field = control as? UITextField {
                 payload = ["type": "change", "value": field.text ?? ""]

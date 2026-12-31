@@ -16,3 +16,7 @@ Keep documented entry points compatible, test changes with real browser and serv
 - AI providers, agent tooling and MCP integrations.
 
 These workspaces need separate compatibility, testing and publication decisions. The [package reference](https://rivunex.vercel.app/docs/packages/) distinguishes the two groups.
+
+## Native 1.0 development preview
+
+The [Android and iOS review guide](docs/releases/native-1.0.md) covers the HeyOven pilot, the native SDKs and the remaining device and distribution checks. Native releases have a separate compatibility and publication decision from Web 1.0.

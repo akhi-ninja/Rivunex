@@ -214,3 +214,86 @@ export function createOfflineCollection(store:NativeStore,namespace:string){
   };
 }
 export type OfflineCollection=ReturnType<typeof createOfflineCollection>;
+
+/** A host injects a cancellable transport. JavaScript never receives OS credentials. */
+export type SyncResponse =
+  | {status:"accepted"; revision:string|null}
+  | {status:"conflict"; value:string|null; revision:string|null}
+  | {status:"retry"};
+export interface SyncTransport {
+  send(mutation:OfflineMutation, complete:(result:SyncResponse)=>void): () => void;
+}
+export type SyncResult = "empty"|"deferred"|"conflict"|"stale"|"cancelled"|"limit"|"storage-error";
+
+/**
+ * Drain one bounded batch, suitable for either a foreground reconnect or a
+ * native background task. The owner runs callbacks on the JS runtime thread
+ * and calls cancel on expiry. Leases recover from hard process termination.
+ */
+export function flushOffline(
+  collection:OfflineCollection,
+  transport:SyncTransport,
+  done:(result:SyncResult)=>void,
+  limit=16,
+  now:()=>number=Date.now
+):()=>void {
+  if (!Number.isInteger(limit) || limit<1 || limit>64) throw Error("Invalid sync batch size");
+  let finished=false, count=0;
+  let pending:OfflineMutation|null=null;
+  let abort:(()=>void)|undefined;
+  function finish(reason:SyncResult) {
+    if (finished) return;
+    finished=true;
+    pending=null;
+    abort=undefined;
+    done(reason);
+  }
+  function step() {
+    let current:OfflineMutation|null;
+    let halt:SyncResult|undefined;
+    try {
+      current=collection.claim(now());
+      if(!current) halt=collection.getConflict()?"conflict":collection.pending()?"deferred":"empty";
+    } catch { return finish("storage-error"); }
+    if(!current) return finish(halt!);
+    pending=current;
+    count++;
+    const sent=current;
+    function receive(reply:SyncResponse) {
+      if(finished || pending!==sent) return; // late or duplicate completion
+      pending=null;
+      abort=undefined;
+      let result:SyncResult|undefined;
+      try {
+        if(reply?.status==="accepted") {
+          if(!collection.ack(sent,reply.revision)) result="stale";
+          else if(count>=limit) result=collection.pending()?"limit":"empty";
+        } else if(reply?.status==="conflict") {
+          result=collection.conflict(sent,reply.value,reply.revision)?"conflict":"stale";
+        } else result=collection.fail(sent,now())?"deferred":"stale";
+      } catch { result="storage-error"; }
+      if(result) finish(result);
+      else step();
+    }
+    try {
+      const cancel=transport.send(sent,receive);
+      // Synchronous transports may already have moved to the next item.
+      if (pending===sent) abort=cancel;
+    } catch(error) {
+      if (pending!==sent) throw error;
+      receive({status:"retry"});
+    }
+  }
+  step();
+  return () => {
+    if (finished || !pending) return;
+    const sent=pending;
+    pending=null;
+    try { abort?.(); }
+    finally {
+      let reason:SyncResult="cancelled";
+      try { collection.fail(sent,now()); } catch { reason="storage-error"; }
+      finish(reason);
+    }
+  };
+}

@@ -4,7 +4,7 @@ import {DatabaseSync} from "node:sqlite";
 import {mkdtempSync,rmSync} from "node:fs";
 import {join} from "node:path";
 import {tmpdir} from "node:os";
-import {createOfflineCollection,type NativeStore,type OfflineMutation} from "@rivunex/native/offline";
+import {createOfflineCollection,flushOffline,type SyncResponse,type NativeStore,type OfflineMutation} from "@rivunex/native/offline";
 
 // Exercise the storage protocol against SQLite, including real close/reopen and
 // independent connections. Platform-specific bridge tests live with each host.
@@ -179,4 +179,51 @@ test("storage failure, contention, invalid data and excess capacity leave the sn
     assert.throws(()=>bad.put("a","ok"),/snapshot/);
     assert.equal(writes,0);
   }
+});
+
+test("background expiry cancels transport, ignores late responses and retries with the original ID",t=>{
+  const collection=createOfflineCollection(database(t)().store,"sync");
+  collection.put("rice","saved");
+  const results:string[]=[];
+  let notify!:(response:SyncResponse)=>void;
+  let current!:OfflineMutation;
+  let stops=0;
+  const cancel=flushOffline(collection,{send(mutation,complete) {
+    current=mutation;
+    notify=complete;
+    return ()=>{stops++; complete({status:"accepted",revision:"expired"});};
+  }},result=>results.push(result),4,()=>100);
+  cancel();cancel();notify({status:"accepted",revision:"late"});
+  assert.equal(stops,1);
+  assert.deepEqual(results,["cancelled"]);
+  assert.equal(collection.nextAt(),1100);
+  flushOffline(collection,{send(mutation,complete) {
+    assert.equal(mutation.mutationId,current.mutationId);
+    complete({status:"accepted",revision:"r1"});
+    return ()=>assert.fail();
+  }},result=>results.push(result),1,()=>1100);
+  assert.deepEqual(results,["cancelled","empty"]);
+  assert.equal(collection.pending(),0);
+});
+
+test("bounded sync stops on conflict, retries transport errors, and drains on reconnect",t=>{
+  const c=createOfflineCollection(database(t)().store,"sync");
+  for(const key of ["a","b","c"]) c.put(key,key);
+  const results:string[]=[];
+  const done=(result:string)=>results.push(result);
+  const accept={send(_m:OfflineMutation,cb:(x:SyncResponse)=>void){
+    cb({status:"accepted",revision:"v1"});return ()=>{};
+  }};
+  flushOffline(c,accept,done,1,()=>0);
+  flushOffline(c,{send(){throw Error("offline");}},done,2,()=>0);
+  flushOffline(c,accept,done,2,()=>500);
+  flushOffline(c,{send(m,cb){
+    assert.equal(m.id,"b");
+    cb({status:"conflict",revision:"v2",value:"server-b"});return ()=>{};
+  }},done,2,()=>1000);
+  const conflict=c.getConflict()!;
+  c.resolve(conflict.mutation.mutationId,"remote");
+  flushOffline(c,accept,done,2,()=>2000);
+  assert.deepEqual(results,["limit","deferred","deferred","conflict","empty"]);
+  assert.equal(c.get("b"),"server-b");
 });

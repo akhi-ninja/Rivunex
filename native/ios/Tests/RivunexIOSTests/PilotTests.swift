@@ -62,6 +62,8 @@ final class PilotTests: XCTestCase {
         try XCTUnwrap(find("next", in: root) as? UIButton).sendActions(for: .touchUpInside)
         XCTAssertTrue(position.text?.hasPrefix("Step 2 ") == true)
         host.setActive(false)
+        try XCTUnwrap(find("next", in: root) as? UIButton).sendActions(for: .touchUpInside)
+        XCTAssertTrue(position.text?.hasPrefix("Step 2 ") == true)
         XCTAssertFalse(host.back())
         host.setActive(true)
         XCTAssertTrue(host.back())

@@ -1,5 +1,6 @@
 package dev.rivunex.android
 
+import android.app.job.JobInfo
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -14,6 +15,22 @@ import org.junit.runner.RunWith
 class NativeServicesTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
+
+    @Suppress("DEPRECATION")
+    @Test fun offlineJobEnforcesConnectivityAndExponentialBackoff() {
+        // Inspect requests without registering a service or scheduling any real work.
+        val service = OfflineSyncJob::class.java
+        val request = OfflineSyncJob.request(context, service, 42, false)
+        assertEquals(42, request.id)
+        assertEquals(service.name, request.service.className)
+        assertEquals(JobInfo.NETWORK_TYPE_ANY, request.networkType)
+        assertEquals(JobInfo.BACKOFF_POLICY_EXPONENTIAL, request.backoffPolicy)
+        assertEquals(30_000L, request.initialBackoffMillis)
+        assertFalse(request.isPersisted)
+        assertFalse(request.isPeriodic)
+        assertEquals(JobInfo.NETWORK_TYPE_UNMETERED, OfflineSyncJob.request(context, service, 42, true).networkType)
+        assertTrue(runCatching { OfflineSyncJob.request(context, service, -1, false) }.isFailure)
+    }
 
     @Test fun scrollAndImageEnforceOwnership() {
         instrumentation.runOnMainSync {

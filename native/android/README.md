@@ -45,3 +45,36 @@ From the repository root create an app with your own ID using `node tools/native
 - Rhino and SQLite calls run synchronously on the UI thread. Keep scripts and documents small. `rivunexStore` uses private, unencrypted SQLite with atomic compare-and-set, 1–80 character ASCII keys matching `[A-Za-z0-9._-]+`, and up to 256 KiB of UTF-8 text per value. Use `null` for absence or deletion. Favorites survive recreation. Screens and cooking progress reset.
 - JavaScript receives only `rivunexDevice.haptic()` and `alert(title, message)` for device feedback. The host is intended for trusted code. Sensitive adapters stay in Kotlin. Use `AndroidSecrets(context)` on a worker thread for small values up to 4 KiB. It uses an Android Keystore AES-GCM key and app-private storage excluded from backup.
 - For opt-in services, declare only the permissions your application uses. Ask for `CAMERA` for a system camera thumbnail, both location permissions for a precise GPS fix (API 30+), or `POST_NOTIFICATIONS` for immediate local notifications (API 33+). Call `host.device.requestPermission` from a user action and forward Activity results to `host.device.onRequestPermissionsResult(requestCode)` and `host.device.onActivityResult(requestCode, resultCode, data)`. Reserve request codes `0x5276` and `0x5277`. Biometric prompts require API 28+ and `USE_BIOMETRIC`. Clipboard access requires window focus. Backgrounding cancels location and biometric callbacks. Activity destruction drops outstanding results.
+
+## Optional background sync
+
+The pilot never schedules work. To opt in, add a service and network-state permission to the **consuming app** manifest. Declare `INTERNET` separately if its transport needs it.
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <application>
+        <service android:name=".RecipeSyncJob" android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+    </application>
+</manifest>
+```
+
+Implement the transport in your app. In this example `recipeQueue` is the app's durable, idempotent queue and `drain` returns true once all eligible changes are committed.
+
+```kotlin
+class RecipeSyncJob : OfflineSyncJob() {
+    override fun sync(params: JobParameters, cancellation: CancellationSignal): Outcome {
+        val network = if (Build.VERSION.SDK_INT >= 28) params.network else null
+        return if (recipeQueue.drain(network, cancellation)) Outcome.COMPLETE else Outcome.RETRY
+    }
+}
+
+// After committing local edits, reserve an app-wide job ID and check scheduling success.
+fun queueSync(context: Context) =
+    OfflineSyncJob.schedule(context, RecipeSyncJob::class.java, 410, unmetered = true)
+// On logout, cancel queued and running work.
+fun stopSync(context: Context) = OfflineSyncJob.cancel(context, 410)
+```
+
+Jobs run once when connectivity permits. Omit `unmetered` to allow metered connections. Use the supplied network on API 28+ and respect cancellation and thread interruption. The worker runs independently of the Activity and its JS context. A retry result or exception requests exponential backoff starting at 30 seconds. Handle permanent failures in the app. Reusing an ID replaces the previous job. Keep cancellation handlers nonblocking. Jobs do not survive reboot, so check for pending edits on startup and reschedule as needed.
