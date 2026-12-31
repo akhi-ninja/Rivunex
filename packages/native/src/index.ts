@@ -1,6 +1,6 @@
-import {createComponentOwner,instantiate,effect,onDispose,type Component,type ComponentOwner} from "@rivunex/core";
+import {signal,untrack,type Signal,createComponentOwner,instantiate,effect,onDispose,type Component,type ComponentOwner} from "@rivunex/core";
 export const nativeProtocolVersion=1;
-export type ViewKind="view"|"text"|"button"|"input";
+export type ViewKind="view"|"text"|"button"|"input"|"scroll"|"image";
 export type NativeValue=string|number|boolean|null;
 export type NativeEvent={readonly type:"press"}|{readonly type:"change";readonly value:string};
 /** Synchronous host contract. Adapters must marshal operations onto the platform UI thread.
@@ -23,14 +23,16 @@ export interface NativeOptions{
   readonly events?:Partial<Record<NativeEvent["type"],(event:NativeEvent)=>void>>;
 }
 const common=new Set(["accessibilityLabel","accessibilityHint","testID","backgroundColor","color","padding","gap","direction","wrap","width","borderColor","borderRadius","hidden","theme"]);
-const specific:Record<ViewKind,Set<string>>={view:new Set(),text:new Set(["text","variant","headingLevel"]),button:new Set(["text","disabled","tone"]),input:new Set(["value","disabled","inputType","required","invalid","error","label"])};
+const specific:Record<ViewKind,Set<string>>={view:new Set(),scroll:new Set(),image:new Set(["asset"]),text:new Set(["text","variant","headingLevel"]),button:new Set(["text","disabled","tone"]),input:new Set(["value","disabled","inputType","required","invalid","error","label"])};
 function validate(kind:ViewKind,name:string,value:NativeValue){
+  if(name==="asset"&&(typeof value!=="string"||!/^[a-z][a-z0-9_]{0,63}$/.test(value)))throw Error("Expected a bundled native asset name");
   if(!common.has(name)&&!specific[kind].has(name))throw Error("Unsupported native property: "+name);
   if(value!==null&&typeof value!=="string"&&typeof value!=="boolean"&&(typeof value!=="number"||!Number.isFinite(value)))throw Error("Native properties must be finite primitives");
 }
 export function nativeElement<H>(kind:ViewKind,options:NativeOptions={},children:readonly NativeMount<H>[]=[]):NativeMount<H>{
   if(!Object.hasOwn(specific,kind))throw Error("Unsupported native view");
-  if(kind!=="view"&&children.length)throw Error("Only native containers accept children");
+  if(kind==="scroll"&&children.length!==1)throw Error("A scroll view needs one content view");
+  if(kind!=="view"&&kind!=="scroll"&&children.length)throw Error("Only native containers accept children");
   return (host,parent,owner,before)=>{
     const owned=createComponentOwner(owner);
     try{
@@ -75,4 +77,70 @@ export function mountNative<H,P>(host:NativeHost<H>,root:H,setup:Component<P,Nat
   try{instance.output(host,root,instance.owner);instance.commitMount();}
   catch(error){try{instance.dispose();}catch(cleanup){throw new AggregateError([error,cleanup],"Native root mount failed");}throw error;}
   return ()=>instance.dispose();
+}
+
+/**
+ * Small keyed lists. Each row owns one wrapper and its subscriptions. Move a
+ * retained row without losing input focus to a full component remount.
+ */
+export function nativeList<H,T>(
+  items: () => readonly T[],
+  keyOf: (item:T) => string,
+  render: (read:()=>T) => NativeMount<H>
+): NativeMount<H> {
+  return (host, parent, owner, before) => {
+    const list = createComponentOwner(owner);
+    type Row = {handle:H; scope:ComponentOwner; item:Signal<T>};
+    let rows = new Map<string,Row>();
+    let order:string[] = [];
+    const make = (value:T):Row => {
+      const scope = createComponentOwner(list);
+      try {
+        return scope.run(() => {
+          const item = signal(value);
+          const handle = host.create("view");
+          onDispose(() => host.destroy(handle));
+          host.insert(parent,handle,before);
+          onDispose(() => host.remove(parent,handle));
+          render(item)(host,handle,scope);
+          return {item,handle,scope};
+        });
+      } catch (error) { scope.dispose(); throw error; }
+    };
+    try {
+      list.run(() => effect(() => {
+        const values = items();
+        const keys = values.map(keyOf);
+        if (keys.some(k => !k || typeof k !== "string") || new Set(keys).size !== keys.length)
+          throw Error("Native list keys must be unique nonempty strings");
+        untrack(() => {
+          const next = new Map<string,Row>();
+          const added:Row[] = [];
+          try {
+            keys.forEach((key,i) => {
+              let row = rows.get(key);
+              if (!row) { row = make(values[i]); added.push(row); }
+              next.set(key,row);
+            });
+          } catch (error) { added.forEach(row => row.scope.dispose()); throw error; }
+          rows.forEach((row,key) => { if (!next.has(key)) row.scope.dispose(); });
+          // New wrappers were appended in input order. Reconcile from the end
+          // using only the native protocol's existing detach/insert operations.
+          const actual = order.filter(key => next.has(key)).concat(keys.filter(key => !rows.has(key)));
+          for (let i = keys.length - 1; i >= 0; i--) {
+            const key = keys[i], row = next.get(key)!;
+            if (actual[i] !== key) {
+              host.remove(parent,row.handle);
+              host.insert(parent,row.handle,i+1 < keys.length ? next.get(keys[i+1])!.handle : before);
+              actual.splice(actual.indexOf(key),1);
+              actual.splice(i,0,key);
+            }
+            row.item.set(values[i]);
+          }
+          rows = next;
+          order = keys;
+        });
+      }));
+    } catch (error) { list.dispose(); throw error; }
+  };
 }

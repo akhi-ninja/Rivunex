@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">HeyOven Pilot</string>
+    <string name="startup_error">Could not open the offline recipe book. Please restart HeyOven.</string>
+</resources>

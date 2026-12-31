@@ -5,7 +5,7 @@ let package = Package(
     platforms: [.iOS(.v16)],
     products: [.library(name: "RivunexIOS", targets: ["RivunexIOS"])],
     targets: [
-        .target(name: "RivunexIOS"),
+        .target(name: "RivunexIOS", linkerSettings: [.linkedLibrary("sqlite3")]),
         .testTarget(name: "RivunexIOSTests", dependencies: ["RivunexIOS"], resources: [.copy("Fixtures")])
     ]
 )

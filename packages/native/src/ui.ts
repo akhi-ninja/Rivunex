@@ -16,3 +16,15 @@ export function createNativeUI<H>():Readonly<UIBackend<NativeMount<H>>>{
     Theme:p=>nativeElement<H>("view",{bindings:{theme:()=>read(p.mode)}},p.children)
   });
 }
+
+/** A scroll host always has exactly one vertical content stack. */
+export function nativeScroll<H>(children: readonly NativeMount<H>[], padding = 16, gap = 12): NativeMount<H> {
+  return nativeElement<H>("scroll", {}, [
+    nativeElement<H>("view", {props: {direction: "vertical", padding, gap}}, children)
+  ]);
+}
+
+export function nativeImage<H>(asset: string, accessibilityLabel: string): NativeMount<H> {
+  if (!accessibilityLabel.trim()) throw Error("Describe the native image");
+  return nativeElement<H>("image", {props: {asset, accessibilityLabel}});
+}

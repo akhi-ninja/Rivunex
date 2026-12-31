@@ -1,1 +1,3 @@
-CI copies the freshly built Rivunex counter app.js into this resource directory before simulator tests. Generate it locally with the instructions in native/ios/README.md.
+Stage the current counter (app.js) and HeyOven (heyoven.js) here before simulator tests.
+The Pilot Xcode project also copies heyoven.js from this folder into its resources.
+See native/ios/README.md for the build commands.

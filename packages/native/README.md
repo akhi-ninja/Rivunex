@@ -1,30 +1,54 @@
-# @rivunex/native
+# Rivunex Native
 
-> **Experimental workspace.** This package is outside the [web 1.0 release](https://rivunex.vercel.app/docs/releases/). See the [guide](https://rivunex.vercel.app/docs/native/) for context.
+**1.0 development preview** · [Mobile guide](https://www.rivunex.org/docs/native/) · [Web compatibility policy](https://www.rivunex.org/docs/releases/)
 
-Experimental platform-neutral native rendering contract. No WebView, DOM, React Native or virtual DOM is used by this package. Experimental hosts are available in native/ios (UIKit/JavaScriptCore) and native/android (Android Views/Rhino); native SDK validation is pending.
+The TypeScript runtime renders native controls through Swift/UIKit/JavaScriptCore on iOS and Kotlin/Android Views/Rhino on Android. The local preview archive contains the JavaScript API and type declarations. Build the hosts separately from the Rivunex repository. Native APIs remain experimental and outside Web 1.0 compatibility commitments.
 
-A NativeHost supplies protocolVersion 1, platform, opaque view handles, create/set/insert/remove/destroy/listen operations. Mount instructions use existing Rivunex component ownership and reactive effects to update individual properties and release listeners and views. The caller owns the root handle. Host operations are synchronous from JavaScript's perspective; actual platform adapters must guarantee UI-thread ordering and implement native resource lifecycle correctly. A host operation should either succeed or throw without partial mutation. Events must be delivered on the JavaScript runtime thread. Property names and finite primitive values are checked, but platform-specific value semantics are the adapter's responsibility. The host is trusted code, not a sandbox.
+## Mount a screen
 
 ```ts
-import {mountNative} from "@rivunex/native";
-import {createNativeUI} from "@rivunex/native/ui";
-import {signal} from "@rivunex/core";
-const ui=createNativeUI<MyHandle>();
-const stop=mountNative(host,root,()=>{
-  const count=signal(0);
-  return ui.Stack({children:[
-    ui.Text({value:()=>String(count())}),
-    ui.Button({label:"Increment",onPress:()=>count.update(n=>n+1)})
-  ]});
-},{});
+import { mountNative, type NativeHost } from "@rivunex/native";
+import { createNativeUI, nativeScroll } from "@rivunex/native/ui";
+import { signal } from "@rivunex/core";
+
+declare const rivunexHost: NativeHost<number>, rivunexRoot: number;
+const ui = createNativeUI<number>();
+const stop = mountNative(rivunexHost, rivunexRoot, () => {
+  const count = signal(0);
+  return nativeScroll([
+    ui.Text({ value: () => String(count()) }),
+    ui.Button({ label: "Increment", onPress: () => count.update(n => n + 1) })
+  ]);
+}, {});
+Object.assign(globalThis, {rivunexDispose: stop});
 ```
 
-The UI adapter maps the seven existing universal UI contracts onto view/text/button/input kinds, semantic layout properties, input labels, disabled state and explicit reactive readers. Host adapters must implement layout, theme inheritance, accessibility semantics, keyboard behavior, secure text fields and controlled input handling. Submit/reset button semantics are rejected rather than silently emulated. No native compiler target, asynchronous bridge transport, OS navigation integration, concrete device API adapters, app packaging, conditional/keyed native list helpers or on-device tests yet. Tests use an in-memory fake host, not an emulator. Native architecture is independent of the existing web runtime; no changes to web rendering behavior.
+Protocol version 1 uses opaque view handles and synchronous operations on the UI thread. Keep callbacks short. The host must detach listeners and dispose the component tree before destroying its JavaScript context. Load only trusted application bundles. The VM is not a sandbox.
 
+## Controls, lifecycle and navigation
 
-## Navigation and device contracts
+- The base kinds are view, text, button and input. Hosts in this preview add scroll and image. Update both hosts before using these controls. `nativeScroll` wraps its children in one content stack. `nativeImage` accepts a bundled resource name and a description.
+- `nativeList(items, keyOf, render)` retains rows by stable string key. Pass reactive readers to bindings. Each row has a vertical stack. This is for small lists. Large data sets still need virtualization.
+- `@rivunex/native/navigation` registers screens, bounded navigation history and synchronous guards. `NativeScreenView` remounts the current screen. Keep durable state outside the screen. Mount errors propagate, so handle fallible data access before rendering.
+- `@rivunex/native/application` installs lifecycle, back, link and disposal callbacks with `Object.assign(globalThis, startNativeApplication(options))`. The pilot forwards Android Back, the iOS edge gesture and VoiceOver escape. Both the app and the TypeScript handler match exact recipe URLs. A URL never establishes identity or authorization.
+- The device subpath provides a policy-checked, caller-supplied TypeScript adapter. The pilot exposes haptics and alerts. Camera, location, biometrics, secure storage and local notifications require explicit native application integration. Request access from a user action and handle denial. Never expose raw platform objects to scripts.
 
-The navigation subpath provides an explicit screen registry, immutable string parameters, bounded push/replace/reset/back stack, synchronous guard, and NativeScreenView which owns and remounts the active screen. Use application state outside screen setup for state that must survive back navigation. This is JS-managed screen navigation, not UIKit navigation controllers, Android back dispatch or OS transitions. Screen mount failures propagate and may leave the view empty; no rollback is provided. openNativeLink delegates all URL parsing, scheme/host allowlisting and authorization to an application-owned resolver. No OS deep-link registration or automatic link trust.
+## Offline delivery
 
-The device subpath exposes createDeviceAPI(host, policy) with capability detection, permission status and explicit permission requests, clipboard and haptic methods over a caller-supplied DeviceHost. Every operation is subject to the trusted policy; clipboard additionally requires a granted permission. The application must implement actual OS permission semantics, foreground/user gesture requirements and native operations. No concrete Swift/Kotlin device implementation, camera capture, location readings, secure storage or lifecycle event integration yet. Permission checks do not eliminate races with OS permission changes. Tests use fake hosts only. Do not expose these capabilities directly to untrusted scripts or AI tools.
+```ts
+import { createOfflineCollection, flushOffline, type NativeStore, type SyncTransport } from "@rivunex/native/offline";
+declare const rivunexStore: NativeStore, transport: SyncTransport;
+const notes = createOfflineCollection(rivunexStore, "example-installation1-account1");
+notes.put("rice", JSON.stringify({ favorite: true }));
+const cancel = flushOffline(notes, transport, result => {
+  // Schedule another batch on "limit" or at notes.nextAt() on "deferred".
+  // Show notes.getConflict() to the user on "conflict".
+});
+// Call cancel() if the host's time budget expires or the account changes.
+```
+
+The host stores one atomic, unencrypted SQLite snapshot per namespace. Use an opaque, distinct namespace for each account and installation. Keep credentials in the platform secret store. Values are limited to 16 KiB of encoded JSON and the snapshot to 256 KiB, including queue and conflict headroom. Heavy synchronous work can block the UI.
+
+Claimed writes lease the head for 30 seconds. A failure schedules exponential backoff from 1 to 60 seconds. A process restart can resend the same mutation ID. The server must authenticate the caller, deduplicate by principal, installation and mutation ID **before** checking the prior revision, and return the authoritative revision. A null value is a deletion. Resolve conflicts with `resolve(mutationId, "local")`, `"remote"`, or a merged `{value}`. A later local edit stays queued.
+
+Supply a transport that completes on the owning JS thread and returns a cancellation function. Trigger a flush on reconnect and foreground. Optional native scheduler adapters let the embedding app request background time. OS scheduling is discretionary. The HeyOven pilot demonstrates local saving with no upload or account connection.

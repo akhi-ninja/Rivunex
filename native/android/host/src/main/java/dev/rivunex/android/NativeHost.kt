@@ -8,9 +8,12 @@ import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import org.mozilla.javascript.BaseFunction
 import org.mozilla.javascript.Context
@@ -23,7 +26,12 @@ import org.mozilla.javascript.Undefined
  * Experimental UI-thread-only host for trusted application bundles.
  * Rhino runs in interpreted mode. This is not an untrusted-code sandbox.
  */
-class NativeHost(private val root: LinearLayout) : AutoCloseable {
+class NativeHost @JvmOverloads constructor(
+    private val root: LinearLayout,
+    private val images: Map<String, Int> = mapOf("recipe" to R.drawable.rv_recipe)
+) : AutoCloseable {
+    private val store = NativeStore(root.context)
+    val device = AndroidDevice(root)
     private val nodes = mutableMapOf<Int, View>(0 to root)
     private val parents = mutableMapOf<Int, Int>()
     private val listeners = mutableMapOf<Int, Listener>()
@@ -32,6 +40,7 @@ class NativeHost(private val root: LinearLayout) : AutoCloseable {
     private var nextHandle = 1
     private var nextListener = 1
     private var closed = false
+    private var active: Boolean? = null
     private val scope: ScriptableObject
     private data class Listener(val handle: Int, val event: String, val detach: () -> Unit)
 
@@ -70,14 +79,22 @@ class NativeHost(private val root: LinearLayout) : AutoCloseable {
     }
     private fun string(value: Any?): String? =
         if (value == null || value === Undefined.instance) null else Context.toString(value)
+    private fun argument(value: Any?): String {
+        require(value is CharSequence) { "Expected a string" }
+        return value.toString()
+    }
+    private fun document(value: Any?): String? = if (value == null) null else argument(value)
+
     private fun create(kind: String): Int {
         check(!closed && nextHandle < Int.MAX_VALUE)
         val context: AndroidContext = root.context
         val view = when(kind) {
             "view" -> LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            "scroll" -> ScrollView(context).apply { isFillViewport = true }
+            "image" -> ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_INSIDE }
             "text" -> TextView(context).apply { textSize = 16f }
-            "button" -> Button(context).apply { minHeight = dp(44.0) }
-            "input" -> EditText(context).apply { minHeight = dp(44.0); setSingleLine(true); textSize = 16f }
+            "button" -> Button(context).apply { minHeight = dp(48.0); isAllCaps = false }
+            "input" -> EditText(context).apply { minHeight = dp(48.0); setSingleLine(true); textSize = 16f }
             else -> error("Unsupported native view")
         }
         val handle = nextHandle++
@@ -85,9 +102,12 @@ class NativeHost(private val root: LinearLayout) : AutoCloseable {
         return handle
     }
     private fun insert(parent: Int, child: Int, before: Any?) {
-        val container = node(parent) as? LinearLayout ?: error("Expected native container")
+        val container = node(parent) as? ViewGroup ?: error("Expected native container")
         val view = node(child)
         require(child != 0 && child != parent && child !in parents && view.parent == null)
+        if (container is ScrollView) {
+            require(view is LinearLayout && container.childCount == 0) { "Scroll requires one view child" }
+        }
         var ancestor: Int? = parent
         while (ancestor != null) {
             require(ancestor != child) { "Cyclic native insertion" }
@@ -102,18 +122,23 @@ class NativeHost(private val root: LinearLayout) : AutoCloseable {
         parents[child] = parent
     }
     private fun remove(parent: Int, child: Int) {
-        val container = node(parent) as? LinearLayout ?: error("Expected native container")
+        val container = node(parent) as? ViewGroup ?: error("Expected native container")
         val view = node(child)
         require(parents[child] == parent && view.parent === container)
         container.removeView(view)
         parents.remove(child)
     }
     private fun destroy(handle: Int) {
-        node(handle)
+        val view = node(handle)
         require(handle != 0 && handle !in parents && handle !in parents.values)
+        release(view)
         listeners.filterValues { it.handle == handle }.keys.toList().forEach(::unlisten)
         backgrounds.remove(handle)
         nodes.remove(handle)
+    }
+    private fun release(view: View) {
+        view.animate().cancel()
+        if (view is ImageView) view.setImageDrawable(null)
     }
     private fun shape(handle: Int, view: View): GradientDrawable =
         backgrounds.getOrPut(handle) { GradientDrawable().also { view.background = it } }
@@ -125,6 +150,10 @@ class NativeHost(private val root: LinearLayout) : AutoCloseable {
         val view = node(handle)
         val text = string(value)
         when(property) {
+            "asset" -> {
+                require(view is ImageView)
+                view.setImageResource(requireNotNull(images[argument(value)]) { "Unknown bundled image" })
+            }
             "text" -> {
                 require(view is TextView && view !is EditText)
                 view.text = text
@@ -213,14 +242,22 @@ class NativeHost(private val root: LinearLayout) : AutoCloseable {
         require(listeners.values.none { it.handle == handle && it.event == event }) { "Duplicate event listener" }
         val detach: () -> Unit
         if (event == "press" && view is Button) {
-            view.setOnClickListener { if (view.isEnabled) dispatch(callback,"press") }
+            view.setOnClickListener {
+                if (view.isEnabled && active != false) {
+                    // ViewPropertyAnimator observes the system animation scale.
+                    view.animate().cancel()
+                    view.alpha = 0.8f
+                    view.animate().alpha(1f).setDuration(140).start()
+                    dispatch(callback,"press")
+                }
+            }
             detach = { view.setOnClickListener(null) }
         } else if (event == "change" && view is EditText) {
             val watcher = object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
                 override fun afterTextChanged(s: Editable?) {
-                    if (view.isEnabled && handle !in changing) dispatch(callback,"change",s?.toString() ?: "")
+                    if (view.isEnabled && active != false && handle !in changing) dispatch(callback,"change",s?.toString() ?: "")
                 }
             }
             view.addTextChangedListener(watcher)
@@ -249,6 +286,10 @@ class NativeHost(private val root: LinearLayout) : AutoCloseable {
             bind("__rvDestroy") { destroy(id(it[0])); Undefined.instance }
             bind("__rvListen") { listen(id(it[0]),Context.toString(it[1]),it[2] as Function) }
             bind("__rvUnlisten") { unlisten(id(it[0])); Undefined.instance }
+            bind("__rvRead") { store.read(argument(it[0])) }
+            bind("__rvCompareAndSet") { store.compareAndSet(argument(it[0]),document(it[1]),document(it[2])) }
+            bind("__rvHaptic") { device.haptic(); Undefined.instance }
+            bind("__rvAlert") { device.alert(argument(it[0]),argument(it[1])); Undefined.instance }
         }
         evaluate("""
             var rivunexHost = Object.freeze({
@@ -261,6 +302,8 @@ class NativeHost(private val root: LinearLayout) : AutoCloseable {
               }
             });
             var rivunexRoot = 0;
+            var rivunexStore = Object.freeze({ read: __rvRead, compareAndSet: __rvCompareAndSet });
+            var rivunexDevice = Object.freeze({ haptic: __rvHaptic, alert: __rvAlert });
             if (typeof globalThis === "undefined") this.globalThis = this;
             if (typeof AggregateError !== "function") this.AggregateError = function(errors, message) {
               var error = new Error(message); error.name = "AggregateError"; error.errors = errors; return error;
@@ -282,14 +325,47 @@ class NativeHost(private val root: LinearLayout) : AutoCloseable {
             }
         }
     }
+    private fun invoke(name: String, vararg args: Any): Any? = withContext { cx ->
+        val callback = ScriptableObject.getProperty(scope, name) as? Function
+        callback?.call(cx, scope, scope, args)
+    }
+
+    /** Forward foreground transitions once and stop delivering input while backgrounded. */
+    fun lifecycle(state: String) {
+        mainThread()
+        check(!closed)
+        require(state == "active" || state == "background")
+        val isActive = state == "active"
+        if (active == isActive) return
+        active = isActive
+        device.setActive(isActive)
+        invoke("rivunexLifecycle", state)
+    }
+
+    fun back(): Boolean {
+        mainThread()
+        return !closed && active != false && invoke("rivunexBack") == true
+    }
+
+    /** The application validates the full URL before passing it as a value to its resolver. */
+    fun openURL(url: String): Boolean {
+        mainThread()
+        return !closed && url.length <= 8192 && invoke("rivunexOpenURL", url) == true
+    }
+
     override fun close() {
         mainThread()
         if (closed) return
-        try { evaluate("if (typeof rivunexDispose === 'function') rivunexDispose();") }
+        try { invoke("rivunexDispose") }
         finally {
             closed = true
             listeners.keys.toList().forEach(::unlisten)
-            nodes.filterKeys { it != 0 }.values.forEach { (it.parent as? LinearLayout)?.removeView(it) }
+            nodes.filterKeys { it != 0 }.values.forEach {
+                release(it)
+                (it.parent as? ViewGroup)?.removeView(it)
+            }
+            device.close()
+            store.close()
             parents.clear()
             nodes.clear()
             backgrounds.clear()

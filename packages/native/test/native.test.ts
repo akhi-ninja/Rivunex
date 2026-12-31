@@ -62,3 +62,49 @@ test("native child mount observes the inserted view and releases it once",()=>{
   },{});
   stop();stop();assert.deepEqual(events,["child","root","released"]);
 });
+
+import {nativeList} from "@rivunex/native";
+import {nativeScroll, nativeImage} from "@rivunex/native/ui";
+import {startNativeApplication} from "@rivunex/native/application";
+import {createNativeNavigation} from "@rivunex/native/navigation";
+
+test("keyed list moves retained views and disposes removed rows and failed additions",()=>{
+  const {host,root}=fixture();
+  const data=signal([{id:"a",v:"one"},{id:"b",v:"two"}]);
+  const list=nativeList<Handle,{id:string;v:string}>(data,x=>x.id,read=>{
+    if(read().id==="bad")throw Error("bad row");
+    return nativeElement<Handle>("text",{bindings:{text:()=>read().v}});
+  });
+  const stop=mountNative(host,root,()=>nativeScroll([list]),{});
+  const rows=root.children[0].children[0].children;
+  const [a,b]=rows;
+  data.set([{id:"b",v:"first"},{id:"c",v:"middle"},{id:"a",v:"last"}]);
+  assert.equal(rows[0],b);assert.equal(rows[2],a);
+  assert.deepEqual(rows.map(r=>r.children[0].props.get("text")),["first","middle","last"]);
+  assert.throws(()=>data.set([{id:"a",v:""},{id:"a",v:""}]),/unique/);
+  assert.throws(()=>data.set([{id:"d",v:""},{id:"bad",v:""}]),/bad row/);
+  assert.equal(rows.length,3);
+  data.set([{id:"a",v:"kept"}]);assert.ok(b.destroyed);
+  stop();assert.ok(a.destroyed);assert.equal(root.children.length,0);
+});
+test("bundled image paths and scroll shape are validated",()=>{
+  const {host,root}=fixture();
+  assert.throws(()=>mountNative(host,root,()=>nativeImage<Handle>("../secret","Image"),{}),/asset/);
+  assert.throws(()=>nativeImage("recipe"," "),/Describe/);
+  assert.throws(()=>nativeElement("scroll"),/content/);
+  assert.equal(root.children.length,0);
+});
+test("lifecycle, guarded system back, links, and idempotent teardown",()=>{
+  const nav=createNativeNavigation({screens:["list","details"],initial:"list",guard:from=>from.name!=="details"});
+  let stopped=0,resumed=0;
+  const app=startNativeApplication({navigation:nav,mount:()=>()=>{ stopped++; },onForeground:()=>resumed++,
+    openURL:url=>url==="demo://details"&&nav.push("details")});
+  assert.equal(app.rivunexBack(),false);
+  assert.equal(app.rivunexOpenURL("demo://details\n"),false);
+  assert.ok(app.rivunexOpenURL("demo://details"));
+  assert.ok(app.rivunexBack());assert.equal(nav.current().name,"details");
+  app.rivunexLifecycle("background");assert.equal(app.rivunexBack(),false);
+  app.rivunexLifecycle("active");app.rivunexLifecycle("active");assert.equal(resumed,1);
+  app.rivunexDispose();app.rivunexDispose();assert.equal(stopped,1);
+  assert.equal(app.rivunexOpenURL("demo://details"),false);assert.equal(app.rivunexBack(),false);
+});
