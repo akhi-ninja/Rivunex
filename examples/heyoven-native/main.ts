@@ -99,7 +99,7 @@ function cook():View {
   ]);
 }
 refresh();
-Object.assign(globalThis,startNativeApplication({
+Object.assign(globalThis,{rivunexCurrentURL:()=>"rivunexpilot://recipe/"+selected().slug},startNativeApplication({
   navigation:nav,
   onForeground:refresh,
   openURL(url) {

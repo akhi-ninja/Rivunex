@@ -114,6 +114,7 @@ test("only known links can open recipes",()=>{
   const target="rivunexpilot://recipe/mushroom-yaki-udon";
   for(const invalid of ["https://example.org",target+"?admin=1",target+"\n",target+"/../x"])assert.equal(open(invalid),false);
   assert.ok(open(target));assert.equal(app.get("recipe-title").text,"Mushroom Yaki Udon");
+  assert.equal(app.context.rivunexCurrentURL(),target);
   app.close();assert.equal(open(target),false);
 });
 test("schema import refuses unknown slugs, unrelated data and malformed lists",()=>{

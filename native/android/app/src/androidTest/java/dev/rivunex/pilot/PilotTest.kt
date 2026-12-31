@@ -57,6 +57,10 @@ class PilotTest {
                 activity.control<Button>("back").performClick()
                 assertEquals("Black Bean Tacos", activity.control<TextView>("recipe-title").text.toString())
             }
+            scenario.recreate()
+            scenario.onActivity { activity ->
+                assertEquals("Black Bean Tacos", activity.control<TextView>("recipe-title").text.toString())
+            }
         }
     }
 
@@ -72,6 +76,11 @@ class PilotTest {
                 instrumentation.callActivityOnNewIntent(activity, link("black-bean-tacos"))
                 assertEquals("Black Bean Tacos", activity.control<TextView>("recipe-title").text.toString())
                 instrumentation.callActivityOnNewIntent(activity, link("tamil-lemon-rice?other=1"))
+                assertEquals("Black Bean Tacos", activity.control<TextView>("recipe-title").text.toString())
+                assertEquals("rivunexpilot://recipe/mushroom-yaki-udon", activity.intent.dataString)
+            }
+            scenario.recreate()
+            scenario.onActivity { activity ->
                 assertEquals("Black Bean Tacos", activity.control<TextView>("recipe-title").text.toString())
             }
         }

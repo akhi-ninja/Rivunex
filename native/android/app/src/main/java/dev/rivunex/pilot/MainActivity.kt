@@ -33,7 +33,8 @@ class MainActivity : Activity() {
             host = app
             val source = assets.open("heyoven.js").bufferedReader().use { it.readText() }
             app.evaluate(source)
-            handleLink(intent)
+            val restored = savedInstanceState?.getString("selectedRecipe")
+            if (restored == null || !openRecipe(restored)) handleLink(intent)
         } catch (_: Exception) {
             // Avoid displaying bundle source, data or engine errors.
             runCatching { host?.close() }
@@ -50,18 +51,32 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (handleLink(intent)) setIntent(intent)
+        // The launch intent identifies this Activity throughout its lifetime.
+        // Keep subsequent navigation separate so observers still see teardown.
+        handleLink(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        // Only retain an allowlisted route. Never persist the external intent.
+        val route = host?.evaluate("typeof rivunexCurrentURL === 'function' ? rivunexCurrentURL() : null")
+        if (route is CharSequence && knownRecipe(route.toString())) {
+            outState.putString("selectedRecipe", route.toString())
+        }
     }
 
     private fun handleLink(intent: Intent): Boolean {
         if (intent.action != Intent.ACTION_VIEW) return false
-        val url = intent.dataString ?: return false
-        // Match the entire raw URL. Reject credentials, ports, encoding, queries and fragments.
-        if (url != "rivunexpilot://recipe/tamil-lemon-rice" &&
-            url != "rivunexpilot://recipe/black-bean-tacos" &&
-            url != "rivunexpilot://recipe/mushroom-yaki-udon") return false
-        return host?.openURL(url) == true
+        return openRecipe(intent.dataString ?: return false)
     }
+
+    // Match the entire raw URL. Reject credentials, ports, encoding, queries and fragments.
+    private fun knownRecipe(url: String) =
+        url == "rivunexpilot://recipe/tamil-lemon-rice" ||
+        url == "rivunexpilot://recipe/black-bean-tacos" ||
+        url == "rivunexpilot://recipe/mushroom-yaki-udon"
+
+    private fun openRecipe(url: String) = knownRecipe(url) && host?.openURL(url) == true
 
     private fun navigateBack() {
         if (host?.back() != true) finishAfterTransition()
