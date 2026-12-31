@@ -1,0 +1,17 @@
+[
+  {
+    "slug": "tamil-lemon-rice", "title": "Tamil Lemon Rice", "minutes": 15, "servings": "2",
+    "ingredients": ["Cooked rice", "Lemon", "Peanuts, mustard seeds and urad dal", "Curry leaves, turmeric and chilli"],
+    "steps": ["Temper mustard seeds in hot oil.", "Brown the dal and peanuts, then stir in the aromatics.", "Mix with warm rice and finish with lemon off the heat."]
+  },
+  {
+    "slug": "black-bean-tacos", "title": "Black Bean Tacos", "minutes": 20, "servings": "2",
+    "ingredients": ["Black beans", "Corn tortillas", "Lime and red onion", "Garlic, cumin, smoked paprika", "Avocado and cilantro"],
+    "steps": ["Quick-pickle the onion with lime and salt.", "Toast spices and garlic, then add beans and water.", "Mash a few beans to thicken the filling as it simmers.", "Heat the tortillas and keep them covered.", "Fill each taco, adding avocado, onions and herbs."]
+  },
+  {
+    "slug": "mushroom-yaki-udon", "title": "Mushroom Yaki Udon", "minutes": 15, "servings": "2",
+    "ingredients": ["Udon", "Shiitake mushrooms", "Cabbage and scallions", "Soy sauce, mirin and sugar", "Sesame oil"],
+    "steps": ["Separate the noodles and prepare the soy glaze.", "Brown sliced mushrooms in a single layer.", "Stir in cabbage and scallion whites.", "Toss noodles with glaze, then garnish with sesame oil and greens."]
+  }
+]

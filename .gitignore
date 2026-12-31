@@ -12,3 +12,15 @@ native/android/host/src/androidTest/assets/app.js
 native/android/local.properties
 
 benchmarks/comparative/dist/
+
+# Native application outputs and local signing configuration
+native/android/app/build/
+native/android/app/src/main/assets/heyoven.js
+native/android/.idea/
+native/**/xcuserdata/
+native/**/DerivedData/
+native/**/*.keystore
+native/**/*.jks
+native/**/*.mobileprovision
+native/**/*.p12
+native/**/signing.properties

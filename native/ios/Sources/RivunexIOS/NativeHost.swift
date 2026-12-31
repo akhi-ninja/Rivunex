@@ -12,6 +12,11 @@ import JavaScriptCore
     private var nextHandle = 1
     private var nextListener = 1
     private var closed = false
+    private var isActive: Bool?
+    private var store: OfflineStore?
+    private weak var presenter: UIViewController?
+    private weak var alertController: UIAlertController?
+    private let assets: [String: UIImage]
 
     @MainActor private final class EventTarget {
         let handle: Int
@@ -27,10 +32,14 @@ import JavaScriptCore
         func detach() { control?.removeAction(action, for: event) }
     }
 
-    public init(root: UIStackView) {
+    public init(root: UIStackView, store: OfflineStore? = nil, presenter: UIViewController? = nil,
+                assets: [String: UIImage] = [:]) {
         precondition(Thread.isMainThread)
         self.root = root
         self.context = JSContext()!
+        self.store = store
+        self.presenter = presenter
+        self.assets = assets
         root.axis = .vertical
         root.alignment = .fill
         views[0] = root
@@ -55,6 +64,20 @@ import JavaScriptCore
             stack.axis = .vertical
             stack.alignment = .fill
             result = stack
+        case "scroll":
+            let scroll = UIScrollView()
+            scroll.alwaysBounceVertical = true
+            scroll.keyboardDismissMode = .interactive
+            result = scroll
+        case "image":
+            let image = UIImageView()
+            image.contentMode = .scaleAspectFit
+            image.clipsToBounds = true
+            image.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            let height = image.heightAnchor.constraint(equalToConstant: 100)
+            height.priority = .defaultHigh
+            height.isActive = true
+            result = image
         case "text":
             let label = UILabel()
             label.numberOfLines = 0
@@ -82,13 +105,30 @@ import JavaScriptCore
     }
 
     private func insert(_ parent: Int, _ child: Int, _ before: JSValue) {
-        guard let container = view(parent) as? UIStackView, let childView = view(child),
+        guard let parentView = view(parent), let childView = view(child),
               child != 0, child != parent, parents[child] == nil else { fail("Invalid native insertion"); return }
         var ancestor: Int? = parent
         while let id = ancestor {
             if id == child { fail("Cyclic native insertion"); return }
             ancestor = parents[id]
         }
+        if let scroll = parentView as? UIScrollView {
+            guard childView is UIStackView, !parents.values.contains(parent),
+                  before.isUndefined || before.isNull else { fail("Scroll requires one view child"); return }
+            childView.translatesAutoresizingMaskIntoConstraints = false
+            scroll.addSubview(childView)
+            let content = scroll.contentLayoutGuide
+            NSLayoutConstraint.activate([
+                childView.topAnchor.constraint(equalTo: content.topAnchor),
+                childView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+                childView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+                childView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+                childView.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor)
+            ])
+            parents[child] = parent
+            return
+        }
+        guard let container = parentView as? UIStackView else { fail("Invalid native parent"); return }
         var index = container.arrangedSubviews.count
         if !before.isUndefined && !before.isNull {
             let beforeId = Int(before.toInt32())
@@ -101,9 +141,9 @@ import JavaScriptCore
     }
 
     private func remove(_ parent: Int, _ child: Int) {
-        guard let container = view(parent) as? UIStackView, let childView = view(child),
+        guard let container = view(parent), let childView = view(child),
               parents[child] == parent else { fail("Invalid native removal"); return }
-        container.removeArrangedSubview(childView)
+        (container as? UIStackView)?.removeArrangedSubview(childView)
         childView.removeFromSuperview()
         parents.removeValue(forKey: child)
     }
@@ -119,6 +159,12 @@ import JavaScriptCore
         guard let node = view(id) else { return }
         let string = value.isNull || value.isUndefined ? nil : value.toString()
         switch name {
+        case "asset":
+            guard let image = node as? UIImageView, let key = string, let resource = assets[key] else {
+                fail("Unknown bundled image")
+                return
+            }
+            image.image = resource
         case "text":
             if let label = node as? UILabel { label.text = string }
             else if let button = node as? UIButton {
@@ -132,7 +178,9 @@ import JavaScriptCore
         case "disabled":
             guard let control = node as? UIControl else { fail("Disabled requires control"); return }
             control.isEnabled = !value.toBool()
-        case "accessibilityLabel": node.accessibilityLabel = string
+        case "accessibilityLabel":
+            node.accessibilityLabel = string
+            if node is UIImageView { node.isAccessibilityElement = !(string ?? "").isEmpty }
         case "accessibilityHint": node.accessibilityHint = string
         case "testID": node.accessibilityIdentifier = string
         case "hidden": node.isHidden = value.toBool()
@@ -232,6 +280,12 @@ import JavaScriptCore
                 payload = ["type": "change", "value": field.text ?? ""]
             } else {
                 payload = ["type": "press"]
+                if control.window != nil && !UIAccessibility.isReduceMotionEnabled {
+                    control.transform = CGAffineTransform(scaleX: 0.97, y: 0.97)
+                    UIView.animate(withDuration: 0.16, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
+                        control.transform = .identity
+                    }
+                }
             }
             _ = self.context.objectForKeyedSubscript("__rvDispatch")?.call(withArguments: [NSNumber(value: token), payload])
         }
@@ -257,7 +311,30 @@ import JavaScriptCore
         for (key, block) in ["__rvCreate": create as Any, "__rvSet": set as Any, "__rvInsert": insert as Any, "__rvRemove": remove as Any, "__rvDestroy": destroy as Any, "__rvListen": listen as Any, "__rvUnlisten": unlisten as Any] {
             context.setObject(block, forKeyedSubscript: key as NSString)
         }
+        if store != nil { installStore() }
+        let haptic: @convention(block) () -> Void = { [weak self] in
+            guard let self, !self.closed, self.isActive != false, self.root.window != nil else { return }
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        }
+        let alert: @convention(block) (String, String) -> Void = { [weak self] title, message in
+            guard let self, !self.closed, self.isActive != false,
+                  let presenter = self.presenter, presenter.viewIfLoaded?.window != nil,
+                  presenter.presentedViewController == nil else { return }
+            let dialog = UIAlertController(title: String(title.prefix(120)), message: String(message.prefix(2048)),
+                                          preferredStyle: .alert)
+            dialog.addAction(UIAlertAction(title: "OK", style: .default))
+            self.alertController = dialog
+            presenter.present(dialog, animated: true)
+        }
+        context.setObject(haptic, forKeyedSubscript: "__rvHaptic" as NSString)
+        context.setObject(alert, forKeyedSubscript: "__rvAlert" as NSString)
         context.evaluateScript("""
+        globalThis.rivunexDevice = Object.freeze({ haptic: __rvHaptic, alert: __rvAlert });
+        globalThis.__rvLifecycle = state => {
+          if (typeof globalThis.rivunexLifecycle === "function") globalThis.rivunexLifecycle(state);
+        };
+        globalThis.__rvOpenURL = url =>
+          typeof globalThis.rivunexOpenURL === "function" && globalThis.rivunexOpenURL(url) === true;
         const callbacks = new Map();
         globalThis.__rvDispatch = (token, event) => {
           const callback = callbacks.get(token);
@@ -280,6 +357,64 @@ import JavaScriptCore
         """)
     }
 
+    private func installStore() {
+        let read: @convention(block) (JSValue) -> JSValue? = { [weak self] key in
+            guard let self else { return nil }
+            guard let store = self.store, key.isString, let name = key.toString() else {
+                self.fail("Invalid or closed offline store")
+                return nil
+            }
+            do {
+                guard let value = try store.read(name) else { return JSValue(nullIn: self.context) }
+                return JSValue(object: value, in: self.context)
+            } catch {
+                self.fail("Offline read failed")
+                return nil
+            }
+        }
+        let write: @convention(block) (JSValue, JSValue, JSValue) -> Bool = { [weak self] key, old, next in
+            guard let self else { return false }
+            guard let store = self.store, key.isString, let name = key.toString(),
+                  old.isNull || old.isString, next.isNull || next.isString else {
+                self.fail("Invalid or closed offline store")
+                return false
+            }
+            do {
+                return try store.compareAndSet(name, expected: old.isNull ? nil : old.toString(),
+                                               next: next.isNull ? nil : next.toString())
+            } catch {
+                self.fail("Offline write failed")
+                return false
+            }
+        }
+        context.setObject(read, forKeyedSubscript: "__rvRead" as NSString)
+        context.setObject(write, forKeyedSubscript: "__rvWrite" as NSString)
+        context.evaluateScript("""
+        globalThis.rivunexStore = Object.freeze({
+          read: __rvRead,
+          compareAndSet: (key, old, next) => Boolean(__rvWrite(key, old, next))
+        });
+        """)
+    }
+
+    public func setActive(_ active: Bool) {
+        guard !closed, isActive != active else { return }
+        isActive = active
+        let state = active ? "active" : "background"
+        _ = context.objectForKeyedSubscript("__rvLifecycle")?.call(withArguments: [state])
+    }
+
+    /// Require an exact canonical URL from the embedding application's route table.
+    @discardableResult public func openURL(_ url: URL, allowed: Set<String>) -> Bool {
+        guard !closed, allowed.contains(url.absoluteString) else { return false }
+        return context.objectForKeyedSubscript("__rvOpenURL")?.call(withArguments: [url.absoluteString])?.toBool() == true
+    }
+
+    @discardableResult public func back() -> Bool {
+        guard !closed, isActive != false else { return false }
+        return evaluate("typeof globalThis.rivunexBack === 'function' && globalThis.rivunexBack() === true")?.toBool() == true
+    }
+
     /// Evaluate a trusted local bundle; never pass downloaded or user-supplied JS.
     @discardableResult public func evaluate(_ source: String) -> JSValue? {
         precondition(Thread.isMainThread)
@@ -293,13 +428,17 @@ import JavaScriptCore
         precondition(Thread.isMainThread)
         guard !closed else { return }
         _ = evaluate("if (typeof globalThis.rivunexDispose === 'function') globalThis.rivunexDispose();")
+        closed = true
+        alertController?.dismiss(animated: false)
+        presenter = nil
+        store = nil
         for token in Array(listeners.keys) { unlisten(token) }
         for (id, node) in views where id != 0 {
+            node.layer.removeAllAnimations()
             if let stack = node.superview as? UIStackView { stack.removeArrangedSubview(node) }
             node.removeFromSuperview()
         }
         parents.removeAll()
         views.removeAll()
-        closed = true
     }
 }
