@@ -1,6 +1,6 @@
 # Create Rivunex · developer preview
 
-Use Node.js 24 (or 22.13+ on the 22.x line). From the source checkout, use this folder as your working directory. The downloadable tools work offline with Node. The source package stays private. Use these commands with the tools ZIP or checkout until the standalone npm release is approved. No model account, SDK, provider key or local registration is required for scaffolding, guidance or the docs server. Your coding assistant and package installation have their own requirements.
+Use Node.js 24 (or 22.13+ on the 22.x line). From the source checkout, use this folder as your working directory. The downloadable tools work offline with Node. The source package stays private. Until the npm release is approved, use the tools ZIP or checkout. After publication, run `npx @rivunex/create@0.1.0 my-app --ai` to create a project. The installed executable remains `create-rivunex`. No model account, SDK, provider key or local registration is required for scaffolding, guidance or the docs server. Your coding assistant and package installation have their own requirements.
 
 ## A new application
 

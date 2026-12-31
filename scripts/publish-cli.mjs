@@ -10,13 +10,13 @@ const repo = "akhi-ninja/Rivunex";
 export const cliRelease = Object.freeze({label:"cli " + version, version, names:Object.freeze([name]),
   artifact:"rivunex-cli-candidate", verify:verifyCLI, inspect:inspectCLI});
 
-// First release of an unscoped name. An existing package requires manual review.
+// First release of @rivunex/create. An existing package requires manual review.
 // The shared staging code also checks for pending submissions and verifies receipts.
 export async function inspectCLI(item, request = fetch) {
   assert.equal(item.name, name);
   assert.ok(item.integrity);
   try {
-    const res = await request("https://registry.npmjs.org/" + name, {redirect:"error", signal:AbortSignal.timeout(10000)});
+    const res = await request("https://registry.npmjs.org/" + name.replace("/", "%2f"), {redirect:"error", signal:AbortSignal.timeout(10000)});
     if (res.status === 404) return "not-visible";
     if (res.status !== 200) return "unknown";
     const data = await res.json(), versions = data.versions, tags = data["dist-tags"];
